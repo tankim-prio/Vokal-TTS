@@ -111,7 +111,7 @@ class TextToSpeechViewModel(
                 val decoder = StandardCharsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
-                val text = decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString().removePrefix("﻿")
+                val text = decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString().removeByteOrderMark()
                 ImportResult.Text(text)
             }
         } ?: ImportResult.Failed(ScriptMessage.IMPORT_FAILED)
@@ -120,6 +120,10 @@ class TextToSpeechViewModel(
     } catch (_: Exception) {
         ImportResult.Failed(ScriptMessage.IMPORT_FAILED)
     }
+
+    /** Some editors start UTF-8 files with an invisible byte-order mark; drop it. */
+    private fun String.removeByteOrderMark(): String =
+        if (isNotEmpty() && this[0].code == BYTE_ORDER_MARK) substring(1) else this
 
     private fun java.io.InputStream.readNBytesCompat(limit: Long): ByteArray {
         val out = java.io.ByteArrayOutputStream()
@@ -136,5 +140,6 @@ class TextToSpeechViewModel(
 
     private companion object {
         const val DRAFT_SAVE_DELAY_MS = 600L
+        const val BYTE_ORDER_MARK = 0xFEFF
     }
 }

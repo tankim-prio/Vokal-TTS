@@ -50,6 +50,9 @@ android {
         checkReleaseBuilds = false
         // Every string must exist in both English and Bangla.
         error += "MissingTranslation"
+        // Print every finding in the build log so warnings are visible without downloading reports.
+        textReport = true
+        textOutput = file("stdout")
     }
 }
 
