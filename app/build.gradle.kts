@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.tankimprio.voicestudio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -52,7 +52,7 @@ android {
         error += "MissingTranslation"
         // Print every finding in the build log so warnings are visible without downloading reports.
         textReport = true
-        textOutput = file("stdout")
+        textOutput = File("stdout")
     }
 }
 

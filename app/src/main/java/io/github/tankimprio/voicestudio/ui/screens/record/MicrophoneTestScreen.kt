@@ -169,7 +169,7 @@ fun MicrophoneTestScreen(voiceId: Long, onBack: () -> Unit, onContinue: () -> Un
                 )
             }
 
-            if (advice != null && done != null) {
+            if (advice != null) {
                 InfoNote(
                     stringResource(adviceText(advice)),
                     tone = if (advice == MicrophoneAdvice.WORKING) NoteTone.Info else NoteTone.Warning,

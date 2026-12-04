@@ -208,7 +208,7 @@ fun SessionScreen(voiceId: Long, onExit: () -> Unit) {
         }
 
         when {
-            complete && summary != null -> VokalCard(title = stringResource(R.string.session_complete_title)) {
+            complete -> VokalCard(title = stringResource(R.string.session_complete_title)) {
                 Text(
                     stringResource(R.string.session_complete_body, voiceTitle(summary.recordingPackage, summary.language)),
                     style = MaterialTheme.typography.bodyMedium,
