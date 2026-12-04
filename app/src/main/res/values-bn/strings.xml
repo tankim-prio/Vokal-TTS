@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">আপনার কণ্ঠ। আপনার সৃজনশীলতা।</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_generate">তৈরি করুন</string>
+    <string name="nav_my_voices">আমার কণ্ঠ</string>
+    <string name="nav_projects">প্রজেক্ট</string>
+    <string name="nav_settings">সেটিংস</string>
+
+    <!-- Home -->
+    <string name="home_welcome_title">%1$s-এ স্বাগতম</string>
+    <string name="home_intro">লেখাকে স্বাভাবিক কণ্ঠে রূপান্তর করুন, সম্পূর্ণ নতুন কণ্ঠ তৈরি করুন এবং বাংলা ও ইংরেজিতে নিজের কণ্ঠের একটি এআই সংস্করণ বানান।</string>
+    <string name="home_dev_notice">এটি একটি প্রাথমিক উন্নয়ন সংস্করণ। এআই কণ্ঠের ফিচারগুলো ধাপে ধাপে তৈরি হচ্ছে, এখনো ব্যবহার করা যাবে না।</string>
+    <string name="home_features_title">ফিচারসমূহ</string>
+    <string name="feature_tts_title">লেখা থেকে কণ্ঠ</string>
+    <string name="feature_tts_desc">আপনার স্ক্রিপ্ট থেকে ন্যারেশন তৈরি করুন।</string>
+    <string name="feature_my_voice_title">আমার কণ্ঠ তৈরি করুন</string>
+    <string name="feature_my_voice_desc">ছোট ছোট নির্দেশিত রেকর্ডিংয়ের মাধ্যমে নিজের কণ্ঠের এআই সংস্করণ তৈরি করুন।</string>
+    <string name="feature_designer_title">এআই ভয়েস ডিজাইনার</string>
+    <string name="feature_designer_desc">সম্পূর্ণ নতুন একটি কৃত্রিম কণ্ঠ তৈরি করুন।</string>
+    <string name="feature_studio_title">অডিও স্টুডিও</string>
+    <string name="feature_studio_desc">অডিও কাটুন, জোড়া দিন এবং MP3 বা WAV হিসেবে সংরক্ষণ করুন।</string>
+    <string name="feature_projects_title">আমার প্রজেক্ট</string>
+    <string name="feature_projects_desc">আপনার স্ক্রিপ্ট ও ন্যারেশন গুছিয়ে রাখুন।</string>
+    <string name="status_planned">শীঘ্রই আসছে</string>
+
+    <!-- Generate -->
+    <string name="generate_title">কণ্ঠ তৈরি করুন</string>
+    <string name="generate_not_ready_title">এআই ভয়েস ইঞ্জিন এখনো ইনস্টল করা হয়নি</string>
+    <string name="generate_not_ready_body">এআই ভয়েস মডেল পরীক্ষা করে যুক্ত করার পর লেখা থেকে কণ্ঠ তৈরির সুবিধা চালু হবে। এই সংস্করণে কোনো অডিও তৈরি হয় না।</string>
+
+    <!-- My Voices -->
+    <string name="my_voices_empty_title">এখনো কোনো কণ্ঠ নেই</string>
+    <string name="my_voices_empty_body">আপনার সংরক্ষিত কণ্ঠগুলো এখানে দেখা যাবে। নিজের কণ্ঠ তৈরি করতে নিচের যেকোনো একটি ফ্রি রেকর্ডিং প্যাকেজ ব্যবহার করা হবে:</string>
+    <string name="package_alpha">আলফা</string>
+    <string name="package_beta">বিটা</string>
+    <string name="package_gamma">গামা</string>
+    <string name="package_delta">ডেল্টা</string>
+    <string name="package_note">প্রতিটি সেশন ছোট (৩০–৬০ সেকেন্ড), এবং একটি প্যাকেজ কয়েক দিনে ভাগ করে সম্পন্ন করা যায়।</string>
+    <plurals name="package_minutes">
+        <item quantity="one">%1$d মিনিট গ্রহণযোগ্য রেকর্ডিং</item>
+        <item quantity="other">%1$d মিনিট গ্রহণযোগ্য রেকর্ডিং</item>
+    </plurals>
+    <plurals name="package_sessions">
+        <item quantity="one">প্রায় %1$dটি সেশন (প্রতিটি %2$d সেকেন্ড)</item>
+        <item quantity="other">প্রায় %1$dটি সেশন (প্রতিটি %2$d সেকেন্ড)</item>
+    </plurals>
+
+    <!-- Projects -->
+    <string name="projects_empty_title">এখনো কোনো প্রজেক্ট নেই</string>
+    <string name="projects_empty_body">প্রজেক্টে আপনার স্ক্রিপ্ট, বাছাই করা কণ্ঠ এবং তৈরি অডিও একসাথে থাকবে। এটি পরবর্তী আপডেটে আসবে।</string>
+
+    <!-- Settings -->
+    <string name="settings_language">ইন্টারফেসের ভাষা</string>
+    <string name="language_system">ফোনের ডিফল্ট</string>
+    <string name="settings_theme">থিম</string>
+    <string name="theme_system">ফোনের ডিফল্ট</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_dark">ডার্ক</string>
+    <string name="settings_about">অ্যাপ সম্পর্কে</string>
+    <string name="about_version">সংস্করণ %1$s</string>
+    <string name="about_ai_engines">ইনস্টল করা এআই ভয়েস ইঞ্জিন: এখনো নেই</string>
+    <string name="about_privacy">আপনার তথ্য এই ফোনেই থাকে। এই সংস্করণ ইন্টারনেট বা মাইক্রোফোন ব্যবহার করে না।</string>
+</resources>

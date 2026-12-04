@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app name lives ONLY here so it can be renamed in one place. -->
+    <string name="app_name" translatable="false">Vokal TTS</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_bangla" translatable="false">বাংলা</string>
+
+    <string name="tagline">Your Voice. Your Creativity.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_generate">Generate</string>
+    <string name="nav_my_voices">My Voices</string>
+    <string name="nav_projects">Projects</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_welcome_title">Welcome to %1$s</string>
+    <string name="home_intro">Turn text into natural speech, design original voices and create an AI version of your own voice — in Bangla and English.</string>
+    <string name="home_dev_notice">This is an early development version. AI voice features are being built step by step and are not available yet.</string>
+    <string name="home_features_title">Features</string>
+    <string name="feature_tts_title">Text to Speech</string>
+    <string name="feature_tts_desc">Generate narration from your scripts.</string>
+    <string name="feature_my_voice_title">Create My Voice</string>
+    <string name="feature_my_voice_desc">Record short guided sessions to create an AI version of your own voice.</string>
+    <string name="feature_designer_title">AI Voice Designer</string>
+    <string name="feature_designer_desc">Create a completely original synthetic voice.</string>
+    <string name="feature_studio_title">Audio Studio</string>
+    <string name="feature_studio_desc">Trim, join and export audio as MP3 or WAV.</string>
+    <string name="feature_projects_title">My Projects</string>
+    <string name="feature_projects_desc">Keep your scripts and narration organized.</string>
+    <string name="status_planned">Coming soon</string>
+
+    <!-- Generate -->
+    <string name="generate_title">Generate speech</string>
+    <string name="generate_not_ready_title">AI voice engine not installed yet</string>
+    <string name="generate_not_ready_body">Text-to-speech will be available after the AI voice models have been tested and added. Nothing is generated in this version.</string>
+
+    <!-- My Voices -->
+    <string name="my_voices_empty_title">No voices yet</string>
+    <string name="my_voices_empty_body">Your saved voices will appear here. Creating your own voice will use one of these free recording packages:</string>
+    <string name="package_alpha">Alpha</string>
+    <string name="package_beta">Beta</string>
+    <string name="package_gamma">Gamma</string>
+    <string name="package_delta">Delta</string>
+    <string name="package_note">Each session is short (30–60 seconds), and a package can be spread over several days.</string>
+    <plurals name="package_minutes">
+        <item quantity="one">%1$d minute of accepted speech</item>
+        <item quantity="other">%1$d minutes of accepted speech</item>
+    </plurals>
+    <plurals name="package_sessions">
+        <item quantity="one">About %1$d session of %2$d seconds</item>
+        <item quantity="other">About %1$d sessions of %2$d seconds</item>
+    </plurals>
+
+    <!-- Projects -->
+    <string name="projects_empty_title">No projects yet</string>
+    <string name="projects_empty_body">Projects will keep your scripts, chosen voice and generated audio together. This arrives in a later update.</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Interface language</string>
+    <string name="language_system">Phone default</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_system">Phone default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_ai_engines">AI voice engines installed: none yet</string>
+    <string name="about_privacy">Your data stays on this phone. This version does not use the internet or the microphone.</string>
+</resources>

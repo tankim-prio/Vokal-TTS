@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (spec section 10). Compose colours live in ui/theme/Color.kt. -->
+    <color name="vokal_primary">#285FC5</color>
+    <color name="splash_background">#F5F7FB</color>
+    <color name="ic_launcher_background">#285FC5</color>
+</resources>

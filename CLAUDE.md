@@ -1,0 +1,100 @@
+# CLAUDE.md — Permanent project requirements for Vokal TTS
+
+Read this file, `PROJECT_STATUS.md` and `docs/MASTER_SPEC.md` at the start of every session.
+`docs/MASTER_SPEC.md` is the owner's complete specification (83 sections). This file is the
+condensed, binding summary. If the two disagree, the master spec wins.
+
+## 1. What we are building
+- **App name:** Vokal TTS (working name was "AI Voice Studio"). Tagline: "Your Voice. Your Creativity."
+- The display name lives ONLY in `app/src/main/res/values*/strings.xml` (`app_name`) so it can be renamed in minutes.
+- **Application ID:** `io.github.tankimprio.voicestudio` — neutral on purpose; never change it after a Play Store release.
+- Native Android app: AI text-to-speech (American English), original voice design, personal voice
+  cloning (Bangla + English) through guided recordings, audio cleaning, reusable voice profiles,
+  Audio Studio editing, MP3/WAV export, projects, history, backups.
+- Interface languages: **Bangla and English** (independent from the recording language).
+
+## 2. Owner and environment
+- Owner: beginner Android developer. Every instruction to the owner must be simple, specific, click-by-click.
+- Owner PC: Windows 10, Intel i3 8th gen, 8 GB RAM, no GPU.
+  - Never require Android Studio, a local emulator, local GPU training or a complicated local setup.
+- All compilation happens on **GitHub Actions** (repo `tankim-prio/Vokal-TTS`, **public** — owner's choice, so standard builds are free and unlimited; never commit personal data). The owner downloads the APK and tests on their phone.
+- The Claude workspace cannot reach Maven/Google repositories, so Android builds can ONLY be verified on GitHub Actions. Never claim a build passed without a real Actions run.
+
+## 3. Budget — $0 additional spending (hard constraint)
+Prohibited without the owner's explicit written permission: paid TTS / voice-cloning APIs (incl. ElevenLabs,
+paid OpenAI), paid inference or GPU services, paid hosting/DB/storage, paid domains, paid tools, paid UI
+templates, paid audio libraries, paid datasets, mandatory subscriptions, larger (paid) GitHub runners,
+billable overages. Use Colab/Kaggle only within their terms; never evade quotas or create extra accounts.
+If a free limit runs out: save progress and explain. Google Play registration (US$25) is a separate,
+future, owner-approved expense — never part of development.
+
+## 4. Recording packages (Greek names only — never V1/V2/V3/V4 in the UI)
+| Package | Symbol | Accepted duration |
+|---|---|---|
+| Alpha | α | 20 min |
+| Beta | β | 30 min |
+| Gamma | γ | 45 min |
+| Delta | δ | 60 min |
+- Sessions of ~30–60 s each; progress = **accepted** speech duration only (exclude rejected, duplicates,
+  excessive silence, consent and mic-test recordings). Never cut a user off mid-passage.
+- Upgrades reuse earlier accepted recordings: α→β 10, α→γ 25, α→δ 40, β→γ 15, β→δ 30, γ→δ 15 minutes.
+- Earlier voice revisions are never deleted or overwritten automatically; an upgrade becomes preferred only after evaluation + user approval.
+- Logic lives in `core/domain` (`RecordingPackage`) and is unit-tested.
+
+## 5. AI model strategy (modular, replaceable engines)
+- English: Qwen3-TTS (1.7B VoiceDesign, 1.7B Base, 0.6B Base) — Apache-2.0. Does NOT officially support Bangla.
+- Bangla: IndicF5 (listed MIT) — commercial use must be re-verified (F5-TTS lineage / training data). OK for personal use.
+- Quality tools: DeepFilterNet (noise), Silero VAD (speech), SpeechBrain ECAPA-TDNN (speaker), Whisper small (reading check).
+- Before integrating ANY model, fill its row in `docs/MODEL_LICENSE_REGISTER.md` (license, weights license, commercial use, size, memory, Android runtime, limitations).
+- Never load Python checkpoints directly on Android; use a verified runtime (LiteRT / ONNX Runtime / other) after testing.
+- If a model cannot run acceptably on a phone: clear compatibility warning + optional free-notebook workflow. Never silently send audio anywhere. Never add a paid fallback.
+- Reference-based cloning and fine-tuned checkpoints are different things — never label one as the other.
+- UI must show only capabilities the selected engine really has (engine capability system).
+
+## 6. Privacy, consent, safety
+- Local-first. No account required. No analytics by default. Nothing uploaded without informed, explicit consent.
+- Explicit ownership consent + randomized spoken consent statement before personal voice recording; consent stored separately from training data.
+- Never commit recordings, voice profiles, personal model weights, signing keys, passwords or personal data to Git.
+- Permissions: only what is needed (microphone requested in context). No contacts/SMS/location/call logs.
+- Full voice deletion; explain what is and is not deletable.
+- Content reporting must have a real delivery mechanism before any public release. Ask the owner before configuring any contact address or external service.
+
+## 7. Quality and honesty rules (NO FAKE FUNCTIONALITY)
+Never create or claim: fake audio generation, fake training, fake AI voices, fake verification/similarity
+scores, fake noise-reduction results, fake progress percentages, fake test reports, fake build results,
+fake Play approval. Mocks are allowed only in tests/dev and must be labelled. A feature is "Completed"
+only when connected to real processing AND verified. Never present the Android system TTS voice as the
+custom AI voice. Never claim "100% identical" voices or guaranteed quality.
+Status words used everywhere: **Completed, Tested, Partially implemented, Planned, Blocked, Deferred.**
+
+## 8. Architecture and coding conventions
+- Kotlin, Jetpack Compose, Material 3, Coroutines + StateFlow, ViewModel, Room (from Phase 4), DataStore, AudioRecord, Media3, WorkManager, SAF/MediaStore.
+- Modules: `:app` (Android UI + platform code), `:core:domain` (pure Kotlin business rules, fast JVM tests). More modules are added only when they earn their keep.
+- Packages inside `:app`: `ui/` (theme, navigation, screens), `data/` (preferences, storage), later `audio/`, `ai/`, `export/`, `privacy/`.
+- Dependency injection: manual (constructor injection via `AppContainer`) for now; revisit Hilt if the graph grows.
+- All user-facing text in string resources, English (`values/`) AND Bangla (`values-bn/`). No hard-coded UI strings.
+- 48 dp minimum touch targets, content descriptions on meaningful icons, never colour-only status, support font scaling, light/dark/system theme.
+- No heavy work on the main thread. No personal data in logs.
+- Versions are managed in `gradle/libs.versions.toml`.
+
+## 9. Build process (GitHub Actions)
+- Workflow: `.github/workflows/android-build.yml` — manual trigger + pushes/PRs that change code (docs-only changes are skipped to save free minutes).
+- Steps: checkout → JDK 17 → Gradle setup + wrapper validation → unit tests → debug APK → upload APK artifact (7-day retention) → Android lint → upload reports.
+- Least-privilege permissions (`contents: read`). Standard `ubuntu-latest` runner only. No secrets in logs.
+- Release signing / AAB workflow comes later (Phase 15) using GitHub encrypted secrets — never commit keys.
+
+## 10. Testing requirements
+- Unit tests for every business rule (package durations, progress, upgrades, normalisation, segmentation, quality logic, capability detection, task state).
+- Clearly separate **automated cloud tests** from **real-device tests** (owner's phone).
+- Never write "tests passed" unless an actual run shows it; link to the Actions run.
+
+## 11. Future Google Play publication
+Develop with Play in mind (AAB, target API, 16 KB page size, data safety, generative-AI policy, in-app reporting),
+but do not register, pay or submit anything without the owner's separate approval. Re-verify all Play
+requirements at release time; never hard-code outdated ones.
+
+## 12. Session routine
+1. Read CLAUDE.md, PROJECT_STATUS.md, README.md.
+2. Continue the first unfinished task; do not restart or replace working code.
+3. Commit in meaningful checkpoints; record decisions in `docs/DECISIONS.md`.
+4. Update PROJECT_STATUS.md before ending (what changed, real build/test results, blockers, owner actions).

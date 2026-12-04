@@ -1,0 +1,51 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+output-metadata.json
+
+# Local configuration
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets — never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.pem
+*.p12
+.env
+.env.*
+google-services.json
+
+# Personal voice data and models — never commit
+recordings/
+voice-data/
+user-data/
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.tflite
+*.litertlm
+*.bin
+
+# Notebooks outputs
+.ipynb_checkpoints/
