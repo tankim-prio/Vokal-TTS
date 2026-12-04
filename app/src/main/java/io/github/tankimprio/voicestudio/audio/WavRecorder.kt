@@ -69,10 +69,9 @@ class WavRecorder(private val context: Context) {
         onProgress: (elapsedMillis: Long, levelDbfs: Double) -> Unit,
     ): RecordedTake = withContext(Dispatchers.IO) {
         if (!hasPermission()) throw RecordingException(RecordingException.Reason.NO_PERMISSION)
-        stopRequested = false
         target.parentFile?.mkdirs()
         val coroutine = currentCoroutineContext()
-        try {
+        val take = try {
             capture(target, maxMillis, onProgress) { !coroutine.isActive }
         } catch (e: RecordingException) {
             target.delete()
@@ -83,10 +82,13 @@ class WavRecorder(private val context: Context) {
         } catch (e: SecurityException) {
             target.delete()
             throw RecordingException(RecordingException.Reason.NO_PERMISSION, e)
-        }.also {
-            if (!coroutine.isActive) target.delete()
-            coroutine.ensureActive()
+        } finally {
+            // Ready for the next take; a stop tapped before this take began still ends it.
+            stopRequested = false
         }
+        if (!coroutine.isActive) target.delete()
+        coroutine.ensureActive()
+        take
     }
 
     // Permission is checked in record() before this is called.

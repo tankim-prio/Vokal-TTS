@@ -120,7 +120,8 @@ fun VokalBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             BottomNavItems.forEach { item ->
                 NavigationBarItem(
-                    selected = currentRoute == item.route,
+                    selected = currentRoute == item.route ||
+                        (item.route == Routes.MY_VOICES && Routes.isVoiceRoute(currentRoute)),
                     onClick = { onNavigate(item.route) },
                     icon = { Icon(item.icon, contentDescription = null) },
                     label = { Text(stringResource(item.label), maxLines = 1) },

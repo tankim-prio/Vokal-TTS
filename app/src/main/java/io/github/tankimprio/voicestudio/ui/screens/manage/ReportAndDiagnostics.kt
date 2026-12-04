@@ -170,7 +170,7 @@ fun DiagnosticsScreen() {
         VokalCard(title = stringResource(R.string.diag_features_title)) {
             StatusRow(stringResource(R.string.diag_interface), available, StatusKind.Ok)
             StatusRow(stringResource(R.string.diag_database), available, StatusKind.Ok)
-            StatusRow(stringResource(R.string.diag_microphone), notYet, StatusKind.Warning)
+            StatusRow(stringResource(R.string.diag_microphone), available, StatusKind.Ok)
             EngineCatalog.candidates.forEach { engine ->
                 StatusRow(
                     stringResource(R.string.models_engine_title, stringResource(engine.language), engine.name),
