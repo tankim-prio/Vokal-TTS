@@ -41,10 +41,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-04 — run 47357186160: ✅ success (first project build).
 - 2026-12-04 — run 47358237821: ✅ success, 0 warnings.
 - 2026-12-05 — run 47392352844 (pull request #1, workspace UI): ✅ success — unit tests, debug APK (12.4 MB) and Android lint all passed. The first attempt failed on a transient KSP plugin download and passed on re-run.
+- 2026-12-05 — run 47405579404 (pull request #2, guided recording, 0.3.0): ✅ success — unit tests, debug APK (12.7 MB zipped) and Android lint (0 errors; 20 warnings, all newer-dependency-version notices plus two minor configuration notes). No Kotlin compiler warnings.
 
 ## Actual test results
-- Domain unit tests (recording packages, progress, script statistics, input rules): run on every cloud build.
-- App unit tests (preference parsing): run on every cloud build.
+- Domain unit tests (53): recording packages, progress, script statistics, input rules, audio analysis, quality rules, microphone advice, consent statements, passage selection, passage format and the shipped passage files. Run locally and on every cloud build; passing in run 47405579404.
+- App unit tests: preference parsing, WAV header, migration SQL compared with Room's exported schema. Passing in run 47405579404.
 - Real-device tests: the owner installed the first APK on 2026-12-04; detailed checklist results not yet reported.
 
 ## Known limitations
@@ -54,6 +55,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - System fonts are used (they render Bangla correctly on modern phones).
 - Debug builds are signed with a temporary key per build, so an update may require uninstalling first.
 - The Claude workspace cannot download Android dependencies; builds are verified only on GitHub Actions.
+
+## Maintenance backlog
+- Lint lists newer versions of Gradle, AGP, Kotlin, Compose and AndroidX libraries. Upgrade them together in a dedicated `chore(deps)` pull request and re-test on the phone.
 
 ## Open questions
 - Can Qwen3-TTS 0.6B run acceptably on the owner's phone?
