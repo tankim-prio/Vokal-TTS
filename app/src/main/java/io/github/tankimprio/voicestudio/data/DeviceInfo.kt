@@ -55,7 +55,7 @@ class DeviceInfoProvider(private val context: Context) {
         val files = context.filesDir
         val dataDir = files.parentFile
         AppStorageUsage(
-            recordings = sizeOf(File(files, AppFolders.RECORDINGS)),
+            recordings = sizeOf(File(files, AppFolders.RECORDINGS)) + sizeOf(File(files, AppFolders.CONSENT)),
             models = sizeOf(File(files, AppFolders.MODELS)),
             generatedAudio = sizeOf(File(files, AppFolders.GENERATED)),
             projectsAndSettings = sizeOf(context.getDatabasePath(DATABASE_PROBE).parentFile) +
@@ -83,7 +83,11 @@ class DeviceInfoProvider(private val context: Context) {
 
 /** Folder names inside private app storage. Created by the features that use them. */
 object AppFolders {
+    /** Personal voice recordings: one folder per voice, with sessions/ and reference/ inside. */
     const val RECORDINGS = "recordings"
+
+    /** Spoken consent statements, kept apart from training recordings. */
+    const val CONSENT = "consent"
     const val MODELS = "models"
     const val GENERATED = "generated"
 }

@@ -2,7 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No permissions yet. The microphone is requested in context when guided recording ships. -->
+    <!-- Microphone: requested only when the user starts personal voice recording. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Recording is optional, so phones and tablets without a microphone can still install the app. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
 
     <application
         android:name=".VokalApplication"
