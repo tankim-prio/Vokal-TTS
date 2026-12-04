@@ -18,3 +18,9 @@
 | 14 | 2026-12-04 | Delete-all-data uses `ActivityManager.clearApplicationUserData()` | Erases every database, file and preference of the app in one system call. |
 | 15 | 2026-12-04 | Wide screens (≥ 840 dp) get a permanent side bar; phones keep the bottom bar | Matches the design's responsive layout without extra libraries. |
 | 16 | 2026-12-04 | Git workflow: feature branches, pull requests, Conventional Commits | Professional, reviewable history; no internal planning labels in the repository. |
+| 17 | 2026-12-05 | Recording uses `AudioRecord` with the VOICE_RECOGNITION source, 16-bit mono PCM WAV, first supported rate of 48 / 44.1 / 16 kHz | Android requires this source to deliver audio without automatic gain control or noise suppression (spec section 26); falls back to the default microphone. |
+| 18 | 2026-12-05 | Quality checks are measured signal values (energy-based speech detection, level, noise floor, clipping); speaker and reading checks stay "not checked" | Honest results today with no model download; Silero VAD, ECAPA-TDNN and Whisper are added later only after the license register and phone tests. |
+| 19 | 2026-12-05 | Passage selection by category coverage (largest remaining category target first) | Spec section 21 allows a curated coverage system until reliable Bangla phoneme alignment exists. |
+| 20 | 2026-12-05 | Passage library as plain text files in `assets/passages`, validated by a unit test | Easy to review and extend without tools; a broken edit fails the cloud build. |
+| 21 | 2026-12-05 | Database migration written by hand and checked by `MigrationSqlTest` against Room's exported schema | Keeps user data across updates and catches mistakes in CI instead of on a phone. |
+| 22 | 2026-12-05 | Two reference clips before the sessions; mic test and consent never counted | Spec sections 19 and 24. |

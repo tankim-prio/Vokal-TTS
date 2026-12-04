@@ -3,14 +3,28 @@
 ## Automated (cloud — GitHub Actions)
 | Suite | Command | Runs on |
 |---|---|---|
-| Domain unit tests (packages, progress, script statistics, input rules) | `./gradlew :core:domain:test` | Every build |
-| App unit tests | `./gradlew testDebugUnitTest` | Every build |
+| Domain unit tests (packages, progress, script statistics, input rules, audio analysis, quality rules, consent statements, passage selection and the shipped passage files) | `./gradlew :core:domain:test` | Every build |
+| App unit tests (preferences, WAV header, database migration SQL vs. Room's exported schema) | `./gradlew testDebugUnitTest` | Every build |
 | Android lint (errors fail the build, incl. missing Bangla translations) | `./gradlew lintDebug` | Every build |
 
 Reports are uploaded as the **build-reports** artifact on every run.
 
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
+
+### Phone checklist — version 0.3.0 (guided recording)
+- [ ] My Voices → **Create my voice** → choose বাংলা or English → choose Alpha → Continue
+- [ ] Consent: Android asks for the microphone only now; tick the box, record the statement, **Listen** plays it back
+- [ ] Deny the microphone once: the app explains why and offers **Open app settings**
+- [ ] Microphone test: speak normally → Volume / Noise / Distortion show real results; try whispering and a noisy room
+- [ ] Reference: record both passages; a silent take is rejected ("No speech heard")
+- [ ] Session: 3-second countdown, live level bar, timer; stopping shows Accepted / Review required / Retake required
+- [ ] **Retake**, **Listen**, **Save & next**, **Show a different passage** and **A−/A+** all work
+- [ ] Progress bar grows only after saving an accepted take; rejected takes do not count
+- [ ] Press Home during a recording: on return the app says the recording stopped and asks to read again
+- [ ] **Save & exit** → progress screen; close the app fully, reopen → My Voices → **Resume** continues where you stopped
+- [ ] Switch the interface to বাংলা while recording English (and the reverse)
+- [ ] Delete the voice from its progress screen (confirmation shown); it disappears from My Voices
 
 ### Phone checklist — version 0.2.0
 - [ ] First launch shows the Welcome screen; English/বাংলা and Light/Dark/Auto work; **Get started** opens Home

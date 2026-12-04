@@ -2,9 +2,19 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.2.0)
+## Current version (0.3.0)
 - No account, no analytics, no ads, no network permission (the app cannot use the internet).
-- No microphone use yet.
+- Microphone (`RECORD_AUDIO`) is requested only when the user starts recording, after an explanation.
+  Recording stops if the app is hidden; nothing records in the background.
+- Personal voice data is stored only in private app storage:
+  - `files/recordings/<voice>/sessions/` and `/reference/` — accepted sessions and reference clips (WAV).
+  - `files/consent/<voice>/` — the spoken consent statement, kept apart from training recordings.
+  - Database tables `voice_profiles`, `voice_consents` (statement text, revision, date, language) and
+    `voice_recordings` (passage, duration, measured speech length, checksum).
+  - `cache/takes/` — the take being reviewed; deleted when discarded and on the next app start.
+- Microphone-test recordings and rejected takes are never kept.
+- Deleting a voice removes its recordings, reference clips, consent record and consent audio.
+  Files the user exported or uploaded elsewhere must be deleted separately (the app says so).
 - Stored on the phone only: theme, larger-text and language preferences, the Text-to-Speech draft,
   projects and pronunciation entries (Room database).
 - Android cloud backup and device-to-device transfer are disabled for all app data.
@@ -14,8 +24,6 @@ Voice recordings are sensitive personal data. This document must always match wh
 
 ## Planned rules (apply as features are added)
 - Everything stays on the phone by default (private app storage).
-- Microphone permission is requested only when the user starts recording, after an explanation.
-- Explicit voice-ownership consent + randomized spoken consent statement, stored separately from training data.
 - Optional cloud training (Colab/Kaggle) only after the user sees: what is uploaded, where, why, and how to delete it.
 - Full voice deletion: profile, raw/processed recordings, reference audio, embeddings, manifests, personal weights, temp files, internal backups — with a clear list of what cannot be deleted by the app (files already exported or uploaded by the user).
 - No personal voice data in logs.

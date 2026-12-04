@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-12-05
+### Added
+- Guided personal voice recording: recording language, package choice (Alpha, Beta, Gamma, Delta),
+  ownership consent with a randomised spoken statement, microphone test, two reference clips and
+  guided reading sessions with a countdown, live microphone level, playback, retake and resumable progress.
+- Measured quality results after every take (speech, volume, background noise, clipping, reading
+  length, long silences) shown as Accepted, Review required or Retake required. Speaker and reading
+  checks are shown as not available until their AI models exist.
+- Original passage library: 45 reading passages and 2 reference passages each in Bangla and English.
+- Saved recording progress screen; My Voices lists voices in progress; a voice can be deleted with
+  all of its recordings and consent.
+- Microphone permission (`RECORD_AUDIO`), requested only when recording starts.
+- Unit tests for audio analysis, quality rules, consent statements, passage selection and format,
+  the shipped passage files, the WAV header and the database migration.
+
+### Changed
+- Local database upgraded to version 2; existing projects and pronunciations are kept.
+- Diagnostics now reports microphone recording as available.
+
 ## [0.2.0] — 2026-12-04
 ### Added
 - Design system from the UI design gallery: brand palette, status colours, cards, info notes,

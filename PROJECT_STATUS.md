@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-05_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -17,7 +17,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
 | History | Completed (empty state) | Fills once generation exists |
-| My Voices | Partially implemented | Empty library + package information; guided recording not yet built |
+| My Voices | Completed | Lists voices being recorded with progress, resume and details; package information |
 | Voice Designer | Partially implemented | Description + sample text; engine-specific controls hidden until an engine exists |
 | Audio Studio | Planned | Honest empty state for now |
 | Settings: language, theme, larger text, management links, about | Completed | |
@@ -27,8 +27,12 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Help Center (8 topics, Bangla + English) | Completed | |
 | Report a problem (share sheet) | Completed | User chooses the app and recipient |
 | Diagnostics (real device facts, truthful feature status) | Completed | |
-| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Planned | Next milestone |
-| Audio quality checks (noise, clipping, speech, speaker, reading) | Planned | |
+| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Completed | Builds and passes automated tests; awaiting real-phone test |
+| Personal voice storage, consent record, voice deletion (Room v2 + private folders) | Completed | Migration from v1 keeps projects; checked against Room's schema in CI |
+| Audio quality checks: speech, volume, noise, clipping, reading length, long silences | Completed | Measured from the real signal; thresholds need tuning on real phones |
+| Audio quality checks: speaker consistency (ECAPA-TDNN), reading accuracy (Whisper), VAD model (Silero) | Planned | Shown as "Not checked yet"; models must pass the license register and phone tests first |
+| Passage library (original Bangla + English) | Partially implemented | 45 session + 2 reference passages per language (enough for about Alpha); spec target is 150–200 per language |
+| Name a voice, package upgrades, create the AI voice from recordings | Planned | Needs an AI engine |
 | AI feasibility (Qwen3-TTS, IndicF5 on phones / free notebooks) | Planned | Needs the owner's phone details |
 | Speech generation, export WAV/MP3, Audio Studio editing | Planned | |
 | Backup & restore | Planned | |
@@ -44,6 +48,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Real-device tests: the owner installed the first APK on 2026-12-04; detailed checklist results not yet reported.
 
 ## Known limitations
+- The passage library covers roughly the Alpha package (about 25 minutes of reading per language). Beta, Gamma and Delta can be chosen, but the app will say when this version's passages run out.
+- Quality thresholds (volume, noise, clipping) are conservative defaults and must be tuned with real recordings on the owner's phone.
 - No AI voice engine is installed, so no speech is generated. The app says so wherever it matters.
 - System fonts are used (they render Bangla correctly on modern phones).
 - Debug builds are signed with a temporary key per build, so an update may require uninstalling first.
@@ -56,7 +62,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Install the newest APK and go through the phone checklist in `docs/TESTING.md`.
+1. Install the newest APK (0.3.0) and go through the guided-recording checklist in `docs/TESTING.md`.
 2. Send the phone model, Android version and RAM (Settings → About phone).
 
 ## Free-resource usage
