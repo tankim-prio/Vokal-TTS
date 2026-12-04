@@ -36,7 +36,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 ## Actual build results
 - 2026-12-04 — run 47357186160: ✅ success (first project build).
 - 2026-12-04 — run 47358237821: ✅ success, 0 warnings.
-- Workspace UI pull request: see the latest run on the Actions tab (recorded below once finished).
+- 2026-12-05 — run 47392352844 (pull request #1, workspace UI): ✅ success — unit tests, debug APK (12.4 MB) and Android lint all passed. The first attempt failed on a transient KSP plugin download and passed on re-run.
 
 ## Actual test results
 - Domain unit tests (recording packages, progress, script statistics, input rules): run on every cloud build.
