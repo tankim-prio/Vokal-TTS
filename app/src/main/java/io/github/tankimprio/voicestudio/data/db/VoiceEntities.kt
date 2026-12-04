@@ -20,7 +20,7 @@ data class VoiceProfileEntity(
     val name: String,
     /** Recording language code: "bn" or "en". */
     val language: String,
-    /** RecordingPackage name, e.g. "ALPHA". */
+    /** RecordingPackage.storageId, e.g. "min20". Older rows may hold a legacy name; see RecordingPackage.fromStorageId. */
     @ColumnInfo(name = "package_id") val packageId: String,
     /** When the microphone test was last completed; null if never. */
     @ColumnInfo(name = "mic_checked_at") val micCheckedAt: Long? = null,

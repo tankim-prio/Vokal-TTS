@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.3.0] — 2026-12-05
 ### Added
-- Guided personal voice recording: recording language, package choice (Alpha, Beta, Gamma, Delta),
+- Guided personal voice recording: recording language, package choice (Alpha, Beta, Gamma, Delta, Epsilon),
   ownership consent with a randomised spoken statement, microphone test, two reference clips and
   guided reading sessions with a countdown, live microphone level, playback, retake and resumable progress.
 - Measured quality results after every take (speech, volume, background noise, clipping, reading
@@ -19,6 +19,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the shipped passage files, the WAV header and the database migration.
 
 ### Changed
+- Recording packages are now Alpha 5, Beta 10, Gamma 20, Delta 30 and Epsilon 45 minutes; the
+  60-minute package was removed. Voices recorded with an earlier test build keep their length.
 - Local database upgraded to version 2; existing projects and pronunciations are kept.
 - Diagnostics now reports microphone recording as available.
 

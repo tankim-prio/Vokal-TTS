@@ -53,6 +53,7 @@ internal fun RecordingPackage.nameRes(): Int = when (this) {
     RecordingPackage.BETA -> R.string.package_beta
     RecordingPackage.GAMMA -> R.string.package_gamma
     RecordingPackage.DELTA -> R.string.package_delta
+    RecordingPackage.EPSILON -> R.string.package_epsilon
 }
 
 internal fun RecordingPackage.descriptionRes(): Int = when (this) {
@@ -60,6 +61,7 @@ internal fun RecordingPackage.descriptionRes(): Int = when (this) {
     RecordingPackage.BETA -> R.string.package_beta_desc
     RecordingPackage.GAMMA -> R.string.package_gamma_desc
     RecordingPackage.DELTA -> R.string.package_delta_desc
+    RecordingPackage.EPSILON -> R.string.package_epsilon_desc
 }
 
 class MyVoicesViewModel(voices: VoiceRepository) : ViewModel() {

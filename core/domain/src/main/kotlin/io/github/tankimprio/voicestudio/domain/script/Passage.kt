@@ -24,10 +24,11 @@ enum class PassageCategory(val key: String) {
 
     /** Target accepted minutes of this category for a package. Totals equal the package length. */
     fun targetMinutes(pkg: RecordingPackage): Int = when (pkg) {
-        RecordingPackage.ALPHA -> intArrayOf(6, 3, 4, 2, 2, 2, 1)
-        RecordingPackage.BETA -> intArrayOf(9, 4, 5, 4, 3, 3, 2)
-        RecordingPackage.GAMMA -> intArrayOf(13, 7, 7, 7, 4, 4, 3)
-        RecordingPackage.DELTA -> intArrayOf(18, 9, 9, 9, 6, 6, 3)
+        RecordingPackage.ALPHA -> intArrayOf(2, 1, 1, 0, 1, 0, 0)
+        RecordingPackage.BETA -> intArrayOf(3, 1, 2, 1, 1, 1, 1)
+        RecordingPackage.GAMMA -> intArrayOf(6, 3, 4, 2, 2, 2, 1)
+        RecordingPackage.DELTA -> intArrayOf(9, 4, 5, 4, 3, 3, 2)
+        RecordingPackage.EPSILON -> intArrayOf(13, 7, 7, 7, 4, 4, 3)
     }[ordinal]
 
     companion object {

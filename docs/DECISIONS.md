@@ -24,3 +24,4 @@
 | 20 | 2026-12-05 | Passage library as plain text files in `assets/passages`, validated by a unit test | Easy to review and extend without tools; a broken edit fails the cloud build. |
 | 21 | 2026-12-05 | Database migration written by hand and checked by `MigrationSqlTest` against Room's exported schema | Keeps user data across updates and catches mistakes in CI instead of on a phone. |
 | 22 | 2026-12-05 | Two reference clips before the sessions; mic test and consent never counted | Spec sections 19 and 24. |
+| 23 | 2026-12-05 | Packages changed by the owner to Alpha 5, Beta 10, Gamma 20, Delta 30, Epsilon 45 minutes; 60 minutes removed | Owner request. Greek names stay in size order. The database stores stable ids (min5…min45) so names can change without migrations; 0.3.0 rows are mapped by length. |

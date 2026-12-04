@@ -70,7 +70,7 @@
     <string name="home_hero_body">Write a script, choose a voice and prepare your next narration.</string>
     <string name="home_hero_action">Create narration</string>
     <string name="home_my_voice_title">Create My Voice</string>
-    <string name="home_my_voice_subtitle">Guided 20–60 minute recording</string>
+    <string name="home_my_voice_subtitle">Guided 5–45 minute recording</string>
     <string name="home_my_voice_action">Start voice setup</string>
     <string name="home_designer_subtitle">Design an original American English voice</string>
     <string name="home_designer_action">Design a voice</string>
@@ -140,10 +140,12 @@
     <string name="package_beta">Beta</string>
     <string name="package_gamma">Gamma</string>
     <string name="package_delta">Delta</string>
-    <string name="package_alpha_desc">Essential speech coverage</string>
-    <string name="package_beta_desc">Expanded pronunciation</string>
-    <string name="package_gamma_desc">More expressive variation</string>
-    <string name="package_delta_desc">Most extensive dataset</string>
+    <string name="package_epsilon">Epsilon</string>
+    <string name="package_alpha_desc">Quick start</string>
+    <string name="package_beta_desc">Basic speech coverage</string>
+    <string name="package_gamma_desc">Essential speech coverage</string>
+    <string name="package_delta_desc">Expanded pronunciation</string>
+    <string name="package_epsilon_desc">Most expressive and complete</string>
     <string name="designer_description">Describe an original synthetic American English voice.</string>
     <string name="designer_characteristics_title">Voice characteristics</string>
     <string name="designer_describe_label">Describe the voice</string>
@@ -233,7 +235,7 @@
     <string name="privacy_delete_confirm">Delete everything</string>
     <string name="help_description">Simple answers for everyday tasks.</string>
     <string name="help_q_personal_voice">How do I create a personal voice?</string>
-    <string name="help_a_personal_voice">Choose a recording language and a package (Alpha, Beta, Gamma or Delta), confirm consent, test your microphone, then read short passages aloud. Guided recording opens in the next update.</string>
+    <string name="help_a_personal_voice">Choose a recording language and a package (Alpha 5, Beta 10, Gamma 20, Delta 30 or Epsilon 45 minutes), confirm consent, test your microphone, record two reference clips, then read short passages aloud. You can stop and continue another day.</string>
     <string name="help_q_pause">Can I stop recording and continue later?</string>
     <string name="help_a_pause">Yes. Every accepted session is saved, so you can finish a package over several days.</string>
     <string name="help_q_better_recording">How do I improve my recordings?</string>
@@ -316,6 +318,7 @@
     <string name="recording_language_note">Your interface language is separate from your recording language. Keep your natural accent; you don\'t need to imitate anyone.</string>
     <string name="screen_choose_package_title">Choose package</string>
     <string name="choose_package_description">Select how much accepted voice data to collect.</string>
+    <string name="choose_package_small_note">Alpha and Beta are quick to record, but they give the AI less of your voice to learn from. Gamma or larger is recommended for the most natural result.</string>
     <string name="choose_package_upgrade_note">You can move to a larger package later; recordings you have already made are kept and reused.</string>
     <string name="screen_consent_title">Voice consent</string>
     <string name="consent_description">Protect your voice and respect other speakers.</string>

@@ -26,21 +26,21 @@ class PassagePickerTest {
 
     @Test
     fun startsWithTheLargestCategoryAndTheEasiestPassage() {
-        val next = PassagePicker.next(library, RecordingPackage.ALPHA, emptyMap(), emptySet())
+        val next = PassagePicker.next(library, RecordingPackage.GAMMA, emptyMap(), emptySet())
         assertEquals("e2", next?.id)
     }
 
     @Test
     fun movesToTheCategoryFurthestBehind() {
         val accepted = mapOf(PassageCategory.EVERYDAY to 5 * 60_000L)
-        val next = PassagePicker.next(library, RecordingPackage.ALPHA, accepted, emptySet())
+        val next = PassagePicker.next(library, RecordingPackage.GAMMA, accepted, emptySet())
         assertEquals("s1", next?.id)
     }
 
     @Test
     fun neverOffersUsedOrReferencePassages() {
         val used = setOf("e1", "e2", "s1", "n1")
-        assertNull(PassagePicker.next(library, RecordingPackage.ALPHA, emptyMap(), used))
+        assertNull(PassagePicker.next(library, RecordingPackage.GAMMA, emptyMap(), used))
     }
 
     @Test

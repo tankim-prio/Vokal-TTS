@@ -103,6 +103,7 @@ fun ChoosePackageScreen(onBack: () -> Unit, onContinue: (RecordingPackage) -> Un
                 )
             }
             InfoNote(stringResource(R.string.voices_packages_note))
+            InfoNote(stringResource(R.string.choose_package_small_note))
             InfoNote(stringResource(R.string.choose_package_upgrade_note))
         }
         ButtonPair(

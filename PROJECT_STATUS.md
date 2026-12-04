@@ -27,11 +27,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Help Center (8 topics, Bangla + English) | Completed | |
 | Report a problem (share sheet) | Completed | User chooses the app and recipient |
 | Diagnostics (real device facts, truthful feature status) | Completed | |
-| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Tested | Automated tests plus a full Alpha (Bangla) run on the owner's phone |
+| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Tested | Automated tests plus a full 20-minute (Bangla) run on the owner's phone |
 | Personal voice storage, consent record, voice deletion (Room v2 + private folders) | Completed | Migration from v1 keeps projects; checked against Room's schema in CI |
 | Audio quality checks: speech, volume, noise, clipping, reading length, long silences | Completed | Measured from the real signal; thresholds need tuning on real phones |
 | Audio quality checks: speaker consistency (ECAPA-TDNN), reading accuracy (Whisper), VAD model (Silero) | Planned | Shown as "Not checked yet"; models must pass the license register and phone tests first |
-| Passage library (original Bangla + English) | Partially implemented | 45 session + 2 reference passages per language (enough for about Alpha); spec target is 150–200 per language |
+| Passage library (original Bangla + English) | Partially implemented | 45 session + 2 reference passages per language: enough for Alpha, Beta and Gamma (owner recorded 20:29 from 43 passages); Delta and Epsilon need more. Spec target is 150–200 per language |
 | Name a voice, package upgrades, create the AI voice from recordings | Planned | Needs an AI engine |
 | AI feasibility (Qwen3-TTS, IndicF5 on phones / free notebooks) | Planned | Needs the owner's phone details |
 | Speech generation, export WAV/MP3, Audio Studio editing | Planned | |
@@ -46,10 +46,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 ## Actual test results
 - Domain unit tests (53): recording packages, progress, script statistics, input rules, audio analysis, quality rules, microphone advice, consent statements, passage selection, passage format and the shipped passage files. Run locally and on every cloud build; passing in run 47405579404.
 - App unit tests: preference parsing, WAV header, migration SQL compared with Room's exported schema. Passing in run 47405579404.
-- Real-device tests: the owner installed the first APK on 2026-12-04. On 2026-12-05 the owner completed the full guided-recording flow on their phone with 0.3.0: Bangla, Alpha, consent, microphone test, 2 reference clips and 43 accepted sessions (20:29 of 20 min), and the progress screen and completion message all worked. The one issue found (the next-passage notice still shown after completion) was fixed in run 47429136624.
+- Real-device tests: the owner installed the first APK on 2026-12-04. On 2026-12-05 the owner completed the full guided-recording flow on their phone with 0.3.0: Bangla, the 20-minute package (then called Alpha, now Gamma), consent, microphone test, 2 reference clips and 43 accepted sessions (20:29 of 20 min), and the progress screen and completion message all worked. The one issue found (the next-passage notice still shown after completion) was fixed in run 47429136624.
 
 ## Known limitations
-- The passage library covers roughly the Alpha package (about 25 minutes of reading per language). Beta, Gamma and Delta can be chosen, but the app will say when this version's passages run out.
+- The passage library covers up to Gamma (about 20–25 minutes of reading per language). Delta and Epsilon can be chosen, but the app will say when this version's passages run out.
 - Quality thresholds (volume, noise, clipping) are conservative defaults and must be tuned with real recordings on the owner's phone.
 - No AI voice engine is installed, so no speech is generated. The app says so wherever it matters.
 - System fonts are used (they render Bangla correctly on modern phones).

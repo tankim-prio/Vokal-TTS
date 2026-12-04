@@ -56,7 +56,7 @@ class VoiceRepository(
 
     private fun summarize(profile: VoiceProfileEntity, totals: List<RecordingTotals>): VoiceSummary? {
         val language = RecordingLanguage.fromCode(profile.language) ?: return null
-        val pkg = RecordingPackage.entries.firstOrNull { it.name == profile.packageId } ?: return null
+        val pkg = RecordingPackage.fromStorageId(profile.packageId) ?: return null
         val sessions = totals.firstOrNull { it.profileId == profile.id && it.kind == VoiceRecordingEntity.KIND_SESSION }
         val references = totals.firstOrNull { it.profileId == profile.id && it.kind == VoiceRecordingEntity.KIND_REFERENCE }
         return VoiceSummary(
@@ -84,7 +84,7 @@ class VoiceRepository(
             VoiceProfileEntity(
                 name = "",
                 language = language.code,
-                packageId = pkg.name,
+                packageId = pkg.storageId,
                 createdAt = time,
                 updatedAt = time,
             ),

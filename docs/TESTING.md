@@ -13,7 +13,7 @@ Reports are uploaded as the **build-reports** artifact on every run.
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
 ### Phone checklist — version 0.3.0 (guided recording)
-- [ ] My Voices → **Create my voice** → choose বাংলা or English → choose Alpha → Continue
+- [ ] My Voices → **Create my voice** → choose বাংলা or English → choose a package (try Alpha, 5 min) → Continue
 - [ ] Consent: Android asks for the microphone only now; tick the box, record the statement, **Listen** plays it back
 - [ ] Deny the microphone once: the app explains why and offers **Open app settings**
 - [ ] Microphone test: speak normally → Volume / Noise / Distortion show real results; try whispering and a noisy room

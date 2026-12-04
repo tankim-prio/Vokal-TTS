@@ -63,7 +63,7 @@
     <string name="home_hero_body">স্ক্রিপ্ট লিখুন, কণ্ঠ বাছাই করুন এবং পরবর্তী ন্যারেশন প্রস্তুত করুন।</string>
     <string name="home_hero_action">ন্যারেশন তৈরি করুন</string>
     <string name="home_my_voice_title">আমার কণ্ঠ তৈরি করুন</string>
-    <string name="home_my_voice_subtitle">নির্দেশিত ২০–৬০ মিনিটের রেকর্ডিং</string>
+    <string name="home_my_voice_subtitle">নির্দেশিত ৫–৪৫ মিনিটের রেকর্ডিং</string>
     <string name="home_my_voice_action">ভয়েস সেটআপ শুরু করুন</string>
     <string name="home_designer_subtitle">একটি মৌলিক আমেরিকান ইংরেজি কণ্ঠ ডিজাইন করুন</string>
     <string name="home_designer_action">কণ্ঠ ডিজাইন করুন</string>
@@ -133,10 +133,12 @@
     <string name="package_beta">বিটা</string>
     <string name="package_gamma">গামা</string>
     <string name="package_delta">ডেল্টা</string>
-    <string name="package_alpha_desc">প্রয়োজনীয় কথার কভারেজ</string>
-    <string name="package_beta_desc">বিস্তৃত উচ্চারণ</string>
-    <string name="package_gamma_desc">আরও অভিব্যক্তিপূর্ণ বৈচিত্র্য</string>
-    <string name="package_delta_desc">সবচেয়ে বিস্তৃত ডেটাসেট</string>
+    <string name="package_epsilon">এপসাইলন</string>
+    <string name="package_alpha_desc">দ্রুত শুরু</string>
+    <string name="package_beta_desc">মৌলিক কথার কভারেজ</string>
+    <string name="package_gamma_desc">প্রয়োজনীয় কথার কভারেজ</string>
+    <string name="package_delta_desc">বিস্তৃত উচ্চারণ</string>
+    <string name="package_epsilon_desc">সবচেয়ে অভিব্যক্তিপূর্ণ ও সম্পূর্ণ</string>
     <string name="designer_description">একটি মৌলিক কৃত্রিম আমেরিকান ইংরেজি কণ্ঠের বর্ণনা দিন।</string>
     <string name="designer_characteristics_title">কণ্ঠের বৈশিষ্ট্য</string>
     <string name="designer_describe_label">কণ্ঠের বর্ণনা দিন</string>
@@ -226,7 +228,7 @@
     <string name="privacy_delete_confirm">সব মুছুন</string>
     <string name="help_description">দৈনন্দিন কাজের সহজ উত্তর।</string>
     <string name="help_q_personal_voice">কীভাবে নিজের কণ্ঠ তৈরি করব?</string>
-    <string name="help_a_personal_voice">রেকর্ডিংয়ের ভাষা ও একটি প্যাকেজ (আলফা, বিটা, গামা বা ডেল্টা) বেছে নিন, সম্মতি নিশ্চিত করুন, মাইক্রোফোন পরীক্ষা করুন, তারপর ছোট ছোট লেখা জোরে পড়ুন। নির্দেশিত রেকর্ডিং পরবর্তী আপডেটে চালু হবে।</string>
+    <string name="help_a_personal_voice">রেকর্ডিংয়ের ভাষা ও একটি প্যাকেজ (আলফা ৫, বিটা ১০, গামা ২০, ডেল্টা ৩০ বা এপসাইলন ৪৫ মিনিট) বেছে নিন, সম্মতি নিশ্চিত করুন, মাইক্রোফোন পরীক্ষা করুন, দুটি রেফারেন্স রেকর্ড করুন, তারপর ছোট ছোট লেখা জোরে পড়ুন। মাঝপথে থেমে অন্য দিন আবার শুরু করতে পারবেন।</string>
     <string name="help_q_pause">রেকর্ডিং থামিয়ে পরে কি আবার শুরু করা যাবে?</string>
     <string name="help_a_pause">হ্যাঁ। প্রতিটি গৃহীত সেশন সংরক্ষিত হয়, তাই কয়েক দিনে ভাগ করে প্যাকেজ শেষ করতে পারবেন।</string>
     <string name="help_q_better_recording">রেকর্ডিং কীভাবে ভালো করব?</string>
@@ -309,6 +311,7 @@
     <string name="recording_language_note">অ্যাপের ভাষা আর রেকর্ডিংয়ের ভাষা আলাদা। নিজের স্বাভাবিক উচ্চারণেই পড়ুন, কাউকে অনুকরণ করার দরকার নেই।</string>
     <string name="screen_choose_package_title">প্যাকেজ বেছে নিন</string>
     <string name="choose_package_description">কতটুকু গ্রহণযোগ্য রেকর্ডিং সংগ্রহ করবেন, তা বেছে নিন।</string>
+    <string name="choose_package_small_note">আলফা ও বিটা দ্রুত রেকর্ড করা যায়, তবে এআই আপনার কণ্ঠ থেকে কম শিখতে পারে। সবচেয়ে স্বাভাবিক ফলের জন্য গামা বা তার বড় প্যাকেজ বেছে নেওয়ার পরামর্শ দেওয়া হচ্ছে।</string>
     <string name="choose_package_upgrade_note">পরে বড় প্যাকেজে যেতে পারবেন; আগের রেকর্ডিংগুলো রেখে দেওয়া হবে এবং আবার কাজে লাগবে।</string>
     <string name="screen_consent_title">কণ্ঠের সম্মতি</string>
     <string name="consent_description">নিজের কণ্ঠ সুরক্ষিত রাখুন, অন্যের কণ্ঠকে সম্মান করুন।</string>

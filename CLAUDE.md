@@ -29,15 +29,19 @@ If a free limit runs out: save progress and explain. Google Play registration (U
 future, owner-approved expense — never part of development.
 
 ## 4. Recording packages (Greek names only — never V1/V2/V3/V4 in the UI)
-| Package | Symbol | Accepted duration |
-|---|---|---|
-| Alpha | α | 20 min |
-| Beta | β | 30 min |
-| Gamma | γ | 45 min |
-| Delta | δ | 60 min |
+Owner decision 2026-12-05 (overrides MASTER_SPEC sections 18, 19 and 41): five packages, the 60-minute one removed.
+| Package | Symbol | Accepted duration | Description |
+|---|---|---|---|
+| Alpha | α | 5 min | Quick start |
+| Beta | β | 10 min | Basic speech coverage |
+| Gamma | γ | 20 min | Essential speech coverage (recommended minimum for a natural voice) |
+| Delta | δ | 30 min | Expanded pronunciation |
+| Epsilon | ε | 45 min | Most expressive and complete |
+- The database stores `RecordingPackage.storageId` (min5 … min45), never the display name. Rows written by 0.3.0
+  hold the old names (ALPHA=20, BETA=30, GAMMA=45, DELTA=60) and are mapped by `fromStorageId`.
 - Sessions of ~30–60 s each; progress = **accepted** speech duration only (exclude rejected, duplicates,
   excessive silence, consent and mic-test recordings). Never cut a user off mid-passage.
-- Upgrades reuse earlier accepted recordings: α→β 10, α→γ 25, α→δ 40, β→γ 15, β→δ 30, γ→δ 15 minutes.
+- Upgrades reuse earlier accepted recordings; only the difference is recorded (e.g. γ→δ 10, γ→ε 25, δ→ε 15 minutes).
 - Earlier voice revisions are never deleted or overwritten automatically; an upgrade becomes preferred only after evaluation + user approval.
 - Logic lives in `core/domain` (`RecordingPackage`) and is unit-tested.
 
