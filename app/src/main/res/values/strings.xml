@@ -447,7 +447,7 @@
     <string name="voice_details_title">Details</string>
     <string name="detail_sessions">Accepted sessions</string>
     <string name="detail_remaining">Remaining</string>
-    <string name="detail_remaining_value">%1$s (~%2$d sessions)</string>
+    <string name="detail_remaining_value">%1$s (%2$s)</string>
     <string name="detail_reference">Reference clips</string>
     <string name="detail_of">%1$d of %2$d</string>
     <string name="detail_microphone">Microphone test</string>

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -116,7 +117,11 @@ fun VoiceProgressScreen(voiceId: Long, onOpen: (String) -> Unit, onHome: () -> U
                     Triple(R.string.detail_sessions, summary.sessionCount.toString(), StatusKind.Neutral),
                     Triple(
                         R.string.detail_remaining,
-                        stringResource(R.string.detail_remaining_value, minutesSeconds(summary.progress.remainingMillis), remaining),
+                        stringResource(
+                            R.string.detail_remaining_value,
+                            minutesSeconds(summary.progress.remainingMillis),
+                            pluralStringResource(R.plurals.package_sessions_short, remaining, remaining),
+                        ),
                         StatusKind.Neutral,
                     ),
                     Triple(
