@@ -1,30 +1,35 @@
 # Testing
 
 ## Automated (cloud — GitHub Actions)
-| Suite | Command | Status |
+| Suite | Command | Runs on |
 |---|---|---|
-| Domain unit tests (recording packages, upgrades, sessions) | `./gradlew :core:domain:test` | 11/11 passed locally (2026-12-04); cloud run pending |
-| App unit tests | `./gradlew testDebugUnitTest` | Written, first run pending |
-| Android lint | `./gradlew lintDebug` | First run pending |
+| Domain unit tests (packages, progress, script statistics, input rules) | `./gradlew :core:domain:test` | Every build |
+| App unit tests | `./gradlew testDebugUnitTest` | Every build |
+| Android lint (errors fail the build, incl. missing Bangla translations) | `./gradlew lintDebug` | Every build |
 
 Reports are uploaded as the **build-reports** artifact on every run.
 
 ## Real-device tests (owner's phone)
-These cannot be done in the cloud. Record results here with date, phone model and Android version.
+These cannot be done in the cloud. Record results with date, phone model and Android version.
 
-### Phase 1 phone checklist
-- [ ] App installs and opens
-- [ ] Splash screen shows the Vokal logo briefly, no long delay
-- [ ] Five bottom tabs work: Home, Generate, My Voices, Projects, Settings
-- [ ] Settings → Language → বাংলা switches the whole interface to Bangla; English switches back
-- [ ] Settings → Theme → Light / Dark / System each work, and the choice is remembered after closing the app
-- [ ] Rotating the phone keeps the current tab
-- [ ] Large system font size (phone Settings → Display → Font size) still looks usable
-- [ ] TalkBack reads the tab names and buttons
+### Phone checklist — version 0.2.0
+- [ ] First launch shows the Welcome screen; English/বাংলা and Light/Dark/Auto work; **Get started** opens Home
+- [ ] Top bar: moon/sun button switches theme; ☰ opens the menu with every screen
+- [ ] Bottom bar: Home, Generate, My Voices, My Projects, Settings
+- [ ] Generate: type a script → word count and duration update; close and reopen the app → script is still there
+- [ ] Generate: **Import TXT** loads a `.txt` file; **Save to project** creates a project
+- [ ] My Projects: create, rename, edit, reopen, delete (with confirmation)
+- [ ] Pronunciation dictionary: add an entry, try the same word again (should be refused), remove it
+- [ ] Settings: language, theme and **Larger text** all work and are remembered
+- [ ] Storage shows real sizes; Diagnostics shows your phone model, Android version and RAM
+- [ ] Report a problem: **Share report** opens the share menu (email, etc.)
+- [ ] Privacy → Delete all app data: asks for confirmation, then the app restarts at Welcome
+- [ ] Rotate the phone and use a large system font: everything stays readable
+- [ ] TalkBack reads buttons, tabs and status rows
 
 | Date | Phone | Android | Result | Notes |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2026-12-04 | — | — | 0.1.0 installed and opened | Details not yet reported |
 
 ## Rule
 Never mark a test as passed unless it was actually run. Link the GitHub Actions run for automated results.

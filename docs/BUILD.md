@@ -40,7 +40,7 @@ Installing a newer debug APK over the old one keeps your data, **as long as it i
 GitHub workflow signing key**. Note: debug builds are signed with a temporary debug key that GitHub
 creates fresh on each runner, so Android may refuse to update ("App not installed — package conflicts").
 If that happens: uninstall Vokal TTS first, then install the new APK. (This deletes test data. A
-permanent, private signing key will be set up before real voice data matters — see Phase 4 plan.)
+permanent, private signing key will be set up before real voice data matters — planned before guided recording ships.)
 
 ## 6. Something went wrong?
 Send Claude: the phone model, Android version, what you tapped, and what happened (a screenshot is fine).
@@ -50,4 +50,4 @@ Never send voice recordings.
 - Workflow file: `.github/workflows/android-build.yml`
 - Runner: `ubuntu-latest` (standard, free). JDK 17. Gradle wrapper (validated each run).
 - Commands: `./gradlew :core:domain:test testDebugUnitTest assembleDebug lintDebug`
-- Release AAB + signing: planned for Phase 15, using GitHub encrypted secrets.
+- Release AAB + signing: planned before any public release, using GitHub encrypted secrets.

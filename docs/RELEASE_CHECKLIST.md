@@ -1,4 +1,4 @@
-# Future Google Play release checklist (Phase 15)
+# Google Play release checklist
 
 Nothing here is done yet. Publishing requires the owner's separate approval and the one-time US$25 Play registration.
 Re-check every item against Google's official pages at release time.
