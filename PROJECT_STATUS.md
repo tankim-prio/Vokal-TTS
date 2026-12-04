@@ -66,8 +66,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Install the newest APK (0.3.0) and go through the guided-recording checklist in `docs/TESTING.md`.
-2. Send the phone model, Android version and RAM (Settings → About phone).
+1. Add the two signing secrets once (`docs/BUILD.md` section 7). Until then, builds still produce a debug APK.
+2. Install the first permanently signed APK (0.4.0, artifact `vokal-tts-apk`); later builds install over it as updates.
+3. Send the phone model, Android version and RAM (Settings → About phone).
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.

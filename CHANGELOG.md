@@ -3,9 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] — 2026-12-05
+### Changed
+- Recording packages are now Alpha 5, Beta 10, Gamma 20, Delta 30 and Epsilon 45 minutes; the
+  60-minute package was removed. Voices recorded with 0.3.0 keep their recordings and length.
+- Cloud builds produce a small, optimised release APK signed with one permanent key. New versions
+  install over the old one (no uninstall), and every build has a higher version code.
+
 ## [0.3.0] — 2026-12-05
 ### Added
-- Guided personal voice recording: recording language, package choice (Alpha, Beta, Gamma, Delta, Epsilon),
+- Guided personal voice recording: recording language, package choice (Alpha 20, Beta 30, Gamma 45, Delta 60 minutes),
   ownership consent with a randomised spoken statement, microphone test, two reference clips and
   guided reading sessions with a countdown, live microphone level, playback, retake and resumable progress.
 - Measured quality results after every take (speech, volume, background noise, clipping, reading
@@ -19,8 +26,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the shipped passage files, the WAV header and the database migration.
 
 ### Changed
-- Recording packages are now Alpha 5, Beta 10, Gamma 20, Delta 30 and Epsilon 45 minutes; the
-  60-minute package was removed. Voices recorded with an earlier test build keep their length.
 - Local database upgraded to version 2; existing projects and pronunciations are kept.
 - Diagnostics now reports microphone recording as available.
 

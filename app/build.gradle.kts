@@ -7,6 +7,17 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// The permanent signing key comes from GitHub encrypted secrets (see docs/BUILD.md).
+// Every APK signed with it installs over the previous one, so testers never need to uninstall.
+// The key is never stored in the repository.
+val vokalKeystore: File? = System.getenv("VOKAL_KEYSTORE_PATH")?.let { File(it) }?.takeIf { it.isFile }
+val vokalKeystorePassword: String? = System.getenv("VOKAL_KEYSTORE_PASSWORD")
+
+// Each cloud build gets a higher version code, so Android always treats a new APK as an update.
+// Cloud codes start above 100, past the hand-set codes 1–3 of versions 0.1.0–0.3.0.
+val ciBuildNumber: Int? = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+val versionCodeBase = 100
+
 android {
     namespace = "io.github.tankimprio.voicestudio"
     compileSdk = 36
@@ -16,8 +27,19 @@ android {
         applicationId = "io.github.tankimprio.voicestudio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = ciBuildNumber?.let { versionCodeBase + it } ?: 3
+        versionName = "0.4.0"
+    }
+
+    signingConfigs {
+        if (vokalKeystore != null && vokalKeystorePassword != null) {
+            create("vokal") {
+                storeFile = vokalKeystore
+                storePassword = vokalKeystorePassword
+                keyAlias = "vokal"
+                keyPassword = vokalKeystorePassword
+            }
+        }
     }
 
     buildTypes {
@@ -32,7 +54,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Release signing will be configured from GitHub encrypted secrets before any public release.
+            // Without the permanent key (local builds) the release APK is signed with the debug key.
+            signingConfig = signingConfigs.findByName("vokal") ?: signingConfigs.getByName("debug")
         }
     }
 
