@@ -9,18 +9,20 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Item | Status | Notes |
 |---|---|---|
 | CLAUDE.md, PROJECT_STATUS.md, README and docs | Completed | |
-| Android project (Kotlin, Compose, Material 3) | Partially implemented | Code written; waiting for first cloud build |
-| `:core:domain` recording-package rules + unit tests | Tested (locally) | 11/11 passed with a local Kotlin 2.0.21 compiler + JUnit 4.13.2 on 2026-12-04; cloud run pending |
-| App shell: splash, 5-tab bottom navigation, Home, Settings | Partially implemented | Theme + language settings are real and persisted; other screens show honest "planned" states |
-| GitHub Actions debug build workflow | Partially implemented | Written; first run pending |
-| First installable APK | Planned | Needs repository + first successful run |
-| Owner phone install test | Planned | Needs APK |
+| Android project (Kotlin, Compose, Material 3) | Completed | Compiles on GitHub Actions |
+| `:core:domain` recording-package rules + unit tests | Tested | 11/11 passed locally; `:core:domain:test` + `testDebugUnitTest` passed on GitHub Actions run 47357186160 |
+| App shell: splash, 5-tab bottom navigation, Home, Settings | Completed (not yet phone-tested) | Theme + language settings are real and persisted; other screens show honest "planned" states |
+| GitHub Actions debug build workflow | Tested | Run 47357186160 succeeded in 4 min 35 s; actions updated to Node 24 versions afterwards |
+| First installable APK | Completed | `vokal-tts-debug-apk` artifact, 11.8 MB zip, kept 7 days |
+| Owner phone install test | Planned | Waiting for owner (checklist in docs/TESTING.md) |
 
 ## Actual build results
-- None yet. (No build has been run. Do not assume success.)
+- 2026-12-04 — GitHub Actions run 47357186160 (commit e9db350): ✅ success, 4 min 35 s. Unit tests ✅, assembleDebug ✅, lintDebug ✅ (no errors). Warnings: Node 20 action deprecation (fixed by moving to checkout@v6, setup-java@v5, gradle/actions@v5, upload-artifact@v6) and 3 Kotlin annotation-target warnings (fixed with `@param:`).
 
 ## Actual test results
-- None yet.
+- Domain unit tests: 11/11 passed (local run and cloud run).
+- App unit tests (`PreferencesParsingTest`): passed on cloud run.
+- Real-device tests: not yet done.
 
 ## Upcoming phases
 2. AI feasibility testing (free notebooks) · 3. Interface foundation · 4. Guided recording ·

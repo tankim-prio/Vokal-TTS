@@ -21,8 +21,8 @@ import io.github.tankimprio.voicestudio.ui.components.ScreenTitle
 import io.github.tankimprio.voicestudio.ui.navigation.TopLevelDestination
 
 private data class HomeFeature(
-    @StringRes val title: Int,
-    @StringRes val description: Int,
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
     val opens: TopLevelDestination,
 )
 

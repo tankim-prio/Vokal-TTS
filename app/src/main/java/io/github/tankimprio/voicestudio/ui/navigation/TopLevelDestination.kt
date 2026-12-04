@@ -13,7 +13,7 @@ import io.github.tankimprio.voicestudio.R
 /** The five bottom-navigation sections (spec section 11). */
 enum class TopLevelDestination(
     val route: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
     HOME("home", R.string.nav_home, Icons.Filled.Home),
