@@ -1,0 +1,573 @@
+# Vokal TTS — original English recording passages.
+# Written for this app; no copied articles, books or news. Format: see PassageFormat.kt.
+# Categories follow the master specification (section 20). Reference passages never count toward a package.
+
+id: en-reference-01
+category: everyday
+use: reference
+difficulty: 1
+revision: 1
+instruction: Speak in your normal voice, at your usual pace.
+text:
+The morning was unusually peaceful. As I walked through the neighborhood, I noticed a small coffee shop opening for the day.
+A few people were waiting outside, and the smell of freshly baked bread filled the air.
+It was one of those simple moments that made an ordinary day feel special.
+---
+id: en-reference-02
+category: everyday
+use: reference
+difficulty: 1
+revision: 1
+instruction: Speak in your normal voice, at your usual pace.
+text:
+Today I am recording a short reference sample. I am sitting in a quiet place, holding my phone at a comfortable distance.
+I will speak clearly and naturally, at my normal pace, just as I would when talking with a friend.
+---
+id: en-everyday-01
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+Every Saturday I try to clean the kitchen before breakfast. I start by opening the window to let in some fresh air,
+then I wash the dishes left from the night before. After that, I wipe the counters, sweep the floor and take out the rubbish.
+It usually takes about half an hour. When everything is finished, I make a cup of tea and sit by the window for a few quiet minutes.
+It is a small routine, but it helps me feel calm and ready for the rest of the weekend.
+---
+id: en-everyday-02
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+My neighbour has a small garden behind her house, and she spends most evenings looking after it.
+She grows tomatoes, chillies, mint and a few bright yellow flowers that attract bees during the summer.
+Last week she showed me how to plant seeds in old plastic cups so they can grow safely before moving outside.
+I was surprised by how simple it was. Now I have three little cups on my balcony,
+and I check them every morning to see whether anything new has appeared.
+---
+id: en-everyday-03
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+Getting to work on a rainy day always takes longer than expected. The buses are crowded, the roads are slow
+and everyone seems to be in a hurry. This morning I left home twenty minutes early, carrying an umbrella that was slightly too small.
+By the time I reached the office, my shoes were wet and my sleeves were damp, but I still arrived on time.
+I hung my jacket near the window, switched on my computer and promised myself that tomorrow I would take a bigger umbrella.
+---
+id: en-everyday-04
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a warm, friendly voice.
+text:
+Cooking dinner for friends is one of my favourite ways to spend an evening. I usually choose something simple,
+like rice with vegetable curry, a fresh salad and some fruit for dessert. While the rice is cooking,
+I chop onions, garlic and ginger, and the whole flat begins to smell wonderful. My friends often arrive a little early
+and end up helping in the kitchen. By the time we sit down to eat, everyone is talking and laughing,
+and the food somehow tastes even better.
+---
+id: en-everyday-05
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+The local library opened a new reading room last month. It has comfortable chairs, large windows
+and long wooden tables where students can study quietly. I went there on Thursday afternoon to finish some work,
+and I was surprised by how peaceful it felt. A few children were choosing picture books with their parents,
+while an older gentleman read the newspaper near the door. I stayed for nearly three hours,
+and I am already planning to go back next week.
+---
+id: en-everyday-06
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+Before going to the market, I always write a short list so I don't forget anything important.
+This week I need eggs, bread, lentils, potatoes, a bunch of spinach and some soap for the bathroom.
+I also want to buy a small gift for my cousin, whose birthday is on Sunday. The market is busiest in the evening,
+so I prefer to go early in the morning, when the vegetables are fresh and the sellers have more time to chat.
+---
+id: en-everyday-07
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a calm, natural voice.
+text:
+Walking is the easiest exercise I know. It does not need special equipment, expensive clothes or a membership card.
+Every evening after dinner, I walk around the park near my home for about forty minutes.
+Sometimes I listen to music, but most of the time I simply notice what is happening around me:
+children playing football, people selling snacks, birds settling into the trees.
+By the time I return, my mind feels clearer and I usually sleep much better.
+---
+id: en-everyday-08
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a warm, natural voice.
+text:
+Our family has a simple rule about phones at mealtimes. When the food is on the table, every phone goes into a basket near the door.
+At first, my younger brother complained loudly, but after a few days he stopped noticing. Now we actually talk during dinner.
+We share small stories about our day, plan weekend trips and sometimes argue about which film to watch.
+It is a small change, but it has made our evenings feel warmer and more connected.
+---
+id: en-everyday-09
+category: everyday
+use: session
+difficulty: 2
+revision: 1
+instruction: Read in a light, slightly amused voice.
+text:
+I recently started learning to ride a bicycle again after many years. The first day was a little embarrassing,
+because I wobbled from side to side and nearly rode into a hedge. My friend held the back of the seat
+and kept telling me to look ahead, not down at the wheel. By the third day, I could ride slowly to the end of the street and back.
+It is a wonderful feeling to rediscover something you thought you had forgotten.
+---
+id: en-everyday-10
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+Sunday afternoons are for laundry in our house. We sort the clothes into piles: whites, darks
+and delicate items that need gentle washing. While the machine is running, I usually tidy the wardrobe
+and fold the clothes that are already dry. My mother likes everything ironed neatly, so she takes care of the shirts.
+By evening the cupboard is full of clean, folded clothes, and the whole week feels a little more organised.
+---
+id: en-everyday-11
+category: everyday
+use: session
+difficulty: 2
+revision: 1
+instruction: Read in a warm, descriptive voice.
+text:
+There is a small tea stall at the corner of our street that opens before sunrise. The owner has worked there
+for more than fifteen years, and he remembers how every regular customer likes their tea.
+Some people want it very sweet, some want extra ginger, and a few prefer it without milk.
+In the early morning, rickshaw drivers, students and office workers stand together, holding warm cups
+and talking about the weather, cricket and the price of vegetables.
+---
+id: en-everyday-12
+category: everyday
+use: session
+difficulty: 1
+revision: 1
+instruction: Read in a relaxed, natural voice.
+text:
+Moving to a new flat taught me how many things I own that I never use. While packing, I found old notebooks,
+broken chargers, three umbrellas and a jacket I had not worn in years. I decided to keep only what I really needed.
+I gave some clothes to a local charity, recycled the paper and threw away the broken items.
+When I finally unpacked in the new place, the rooms felt bright, open and surprisingly easy to keep clean.
+---
+id: en-story-01
+category: story
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like a storyteller, with natural pauses.
+text:
+Once upon a time, in a village beside a wide river, there lived an old boatman named Hari.
+Every morning he carried farmers, teachers and children across the water in his small wooden boat.
+He never asked for much money, and he always had a story to share. One stormy evening,
+a young traveller arrived at the riverbank, soaked and frightened. Hari looked at the dark clouds,
+then at the boy's worried face, and quietly untied the rope.
+---
+id: en-story-02
+category: story
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a storyteller, building a little suspense.
+text:
+The lighthouse had been empty for twenty years when Mira decided to climb its narrow stairs.
+Each step creaked beneath her feet, and the wind whistled through the broken windows.
+At the very top, she found an old notebook resting on a dusty shelf. Its pages were filled with careful handwriting
+describing ships, storms and a mysterious light that appeared every winter. Mira sat down by the window,
+opened the first page and began to read as the sun slowly set over the sea.
+---
+id: en-story-03
+category: story
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like a storyteller, with a light, cheerful tone.
+text:
+Rafiq had never baked a cake before, but his sister's birthday was tomorrow and every shop in town was closed.
+He found an old recipe in his grandmother's handwriting, tied on an apron that was far too big for him
+and began measuring flour, sugar and butter. The kitchen quickly became a mess. Flour covered the floor,
+eggshells sat in the sink, and the oven made strange noises. Yet when the cake finally came out,
+golden and slightly uneven, he smiled proudly.
+---
+id: en-story-04
+category: story
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like a storyteller, gently and warmly.
+text:
+Late one night, a small fox wandered into the city looking for food. Everything was strange to her:
+the bright street lamps, the roaring cars and the tall buildings that blocked the stars.
+She hid behind a row of bins until a kind security guard noticed her. Instead of chasing her away,
+he left a bowl of water and some bread near the gate. Every night after that, the fox returned,
+and the guard always waited for her.
+---
+id: en-story-05
+category: story
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a storyteller, with natural pauses.
+text:
+The old clock in the town square had stopped at exactly twelve minutes past three. Nobody remembered when it had happened,
+and nobody seemed to know how to fix it. Then a quiet young engineer named Lina arrived with a toolbox and a ladder.
+For three days she worked high above the square while curious crowds watched from below.
+On the fourth morning, a deep, familiar chime rang across the town, and everyone stopped to listen.
+---
+id: en-story-06
+category: story
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like someone sharing a family memory.
+text:
+When my grandfather was young, he walked eight kilometres to school every day. He often told us how he crossed rice fields,
+small bridges and a narrow forest path where monkeys watched from the trees. During the rainy season,
+the path turned to mud, and he carried his books wrapped in a plastic sheet. He never complained about the journey.
+Instead, he said those long walks taught him patience, and gave him plenty of time to think.
+---
+id: en-story-07
+category: story
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a storyteller, letting the humour come through.
+text:
+The train stopped suddenly in the middle of nowhere. Outside the window there was only an endless golden field
+and a single tree on the horizon. Passengers looked at each other, wondering what had happened.
+After a few minutes, the guard announced that a family of cows was standing on the tracks. Everyone laughed.
+A man opened his lunch box and shared sweets, a child began to sing, and for half an hour strangers became friends.
+---
+id: en-pronunciation-01
+category: pronunciation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read clearly, without rushing the "th" sounds.
+text:
+Three thin thinkers thought thoroughly about their theories throughout Thursday. They gathered in a theatre near the north path,
+where the weather was rather warm. Although they were tired, they would not rest until they had tested each thought.
+Their mothers and brothers brought them something to eat, and they thanked them with genuine gratitude.
+Together they agreed that thinking is worth nothing without the truth.
+---
+id: en-pronunciation-02
+category: pronunciation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read clearly, keeping "v" and "w" sounds distinct.
+text:
+Vivian's village is very lively in the evening. Vendors wheel carts of vegetables, while visitors wander between vivid wooden stalls.
+Wendy and Victor work together selling warm waffles and velvet scarves. When the wind whips through the valley,
+everyone wears woollen vests and waits for the violins to begin. It's worth visiting whenever the weather is mild,
+and every visitor leaves with wonderful memories.
+---
+id: en-pronunciation-03
+category: pronunciation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read clearly, keeping "r" and "l" sounds distinct.
+text:
+Rita really loves rolling hills and long rivers. Last spring she rode a little red bicycle along a rural road,
+collecting leaves, listening to larks and resting beside a lonely lake. The light reflected brightly on the water,
+and the reeds rustled gently in the breeze. Later, she wrote a long letter describing the glorious landscape to her relatives,
+who replied that they would love to travel there too.
+---
+id: en-pronunciation-04
+category: pronunciation
+use: session
+difficulty: 3
+revision: 1
+instruction: Read clearly; take your time with the groups of consonants.
+text:
+The strong spring storm struck the street at sixteen minutes past six. Splashing streams of water sprayed across the crossroads,
+and branches scraped against the scratched glass. Strangers stood sheltered under shop awnings,
+while drivers squinted through misty windscreens. By the time the clouds cleared,
+the sixth street sweeper had already started scrubbing the slippery pavement.
+---
+id: en-pronunciation-05
+category: pronunciation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read clearly and naturally.
+text:
+Joy found a shiny coin near the fountain on a cloudy day. She tried to buy a slice of pie, but the price was higher than she thought.
+Outside, a boy was flying a bright kite, and his loud voice echoed around the town square.
+Joy smiled, put the coin away and walked toward the old house where a famous poet once lived.
+The guide pointed out the poet's chair, his tiny desk and the window where he wrote about snowy mountains and the sound of rain.
+---
+id: en-pronunciation-06
+category: pronunciation
+use: session
+difficulty: 3
+revision: 1
+instruction: Read carefully; some words change stress depending on their meaning.
+text:
+Please record the new record in the studio this afternoon. The manager will present the present to the winner after lunch.
+We object to that heavy object being moved without permission. An increase in prices may increase complaints,
+so we need a clear plan. The photographer took a photograph for the photographic record of every product we produce,
+and the produce from the farm was delivered fresh this morning.
+---
+id: en-pronunciation-07
+category: pronunciation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read in an easy, conversational way, as you would really speak.
+text:
+I'm not sure what you've got planned, but we'd love to see you this weekend. If you can't make it on Saturday,
+don't worry; we'll be around on Sunday too. Let's meet at the café at about two o'clock.
+It shouldn't take long to get there, and it's a lovely walk if it doesn't rain. What do you think?
+Wouldn't it be nice to catch up properly? I've missed our long conversations.
+---
+id: en-pronunciation-08
+category: pronunciation
+use: session
+difficulty: 3
+revision: 1
+instruction: Read clearly; take your time with the difficult words.
+text:
+The pharmacist explained the schedule for the vitamins very clearly. Afterwards, we discussed the architecture of the old cathedral,
+the rhythm of traditional music and the psychology of colour in advertising.
+Words like squirrel, rural, anemone, February and particularly can be surprisingly tricky,
+even for confident speakers. So take your time, breathe naturally and say each word the way you normally would.
+---
+id: en-emotion-01
+category: emotion
+use: session
+difficulty: 2
+revision: 1
+instruction: Read with real happiness and excitement.
+text:
+I can't believe it! After months of hard work, I finally passed the exam! When I saw my name on the list,
+I jumped up and down right there in the hallway. My hands were shaking as I called my mother.
+She was so happy that she started crying, and then I started crying too.
+Tonight we are going to celebrate with the whole family. This is one of the best days of my life!
+---
+id: en-emotion-02
+category: emotion
+use: session
+difficulty: 2
+revision: 1
+instruction: Read slowly, with quiet sadness.
+text:
+It has been very quiet in the house since our old dog passed away. His bowl is still next to the back door,
+and every evening I half expect to hear him scratching to come inside. He was with us for fourteen years,
+through every move, every exam and every difficult winter. I know he had a long and happy life,
+but I miss him more than I can easily explain.
+---
+id: en-emotion-03
+category: emotion
+use: session
+difficulty: 2
+revision: 1
+instruction: Read with genuine surprise and gratitude.
+text:
+Wait, what? You did all of this for me? I honestly had no idea. When I walked in and saw the balloons,
+the cake and everyone standing there, I thought I had come into the wrong room! How did you keep it a secret for so long?
+I was talking to you just this morning, and you didn't say a single word. This is such a wonderful surprise.
+Thank you so much, all of you!
+---
+id: en-emotion-04
+category: emotion
+use: session
+difficulty: 2
+revision: 1
+instruction: Read in a serious, formal voice, like an official announcement.
+text:
+Ladies and gentlemen, may I have your full attention, please. Due to the severe weather warning issued this afternoon,
+all outdoor activities scheduled for tomorrow have been cancelled. Please remain indoors after sunset,
+keep your phones charged and follow official updates. Your safety is our highest priority.
+We understand that this is disappointing, and we will announce new dates as soon as conditions improve.
+---
+id: en-emotion-05
+category: emotion
+use: session
+difficulty: 1
+revision: 1
+instruction: Read gently and reassuringly, as if comforting a friend.
+text:
+It's alright. Take a deep breath and sit down for a moment. You don't have to solve everything tonight.
+Mistakes happen to everyone, and this one can be fixed. Tomorrow morning we'll look at it together,
+step by step, and make a simple plan. For now, drink some water, rest your eyes
+and remember how much you have already achieved this year. You are doing better than you think.
+---
+id: en-emotion-06
+category: emotion
+use: session
+difficulty: 2
+revision: 1
+instruction: Read with polite but clear frustration.
+text:
+I have called the service centre four times this week, and every time they tell me the same thing:
+someone will contact me within twenty-four hours. Nobody ever does. My laptop is still broken,
+my deadline is on Friday, and I'm running out of patience. I'm not asking for anything special.
+I simply want a clear answer and a repair date. Is that really too much to ask?
+---
+id: en-conversation-01
+category: conversation
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like one side of a real conversation; let your voice rise on questions.
+text:
+Excuse me, could you tell me how to get to the railway station? Is it far from here?
+Should I take a bus, or is it better to walk? Oh, I see. So I go straight ahead, turn left at the bank and then cross the bridge?
+And how long does that usually take? About fifteen minutes? That's perfect.
+Thank you very much for your help. Have a lovely day!
+---
+id: en-conversation-02
+category: conversation
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like a phone call, polite and natural.
+text:
+Hello, is this the dental clinic? Yes, I'd like to make an appointment, please. Do you have anything available on Tuesday morning?
+Not Tuesday? What about Wednesday afternoon, around four? Great, that works for me. My name is Sam,
+and it's just a routine check-up. Do I need to bring anything with me? Okay, just my previous report.
+Thanks, see you on Wednesday.
+---
+id: en-conversation-03
+category: conversation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a casual chat with a friend.
+text:
+So, what did you think of the film? Really? I thought the ending was a bit confusing.
+Why did the brother leave without saying goodbye? Was he angry, or was he trying to protect everyone?
+Maybe I missed something. Would you watch it again? Honestly, I might, just to understand the last twenty minutes.
+Shall we get something to eat now? I'm starving. Pizza or noodles?
+---
+id: en-conversation-04
+category: conversation
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a friendly chat with a colleague.
+text:
+Are you coming to the meeting this afternoon? It starts at three, doesn't it? I thought so.
+Have you finished the slides yet? No? Don't worry, I can help with the last part if you like.
+Should we include the sales figures, or keep it short? You're right, shorter is better.
+Let's meet in the small room at half past two and go through everything together. Does that sound okay?
+---
+id: en-conversation-05
+category: conversation
+use: session
+difficulty: 1
+revision: 1
+instruction: Read like a cheerful chat with a friend.
+text:
+Hi, how was your trip? Did you manage to see the mountains? Oh, that sounds amazing. Was it very cold at the top?
+I've always wanted to go, but I'm not sure whether I'd cope with the altitude. Did anyone feel ill?
+Only on the first day? That's not too bad. Which month would you recommend for a first visit?
+October? Okay, I'll start saving now!
+---
+id: en-numbers-01
+category: numbers
+use: session
+difficulty: 2
+revision: 1
+instruction: Read clearly, saying the numbers the way you normally would.
+text:
+The meeting has been moved to Monday, the fourteenth of March, at nine thirty in the morning.
+Please arrive at least ten minutes early. The address is 27 Lake Road, second floor, room 204.
+If you have any questions, call the office between 10 am and 5 pm. Parking costs 150 taka per hour,
+so public transport may be cheaper. The meeting should finish by a quarter to twelve.
+---
+id: en-numbers-02
+category: numbers
+use: session
+difficulty: 3
+revision: 1
+instruction: Read like a short business report, clearly and confidently.
+text:
+In the last quarter, our sales increased by 12.5 percent, reaching a total of 3.4 million.
+Online orders made up 62 percent of all purchases, compared with 48 percent a year earlier.
+Customer complaints fell from 230 to 175, a drop of nearly a quarter. Our target for next year
+is to grow by at least 15 percent while keeping delivery times under 48 hours.
+---
+id: en-numbers-03
+category: numbers
+use: session
+difficulty: 2
+revision: 1
+instruction: Read like a clear travel announcement.
+text:
+Flight 147 to Singapore departs at 11:45 pm from gate 6. Boarding begins at 11:05, and the gate closes twenty minutes before departure.
+The flight time is approximately four hours and ten minutes. Passengers may check in one bag of up to 30 kilograms
+and carry one cabin bag of 7 kilograms. The local time on arrival will be 6 am, on Tuesday the 3rd of June.
+---
+id: en-numbers-04
+category: numbers
+use: session
+difficulty: 3
+revision: 1
+instruction: Read like clear technical instructions.
+text:
+To connect your phone to the Wi-Fi network, open Settings, tap Network, then choose the network named Home 5G.
+Enter the password, which has twelve characters. If the connection fails, restart the router, wait about thirty seconds and try again.
+If you need to transfer a PDF file, you can use Bluetooth or a USB-C cable.
+Remember to install any pending software updates before the next backup at 9 pm.
+---
+id: en-soft-energetic-01
+category: soft_energetic
+use: session
+difficulty: 1
+revision: 1
+instruction: Read softly and slowly, like a bedtime story.
+text:
+The stars are coming out one by one, and the moon is resting above the trees. The wind is gentle,
+the house is quiet, and everyone is safe and warm. Close your eyes and listen to the soft sound of the rain on the roof.
+Tomorrow will bring a new day, full of small adventures. But for now, it's time to rest.
+Breathe slowly, and drift off to sleep.
+---
+id: en-soft-energetic-02
+category: soft_energetic
+use: session
+difficulty: 2
+revision: 1
+instruction: Read with lots of energy, like an announcer at an event.
+text:
+Good morning, everyone, and welcome to the annual sports day! What a fantastic crowd we have today!
+The sun is shining, the track is ready and our athletes are warming up right now.
+In just a few minutes, the first race will begin. So find your seats, cheer as loudly as you can
+and support every single runner. Are you ready? Let's make this the best sports day ever!
+---
+id: en-soft-energetic-03
+category: soft_energetic
+use: session
+difficulty: 3
+revision: 1
+instruction: Start softly, become energetic in the middle, then finish calmly.
+text:
+Let's start quietly. Imagine walking into an empty library early in the morning. Everything is still,
+and you can hear the pages turn. Now imagine stepping outside into a busy festival! Music is playing,
+drums are beating and people are dancing in the street. Can you feel the energy?
+Finally, return to a calm voice, take a slow breath and say goodbye to the day.
+---
