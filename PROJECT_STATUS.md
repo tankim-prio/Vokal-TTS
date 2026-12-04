@@ -27,7 +27,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Help Center (8 topics, Bangla + English) | Completed | |
 | Report a problem (share sheet) | Completed | User chooses the app and recipient |
 | Diagnostics (real device facts, truthful feature status) | Completed | |
-| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Completed | Builds and passes automated tests; awaiting real-phone test |
+| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Tested | Automated tests plus a full Alpha (Bangla) run on the owner's phone |
 | Personal voice storage, consent record, voice deletion (Room v2 + private folders) | Completed | Migration from v1 keeps projects; checked against Room's schema in CI |
 | Audio quality checks: speech, volume, noise, clipping, reading length, long silences | Completed | Measured from the real signal; thresholds need tuning on real phones |
 | Audio quality checks: speaker consistency (ECAPA-TDNN), reading accuracy (Whisper), VAD model (Silero) | Planned | Shown as "Not checked yet"; models must pass the license register and phone tests first |
@@ -46,7 +46,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 ## Actual test results
 - Domain unit tests (53): recording packages, progress, script statistics, input rules, audio analysis, quality rules, microphone advice, consent statements, passage selection, passage format and the shipped passage files. Run locally and on every cloud build; passing in run 47405579404.
 - App unit tests: preference parsing, WAV header, migration SQL compared with Room's exported schema. Passing in run 47405579404.
-- Real-device tests: the owner installed the first APK on 2026-12-04; detailed checklist results not yet reported.
+- Real-device tests: the owner installed the first APK on 2026-12-04. On 2026-12-05 the owner completed the full guided-recording flow on their phone with 0.3.0: Bangla, Alpha, consent, microphone test, 2 reference clips and 43 accepted sessions (20:29 of 20 min), and the progress screen and completion message all worked. The one issue found (the next-passage notice still shown after completion) was fixed in run 47429136624.
 
 ## Known limitations
 - The passage library covers roughly the Alpha package (about 25 minutes of reading per language). Beta, Gamma and Delta can be chosen, but the app will say when this version's passages run out.
