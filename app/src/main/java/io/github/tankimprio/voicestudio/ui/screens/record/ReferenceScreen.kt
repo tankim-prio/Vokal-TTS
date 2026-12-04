@@ -137,8 +137,8 @@ fun ReferenceScreen(voiceId: Long, onBack: () -> Unit, onContinue: () -> Unit) {
         },
     ) {
         if (!permission.granted && !ui.complete) MicrophonePermissionCard(permission)
-        SaveNoticeNote(ui.notice)
         if (passage != null) {
+            SaveNoticeNote(ui.notice)
             PassageCard(
                 passage = passage,
                 eyebrow = stringResource(R.string.reference_position, ui.position, ui.passages.size),

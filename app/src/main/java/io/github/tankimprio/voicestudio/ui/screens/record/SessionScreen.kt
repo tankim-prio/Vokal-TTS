@@ -202,7 +202,8 @@ fun SessionScreen(voiceId: Long, onExit: () -> Unit) {
             PackageProgressCard(summary.progress, sessionNumber = summary.sessionCount + 1, language = summary.language)
         }
         if (!permission.granted && !complete) MicrophonePermissionCard(permission)
-        SaveNoticeNote(ui.notice)
+        // "Here is your next passage" only makes sense while there is a next passage.
+        if (passage != null && !complete) SaveNoticeNote(ui.notice)
         if (ui.savedThisSitting > 0 && ui.savedThisSitting % SessionViewModel.BREAK_EVERY == 0 && state is TakeState.Idle) {
             InfoNote(stringResource(R.string.break_reminder))
         }
