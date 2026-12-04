@@ -18,6 +18,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 
 ## Actual build results
 - 2026-12-04 — GitHub Actions run 47357186160 (commit e9db350): ✅ success, 4 min 35 s. Unit tests ✅, assembleDebug ✅, lintDebug ✅ (no errors). Warnings: Node 20 action deprecation (fixed by moving to checkout@v6, setup-java@v5, gradle/actions@v5, upload-artifact@v6) and 3 Kotlin annotation-target warnings (fixed with `@param:`).
+- 2026-12-04 — GitHub Actions run 47358237821 (commit 9633ba9): ✅ success, 0 warnings. **Latest APK to install.**
 
 ## Actual test results
 - Domain unit tests: 11/11 passed (local run and cloud run).
