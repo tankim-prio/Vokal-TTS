@@ -1,0 +1,169 @@
+package io.github.tankimprio.voicestudio.ui.screens.generate
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.data.EngineCatalog
+import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
+import io.github.tankimprio.voicestudio.ui.components.InfoNote
+import io.github.tankimprio.voicestudio.ui.components.LinkButton
+import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
+import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
+import io.github.tankimprio.voicestudio.ui.components.StatusKind
+import io.github.tankimprio.voicestudio.ui.components.StatusRow
+import io.github.tankimprio.voicestudio.ui.components.VokalCard
+import io.github.tankimprio.voicestudio.ui.components.VokalPage
+import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
+import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.vokalViewModel
+
+/** Text to Speech: script, voice settings and generation. Only real engine controls are shown. */
+@Composable
+fun TextToSpeechScreen(onOpen: (String) -> Unit) {
+    val viewModel = vokalViewModel { TextToSpeechViewModel(it.userPreferences, it.database.projectDao()) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    val defaultProjectName = stringResource(R.string.tts_default_project_name)
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.import(context.contentResolver, uri)
+    }
+
+    val messageText = state.message?.let { stringResource(it.textRes()) }
+    LaunchedEffect(state.message) {
+        if (messageText != null) {
+            snackbar.showSnackbar(messageText)
+            viewModel.messageShown()
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        VokalPage(
+            title = stringResource(R.string.screen_tts_title),
+            description = stringResource(R.string.tts_description),
+        ) {
+            VokalCard(title = stringResource(R.string.tts_script_title)) {
+                OutlinedTextField(
+                    value = state.script,
+                    onValueChange = viewModel::onScriptChange,
+                    enabled = state.loaded,
+                    placeholder = { Text(stringResource(R.string.tts_script_placeholder)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 180.dp),
+                    shape = MaterialTheme.shapes.medium,
+                )
+                val minutes = state.stats.estimatedSeconds / 60
+                val seconds = state.stats.estimatedSeconds % 60
+                Text(
+                    text = pluralStringResource(R.plurals.tts_word_count, state.stats.words, state.stats.words) + " · " +
+                        pluralStringResource(R.plurals.tts_char_count, state.stats.characters, state.stats.characters) + " · " +
+                        stringResource(R.string.tts_estimated_duration, minutes, seconds),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SecondaryButton(
+                        text = stringResource(R.string.tts_import_txt),
+                        onClick = { importLauncher.launch(arrayOf("text/plain")) },
+                        icon = VokalIcons.File,
+                    )
+                    if (state.script.isNotEmpty()) {
+                        LinkButton(stringResource(R.string.tts_clear_script), { confirmClear = true })
+                    }
+                }
+            }
+
+            VokalCard(title = stringResource(R.string.tts_voice_settings_title)) {
+                StatusRow(
+                    label = stringResource(R.string.tts_select_voice),
+                    value = stringResource(R.string.tts_no_voices),
+                    kind = StatusKind.Warning,
+                )
+                // Style, speed and emotion controls appear only when an installed engine supports them.
+                Text(
+                    stringResource(R.string.tts_controls_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PrimaryButton(
+                    text = stringResource(R.string.tts_generate),
+                    onClick = {},
+                    icon = VokalIcons.Sparkle,
+                    enabled = EngineCatalog.anyInstalled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!EngineCatalog.anyInstalled) {
+                    InfoNote(stringResource(R.string.tts_engine_missing))
+                    LinkButton(stringResource(R.string.action_open_model_manager), { onOpen(Routes.MODEL_MANAGER) })
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    text = stringResource(R.string.tts_save_to_project),
+                    onClick = { viewModel.saveToProject(defaultProjectName) },
+                    icon = VokalIcons.Folder,
+                    enabled = state.script.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.screen_pronunciation_title),
+                    onClick = { onOpen(Routes.PRONUNCIATION) },
+                    icon = VokalIcons.Book,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+
+    if (confirmClear) {
+        ConfirmDialog(
+            title = stringResource(R.string.tts_clear_title),
+            message = stringResource(R.string.tts_clear_message),
+            confirmText = stringResource(R.string.tts_clear_script),
+            onConfirm = {
+                viewModel.clear()
+                confirmClear = false
+            },
+            onDismiss = { confirmClear = false },
+        )
+    }
+}
+
+private fun ScriptMessage.textRes(): Int = when (this) {
+    ScriptMessage.IMPORTED -> R.string.tts_msg_imported
+    ScriptMessage.IMPORT_TOO_LARGE -> R.string.tts_msg_too_large
+    ScriptMessage.IMPORT_NOT_TEXT -> R.string.tts_msg_not_text
+    ScriptMessage.IMPORT_FAILED -> R.string.tts_msg_import_failed
+    ScriptMessage.SAVED_TO_PROJECT -> R.string.tts_msg_saved_project
+    ScriptMessage.TOO_LONG -> R.string.tts_msg_too_long
+}
