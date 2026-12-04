@@ -68,7 +68,7 @@ custom AI voice. Never claim "100% identical" voices or guaranteed quality.
 Status words used everywhere: **Completed, Tested, Partially implemented, Planned, Blocked, Deferred.**
 
 ## 8. Architecture and coding conventions
-- Kotlin, Jetpack Compose, Material 3, Coroutines + StateFlow, ViewModel, Room (from Phase 4), DataStore, AudioRecord, Media3, WorkManager, SAF/MediaStore.
+- Kotlin, Jetpack Compose, Material 3, Coroutines + StateFlow, ViewModel, Room, DataStore, AudioRecord, Media3, WorkManager, SAF/MediaStore.
 - Modules: `:app` (Android UI + platform code), `:core:domain` (pure Kotlin business rules, fast JVM tests). More modules are added only when they earn their keep.
 - Packages inside `:app`: `ui/` (theme, navigation, screens), `data/` (preferences, storage), later `audio/`, `ai/`, `export/`, `privacy/`.
 - Dependency injection: manual (constructor injection via `AppContainer`) for now; revisit Hilt if the graph grows.
@@ -81,7 +81,7 @@ Status words used everywhere: **Completed, Tested, Partially implemented, Planne
 - Workflow: `.github/workflows/android-build.yml` — manual trigger + pushes/PRs that change code (docs-only changes are skipped to save free minutes).
 - Steps: checkout → JDK 17 → Gradle setup + wrapper validation → unit tests → debug APK → upload APK artifact (7-day retention) → Android lint → upload reports.
 - Least-privilege permissions (`contents: read`). Standard `ubuntu-latest` runner only. No secrets in logs.
-- Release signing / AAB workflow comes later (Phase 15) using GitHub encrypted secrets — never commit keys.
+- Release signing / AAB workflow comes before any public release, using GitHub encrypted secrets — never commit keys.
 
 ## 10. Testing requirements
 - Unit tests for every business rule (package durations, progress, upgrades, normalisation, segmentation, quality logic, capability detection, task state).
@@ -98,3 +98,7 @@ requirements at release time; never hard-code outdated ones.
 2. Continue the first unfinished task; do not restart or replace working code.
 3. Commit in meaningful checkpoints; record decisions in `docs/DECISIONS.md`.
 4. Update PROJECT_STATUS.md before ending (what changed, real build/test results, blockers, owner actions).
+5. Git hygiene: work on `feat/…`, `fix/…`, `chore/…` or `docs/…` branches, merge through pull requests, and write
+   Conventional Commit messages (`feat(ui): …`, `fix(build): …`). Never use internal planning labels such as
+   "Phase N" in commits, branches, PRs, code or repository documents.
+6. Keep the app lightweight: no icon packs or large libraries for small needs; justify every new dependency in `docs/DECISIONS.md`.

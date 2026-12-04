@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Phase 1 requests NO permissions. The microphone is requested later, in context. -->
+    <!-- No permissions yet. The microphone is requested in context when guided recording ships. -->
 
     <application
         android:name=".VokalApplication"
