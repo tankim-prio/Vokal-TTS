@@ -530,7 +530,8 @@ class SvaraEngine:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         say("Loading svara-TTS (about 6.5 GB, the first time takes a few minutes)...")
-        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        # T4 GPUs (compute capability 7.5) only emulate bfloat16, which is slow: use float16 there.
+        dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
         version = tuple(int(x) for x in re.findall(r"\d+", transformers.__version__)[:2])
         kwargs = {"dtype": dtype} if version >= (4, 56) else {"torch_dtype": dtype}
         self.tokenizer = AutoTokenizer.from_pretrained(self.REPO)

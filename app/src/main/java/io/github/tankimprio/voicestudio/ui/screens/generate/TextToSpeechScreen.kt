@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.domain.text.InputRules
+import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
+import io.github.tankimprio.voicestudio.domain.tts.StudioTags
+import io.github.tankimprio.voicestudio.domain.tts.TextLanguage
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.LinkButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
@@ -48,6 +51,7 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var studio by rememberSaveable { mutableStateOf(false) }
     val defaultProjectName = stringResource(R.string.tts_default_project_name)
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -67,6 +71,8 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
             title = stringResource(R.string.screen_tts_title),
             description = stringResource(R.string.tts_description),
         ) {
+            EngineChoice(studio = studio, onChange = { studio = it })
+
             VokalCard(title = stringResource(R.string.tts_script_title)) {
                 // Local editor state keeps the cursor, so tag buttons insert where the user is typing.
                 var field by remember { mutableStateOf(TextFieldValue(state.script)) }
@@ -87,7 +93,12 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
                         .heightIn(min = 180.dp),
                     shape = MaterialTheme.shapes.medium,
                 )
-                DeliveryTagRow { tag ->
+                val studioTags = if (studio) {
+                    StudioTags.buttonsFor(TextLanguage.detect(DeliveryScript.plainText(field.text)))
+                } else {
+                    emptyList()
+                }
+                DeliveryTagRow(studioTags) { tag ->
                     val updated = insertTag(field, tag)
                     field = updated
                     viewModel.onScriptChange(updated.text)
@@ -113,7 +124,7 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
                 }
             }
 
-            SpeechPanel(script = state.script, onOpen = onOpen)
+            if (studio) StudioPanel(script = state.script) else SpeechPanel(script = state.script, onOpen = onOpen)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(
@@ -167,11 +178,26 @@ private val DELIVERY_TAGS = listOf(
     "[normal]" to R.string.tag_normal,
 )
 
+/** Expression tags for the Studio voices (see StudioTags). */
+private val STUDIO_TAG_LABELS = mapOf(
+    "happy" to R.string.studio_tag_happy,
+    "sad" to R.string.studio_tag_sad,
+    "angry" to R.string.studio_tag_angry,
+    "fear" to R.string.studio_tag_fear,
+    "surprised" to R.string.studio_tag_surprised,
+    "clear" to R.string.studio_tag_clear,
+    "whisper" to R.string.studio_tag_whisper,
+    "laugh" to R.string.studio_tag_laugh,
+    "chuckle" to R.string.studio_tag_chuckle,
+    "sigh" to R.string.studio_tag_sigh,
+    "gasp" to R.string.studio_tag_gasp,
+)
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun DeliveryTagRow(onTag: (String) -> Unit) {
+private fun DeliveryTagRow(studioTags: List<String>, onTag: (String) -> Unit) {
     Text(
-        stringResource(R.string.tags_title),
+        stringResource(if (studioTags.isEmpty()) R.string.tags_title else R.string.tags_title_studio),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -182,6 +208,13 @@ private fun DeliveryTagRow(onTag: (String) -> Unit) {
         DELIVERY_TAGS.forEach { (tag, label) ->
             androidx.compose.material3.AssistChip(
                 onClick = { onTag(tag) },
+                label = { Text(stringResource(label)) },
+            )
+        }
+        studioTags.forEach { tag ->
+            val label = STUDIO_TAG_LABELS[tag] ?: return@forEach
+            androidx.compose.material3.AssistChip(
+                onClick = { onTag("[$tag]") },
                 label = { Text(stringResource(label)) },
             )
         }

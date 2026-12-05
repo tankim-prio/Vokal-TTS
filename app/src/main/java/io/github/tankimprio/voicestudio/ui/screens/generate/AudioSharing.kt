@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import io.github.tankimprio.voicestudio.domain.tts.StudioFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -17,7 +18,7 @@ object AudioSharing {
     fun share(context: Context, file: File, chooserTitle: String): Boolean {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
-            .setType(WAV_MIME)
+            .setType(StudioFile.mimeOf(file.name))
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return try {
@@ -39,8 +40,9 @@ object AudioSharing {
         }
     }
 
-    fun suggestedName(createdAt: Long): String {
+    fun suggestedName(createdAt: Long, file: File): String {
         val format = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US)
-        return "Vokal_${format.format(java.util.Date(createdAt))}.wav"
+        val extension = StudioFile.extensionOf(file.name) ?: "wav"
+        return "Vokal_${format.format(java.util.Date(createdAt))}.$extension"
     }
 }
