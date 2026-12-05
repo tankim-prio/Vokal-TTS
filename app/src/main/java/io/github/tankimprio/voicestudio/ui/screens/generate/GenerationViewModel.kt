@@ -1,5 +1,6 @@
 package io.github.tankimprio.voicestudio.ui.screens.generate
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.ai.EngineException
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -46,6 +46,7 @@ class GenerationViewModel(
     private val voicePacks: VoicePackStore,
     private val speech: SpeechGenerator,
     private val preferences: UserPreferencesRepository,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
 
     val choice: StateFlow<VoiceChoiceUi> =
@@ -68,13 +69,16 @@ class GenerationViewModel(
     private var job: Job? = null
 
     init {
-        // Show the most recent audio again after the app was closed in the background.
-        viewModelScope.launch {
-            // Only speech made on this phone; Studio audio belongs to the Studio screen.
-            val latest = speech.observeHistory().first().firstOrNull { it.voicePackId != null } ?: return@launch
-            val file = speech.fileOf(latest)
-            if (_state.value == GenerationState.Idle && file.isFile) {
-                _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
+        // A new visit starts clean (older audio is in History). Audio made in this visit comes back
+        // after the app was closed in the background.
+        val lastId = saved.get<Long>(KEY_LAST_GENERATION)
+        if (lastId != null) {
+            viewModelScope.launch {
+                val latest = speech.find(lastId) ?: return@launch
+                val file = speech.fileOf(latest)
+                if (_state.value == GenerationState.Idle && file.isFile) {
+                    _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
+                }
             }
         }
     }
@@ -134,6 +138,7 @@ class GenerationViewModel(
                 val result = speech.generate(pack, text, _speaker.value, c.speed, c.expressiveness) { done, total ->
                     _state.value = GenerationState.Working(done, total)
                 }
+                saved[KEY_LAST_GENERATION] = result.generation.id
                 GenerationState.Done(result)
             } catch (e: CancellationException) {
                 throw e
@@ -155,5 +160,9 @@ class GenerationViewModel(
 
     override fun onCleared() {
         player.stop()
+    }
+
+    private companion object {
+        const val KEY_LAST_GENERATION = "last_generation"
     }
 }

@@ -20,12 +20,12 @@ import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
-import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import io.github.tankimprio.voicestudio.ui.vokalSavedViewModel
 
 /** "On this phone": script, voice settings and offline generation. Only real engine controls are shown. */
 @Composable
 fun TextToSpeechScreen(onOpen: (String) -> Unit) {
-    val viewModel = vokalViewModel { TextToSpeechViewModel(it.userPreferences, it.database.projectDao()) }
+    val viewModel = vokalSavedViewModel { app, saved -> TextToSpeechViewModel(app.userPreferences, app.database.projectDao(), saved) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val defaultProjectName = stringResource(R.string.tts_default_project_name)

@@ -124,7 +124,13 @@ fun VokalApp(
 /** Navigation rules: top-level tabs keep their own state; other screens stack normally. */
 class AppNavigator(private val navController: NavHostController) {
     fun open(route: String) {
-        if (route in TopLevelRoutes) {
+        if (route == Routes.GENERATE) {
+            // Generate always starts at the choice between "On this phone" and Studio.
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
+        } else if (route in TopLevelRoutes) {
             navController.navigate(route) {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                 launchSingleTop = true

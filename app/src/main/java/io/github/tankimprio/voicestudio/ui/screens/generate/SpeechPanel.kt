@@ -39,7 +39,7 @@ import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
 import io.github.tankimprio.voicestudio.ui.screens.record.ListenButton
 import io.github.tankimprio.voicestudio.ui.screens.record.minutesSeconds
-import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import io.github.tankimprio.voicestudio.ui.vokalSavedViewModel
 import kotlinx.coroutines.launch
 
 /** Voice choice, speed, Generate with real progress, and the finished audio (play, save, share). */
@@ -179,13 +179,22 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
             playing = playing == done.speech.file,
             onPlay = { viewModel.togglePlayback(done.speech.file) },
         )
+        PrimaryButton(
+            text = stringResource(R.string.action_done),
+            onClick = {
+                viewModel.player.stop()
+                onOpen(Routes.GENERATE)
+            },
+            icon = VokalIcons.Check,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 /** One shared instance for phone and Studio mode, so the latest audio shows in both. */
 @Composable
-fun generationViewModel(): GenerationViewModel = vokalViewModel(key = "speech") {
-    GenerationViewModel(it.voicePacks, it.speech, it.userPreferences)
+fun generationViewModel(): GenerationViewModel = vokalSavedViewModel(key = "speech") { app, saved ->
+    GenerationViewModel(app.voicePacks, app.speech, app.userPreferences, saved)
 }
 
 /** Listen, save to the phone and share. Used after generating and in History. */

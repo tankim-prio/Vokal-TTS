@@ -59,7 +59,7 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
-import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import io.github.tankimprio.voicestudio.ui.vokalSavedViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,8 +117,8 @@ private fun ChoiceCard(title: String, detail: String, button: String, primary: B
  */
 @Composable
 fun StudioScreen(onOpen: (String) -> Unit) {
-    val scriptModel = vokalViewModel(key = "studio_script") {
-        TextToSpeechViewModel(it.userPreferences, it.database.projectDao(), studio = true)
+    val scriptModel = vokalSavedViewModel(key = "studio_script") { app, saved ->
+        TextToSpeechViewModel(app.userPreferences, app.database.projectDao(), saved, studio = true)
     }
     val script by scriptModel.state.collectAsStateWithLifecycle()
     var step by rememberSaveable { mutableIntStateOf(1) }
