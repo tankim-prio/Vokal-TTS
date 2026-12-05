@@ -31,10 +31,10 @@ def test_pause_values_are_clamped_and_millis_work():
 
 
 def test_expression_tags_do_not_split_and_aliases_work():
-    script = vs.parse_script("Oh no [Gasps] that is [laughs] funny [ANGER] really [wobble]")
+    script = vs.parse_script("Oh no [Gasps] that is [laughs] funny [ANGER] really [Confused] hmm [inhale] [wobble]")
     assert len(script.segments) == 1
     tags = [v for k, v in script.segments[0].items if k == "tag"]
-    assert tags == ["gasp", "laugh", "angry"]
+    assert tags == ["gasp", "laugh", "angry", "hmm", "breath"]
     assert script.unknown_tags == ["[wobble]"]
 
 
@@ -45,33 +45,92 @@ def test_tag_before_delivery_tag_is_kept():
     assert script.segments[0].speed == vs.SLOW
 
 
-def test_svara_plan_puts_emotion_at_sentence_end_and_persists():
-    script = vs.parse_script("আমি খুশি। [happy] আজ ভালো দিন। কাল দেখা হবে। [slow] ধীরে। [normal] শেষ।")
-    plan = vs.plan_svara(script, "Bengali (Female)")
-    assert plan.chunks[0] == ["Bengali (Female): আমি খুশি।", "Bengali (Female): আজ ভালো দিন। কাল দেখা হবে। <happy>"]
-    assert plan.chunks[1] == ["Bengali (Female): ধীরে। <happy>"]
-    assert plan.chunks[2] == ["Bengali (Female): শেষ।"]
+BN = vs.VOICES["Bangla - Female"]
+EN = vs.VOICES["English (US) - Studio voice"]
+EN_IN = vs.VOICES["English (Indian) - Female"]
+
+
+def prompts(text, voice):
+    return [u.prompt for u in vs.plan_utterances(vs.parse_script(text), voice).utterances]
+
+
+def test_svara_emotion_goes_at_each_sentence_end_and_persists_until_neutral():
+    text = "আমি আজ খুব ক্লান্ত হয়ে আছি। [happy] আজ খুব সুন্দর একটা দিন। কাল আবার দেখা হবে বন্ধু। [slow] ধীরে ধীরে সব ঠিক হবে। [normal] এবার শেষ করছি সবাইকে।"
+    assert prompts(text, BN) == [
+        "Bengali (Female): আমি আজ খুব ক্লান্ত হয়ে আছি।",
+        # A short sentence is joined with the next one, so it does not sound clipped.
+        "Bengali (Female): আজ খুব সুন্দর একটা দিন। কাল আবার দেখা হবে বন্ধু। <happy>",
+        "Bengali (Female): ধীরে ধীরে সব ঠিক হবে। <happy>",
+        "Bengali (Female): এবার শেষ করছি সবাইকে।",
+    ]
+    plan = vs.plan_utterances(vs.parse_script(text), BN)
     assert plan.used_tags == ["happy"]
+    assert plan.utterances[2].speed == vs.SLOW
 
 
-def test_svara_skips_sounds_and_turbo_keeps_them_inline():
-    script = vs.parse_script("[sad] That was close [sigh] okay.")
-    svara = vs.plan_svara(script, "English (Female)")
-    assert svara.chunks == [["English (Female): That was close okay. <sad>"]]
+def test_turbo_keeps_tags_inline_and_skips_what_it_cannot_do():
+    plan = vs.plan_utterances(vs.parse_script("[sad] That was really close [sigh] okay. [laugh] We made it home!"), EN)
+    assert [u.prompt for u in plan.utterances] == ["That was really close [sigh] okay.", "[laugh] We made it home!"]
+    assert plan.skipped_tags == ["sad"] and plan.used_tags == ["sigh", "laugh"]
+    assert prompts("[whisper] Come here right now, please.", EN) == ["[whispering] Come here right now, please."]
+    svara = vs.plan_utterances(vs.parse_script("[sad] That was really close [sigh] okay."), EN_IN)
+    assert svara.utterances[0].prompt == "English (Female): That was really close okay. <sad>"
     assert svara.skipped_tags == ["sigh"]
-    turbo = vs.plan_turbo(script)
-    assert turbo.chunks == [["That was close [sigh] okay."]]
-    assert turbo.skipped_tags == ["sad"]
-    script = vs.parse_script("[whisper] Come here.")
-    assert vs.plan_turbo(script).chunks == [["[whispering] Come here."]]
 
 
-def test_long_text_is_packed_under_the_limit():
-    sentence = "This is a fairly ordinary sentence for testing."
-    text = " ".join([sentence] * 20) + " " + ("word " * 120)
-    chunks = vs.pack_sentences(vs.split_sentences(text), 200)
-    assert all(len(c) <= 200 for c in chunks)
-    assert " ".join(chunks).split() == text.split()
+def test_natural_pauses_follow_punctuation_paragraphs_and_tags():
+    text = "Is anyone there in this old house tonight? I am really not sure at all!\n\nA new day begins here. [pause 2s] The very end of it."
+    utterances = vs.plan_utterances(vs.parse_script(text), EN).utterances
+    assert [u.pause_before_ms for u in utterances] == [0, 460, 750, 2000]
+
+
+def test_hesitation_and_breath_tags_work_for_every_voice():
+    utterances = vs.plan_utterances(vs.parse_script("I know the answer. [hmm] Maybe it is seven. [breath] Yes, it is."), EN).utterances
+    assert utterances[1].prompt == "Hmm... Maybe it is seven."
+    assert utterances[2].pause_before_ms == vs.BREATH_PAUSE_MS
+    bangla = prompts("আমি জানি উত্তরটা কী। [confused] হয়তো এটা সাত হবে।", BN)
+    assert bangla[1] == "Bengali (Female): উম... হয়তো এটা সাত হবে।"
+
+
+def test_short_sentences_are_joined_and_long_ones_split():
+    utterances = vs.plan_utterances(vs.parse_script("Hi. Okay. This sentence is long enough to stand on its own."), EN).utterances
+    assert [u.prompt for u in utterances] == ["Hi. Okay. This sentence is long enough to stand on its own."]
+    parts = vs.plan_utterances(vs.parse_script("word, " * 100 + "end."), EN).utterances
+    assert all(len(u.prompt) <= vs.MAX_CHARS for u in parts) and len(parts) > 1
+
+
+def test_bangla_numbers_are_read_as_words():
+    assert vs.bangla_number(0) == "শূন্য"
+    assert vs.bangla_number(21) == "একুশ"
+    assert vs.bangla_number(100) == "একশো"
+    assert vs.bangla_number(105) == "একশো পাঁচ"
+    assert vs.bangla_number(2026) == "দুই হাজার ছাব্বিশ"
+    assert vs.bangla_number(150000) == "এক লাখ পঞ্চাশ হাজার"
+    assert vs.bangla_number(25000000) == "দুই কোটি পঞ্চাশ লাখ"
+    assert vs.bangla_numbers_to_words("সকাল ১০টা, ৩.৫ কেজি, 1,000 টাকা") == "সকাল দশটা, তিন দশমিক পাঁচ কেজি, এক হাজার টাকা"
+    assert "দশটায়" in prompts("অনুষ্ঠান শুরু হবে সকাল ১০টায় সবাই আসবেন।", BN)[0]
+
+
+def test_quality_scores_prefer_the_take_heard_as_written():
+    assert vs.char_error_rate("Hello there!", "hello there") == 0.0
+    assert vs.char_error_rate("Hollo thera", "hello there") == 0.2
+    assert vs.duration_penalty(1.0, "a" * 20, "en") == 0.0
+    assert vs.duration_penalty(0.1, "a" * 20, "en") > 0.5
+    good, bad = vs.Take(np.zeros(1), 0.1), vs.Take(np.zeros(1), 0.6)
+    assert vs.pick_best([bad, good]) is good
+
+
+def test_even_loudness_matches_sentences():
+    quiet = (np.sin(np.linspace(0, 400, 24000)) * 0.02).astype(np.float32)
+    loud = (np.sin(np.linspace(0, 400, 24000)) * 0.5).astype(np.float32)
+    a, b = vs.even_loudness(quiet), vs.even_loudness(loud)
+    assert abs(np.sqrt((a ** 2).mean()) - np.sqrt((b ** 2).mean())) < 0.01
+
+
+def test_job_quality_defaults_to_best():
+    assert vs.job_quality(b'{"quality":"fast"}') == "fast"
+    assert vs.job_quality(b'{"app":"vokal-tts"}') == "best"
+    assert vs.job_quality(b"nonsense") == "best"
 
 
 def interleave(c0, c1, c2):
@@ -103,13 +162,12 @@ def test_svara_codes_without_speech_start_is_empty_and_bad_codes_are_rejected():
 
 def test_assemble_applies_pauses_volume_and_peak_limit():
     rate = 1000
-    script = vs.parse_script("One. [pause 500ms] [loud] Two.")
+    plan = vs.plan_utterances(vs.parse_script("One more line here. [pause 500ms] [loud] Two more lines here."), EN)
     tone = np.full(200, 0.9, dtype=np.float32)
-    audio = vs.assemble([[tone], [tone]], script.segments, rate=rate, speed_fn=lambda a, s: a)
-    assert np.max(np.abs(audio)) <= 0.97 + 1e-6
+    audio = vs.assemble([tone, tone], plan.utterances, rate=rate, speed_fn=lambda a, s: a, clean=lambda a, r: a)
+    assert np.max(np.abs(audio)) <= 0.95 + 1e-6
     assert audio.size == 200 + 500 + 200
-    quiet_middle = audio[200:700]
-    assert np.all(quiet_middle == 0)
+    assert np.all(audio[200:700] == 0)
 
 
 def test_write_wav(tmp_path):
@@ -161,3 +219,15 @@ def test_bad_studio_files_are_refused_with_a_message():
             vs.parse_job(data)
     _, voice, confirmed = vs.parse_job(b'{"app":"vokal-tts","version":1,"voice":"en_us_mine","own_voice_confirmed":true,"text":"Hi"}')
     assert voice.key == "en_us_mine" and confirmed is True
+
+
+def test_kaggle_runner_is_current_and_runs_the_job():
+    import ast
+
+    import build_notebook
+
+    with open(build_notebook.APP_RUNNER, encoding="utf-8") as handle:
+        text = handle.read()
+    assert text == build_notebook.runner(), "Run: python studio/build_notebook.py"
+    assert text.count("__VOKAL_JOB__") == 1
+    ast.parse(text.replace("__VOKAL_JOB__", "e30="))

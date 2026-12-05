@@ -54,6 +54,7 @@ If Colab says there is no GPU: (**☰** →) **Runtime → Change runtime type �
 | `[sad]` `[disgust]` `[clear]` `[formal]` `[chat]` | ✅ | — |
 | `[laugh]` `[chuckle]` `[sigh]` `[gasp]` `[cough]` `[groan]` `[sniff]` `[shush]` `[clear throat]` `[crying]` | — | ✅ |
 | `[whisper]` `[dramatic]` `[sarcastic]` `[narration]` | — | ✅ (experimental) |
+| `[hmm]` (a thinking "umm…") `[breath]` (a breathing pause) | ✅ | ✅ |
 
 An emotion tag changes the voice from that point until the next emotion tag, `[neutral]` or `[normal]`.
 Tags a voice cannot perform are skipped and listed after the audio is made. Results vary from run to run;
@@ -64,6 +65,8 @@ STEP_1 = '''
 #@title ① Settings (no need to change) / সেটিংস (বদলানোর দরকার নেই)
 #@markdown Leave this as it is when you use the **Studio file** from the app.
 TEXT_SOURCE = "Studio file from the Vokal app"  #@param ["Studio file from the Vokal app", "Text box below"]
+QUALITY = "best"  #@param ["best", "fast"]
+#@markdown **best** makes two takes of every sentence, listens to them (Whisper) and keeps the clearest. **fast** makes one take.
 DOWNLOAD_TO_THIS_DEVICE = True  #@param {type:"boolean"}
 SAVE_TO_GOOGLE_DRIVE = False  #@param {type:"boolean"}
 #@markdown ---
@@ -88,11 +91,13 @@ if TEXT_SOURCE.startswith("Studio file"):
     uploaded = files.upload()
     if not uploaded:
         raise SystemExit("No file was chosen. Click ▶ on step ③ to try again.")
+    job_bytes = list(uploaded.values())[0]
     try:
-        text, voice, own_voice_ok = parse_job(list(uploaded.values())[0])
+        text, voice, own_voice_ok = parse_job(job_bytes)
     except ValueError as problem:
         raise SystemExit(str(problem))
     voice_label = voice.label
+    QUALITY = job_quality(job_bytes)
 else:
     text, voice_label, own_voice_ok = TEXT, VOICE, I_CONFIRM_THE_SAMPLE_IS_MY_OWN_VOICE
 
@@ -106,7 +111,7 @@ if voice_label == "English (US) - My voice sample":
         raise SystemExit("No voice sample was chosen.")
     reference = prepare_reference("/content/" + list(sample.keys())[0])
 
-audio_path = run(text, voice_label, reference)
+audio_path, studio_report = run(text, voice_label, reference, QUALITY)
 display(Audio(audio_path))
 
 if SAVE_TO_GOOGLE_DRIVE:
@@ -164,8 +169,48 @@ def build() -> dict:
     }
 
 
+RUNNER = """
+
+# ============================================================================================
+# Automatic Kaggle job: the Vokal TTS app fills in the Studio file and runs this script.
+# ============================================================================================
+import base64
+import shutil
+
+JOB_BYTES = base64.b64decode("__VOKAL_JOB__")
+KAGGLE_OUT = "/kaggle/working"
+
+
+def kaggle_main() -> None:
+    status: Dict[str, object] = {"ok": False}
+    try:
+        text, voice, _ = parse_job(JOB_BYTES)
+        if voice.key == "en_us_mine":
+            raise ValueError("Your own voice sample works only in Colab.")
+        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out")
+        name = os.path.basename(path)
+        shutil.move(path, os.path.join(KAGGLE_OUT, name))
+        status = {"ok": True, "file": name, **report}
+    except BaseException as problem:  # noqa: BLE001 - the app shows the message
+        status = {"ok": False, "error": str(problem) or problem.__class__.__name__}
+        say("Stopped: " + str(status["error"]))
+    finally:
+        with open(os.path.join(KAGGLE_OUT, "vokal-report.json"), "w", encoding="utf-8") as handle:
+            json.dump(status, handle, ensure_ascii=False)
+
+
+kaggle_main()
+"""
+
 # The app carries a copy, so the user can upload it to Colab when GitHub cannot be reached.
 APP_COPY = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "Vokal_Studio.ipynb")
+# The script the app sends to Kaggle; it replaces __VOKAL_JOB__ with the Base64 Studio file.
+APP_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "kaggle_runner.py")
+
+
+def runner() -> str:
+    with open(os.path.join(HERE, "vokal_studio.py"), encoding="utf-8") as handle:
+        return handle.read() + RUNNER
 
 
 def text() -> str:
@@ -178,3 +223,6 @@ if __name__ == "__main__":
         with open(target, "w", encoding="utf-8") as handle:
             handle.write(text())
         print("Wrote", os.path.normpath(target))
+    with open(APP_RUNNER, "w", encoding="utf-8") as handle:
+        handle.write(runner())
+    print("Wrote", os.path.normpath(APP_RUNNER))
