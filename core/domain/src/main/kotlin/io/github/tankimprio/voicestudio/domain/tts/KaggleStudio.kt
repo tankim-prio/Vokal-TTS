@@ -19,6 +19,9 @@ object KaggleStudio {
     const val SIGN_UP_URL = "https://www.kaggle.com/account/login?phase=startRegisterTab"
     const val SETTINGS_URL = "https://www.kaggle.com/settings"
 
+    /** Kaggle's page for creating API tokens (linked from kaggle.com/docs/api). */
+    const val API_TOKENS_URL = "https://www.kaggle.com/settings/api"
+
     enum class Status { QUEUED, RUNNING, COMPLETE, ERROR, CANCELLED, UNKNOWN }
 
     /** Kaggle answers with names such as "RUNNING" (sometimes with a "KERNEL_WORKER_STATUS_" prefix). */

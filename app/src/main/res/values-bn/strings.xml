@@ -598,7 +598,7 @@
     <string name="kaggle_open_signup">অ্যাকাউন্ট খুলুন</string>
     <string name="kaggle_step_phone">Settings-এ ফোন নম্বর যাচাই করুন। ফ্রি GPU-র জন্য লাগে।</string>
     <string name="kaggle_open_settings">Kaggle settings খুলুন</string>
-    <string name="kaggle_step_key">Settings &gt; API &gt; Create New Token। key কপি করুন।</string>
+    <string name="kaggle_step_key">নতুন API token তৈরি করে কপি করুন।</string>
     <string name="kaggle_open_key">API key আনুন</string>
     <string name="kaggle_details_title">আপনার Kaggle তথ্য</string>
     <string name="kaggle_username">Kaggle username</string>
@@ -633,6 +633,7 @@
     <string name="kaggle_problem_other">Kaggle একটি সমস্যা জানিয়েছে।</string>
     <string name="studio_tag_hmm">🤔 উম</string>
     <string name="studio_tag_breath">শ্বাস</string>
+    <string name="kaggle_problem_busy">Kaggle এখন ব্যস্ত। কয়েক মিনিট পর আবার চেষ্টা করুন।</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d শব্দ</item>
         <item quantity="other">%1$d শব্দ</item>

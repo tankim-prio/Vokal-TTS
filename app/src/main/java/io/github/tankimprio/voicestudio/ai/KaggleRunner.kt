@@ -154,7 +154,8 @@ class KaggleRunner(
             val (status, message) = try {
                 client.status(account).also { failures = 0 }
             } catch (e: KaggleException) {
-                if (e.problem == KaggleProblem.NO_INTERNET && ++failures < MAX_OFFLINE_POLLS) {
+                val waitable = e.problem == KaggleProblem.NO_INTERNET || e.problem == KaggleProblem.BUSY
+                if (waitable && ++failures < MAX_OFFLINE_POLLS) {
                     (_state.value as? KaggleRun.Working)?.let { _state.value = it.copy(offline = true) }
                     continue
                 }

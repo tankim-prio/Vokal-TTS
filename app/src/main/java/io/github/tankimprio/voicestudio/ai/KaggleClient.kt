@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** Why a Kaggle call failed, in words the app can explain. */
-enum class KaggleProblem { NO_INTERNET, WRONG_KEY, NOT_VERIFIED, QUOTA, KAGGLE_ERROR }
+enum class KaggleProblem { NO_INTERNET, WRONG_KEY, NOT_VERIFIED, QUOTA, BUSY, KAGGLE_ERROR }
 
 class KaggleException(val problem: KaggleProblem, val detail: String = "") : Exception(detail.ifEmpty { problem.name })
 
@@ -98,6 +98,8 @@ class KaggleClient {
                 val message = json.optString("message").ifBlank { json.optString("error") }
                 when {
                     code == 401 -> throw KaggleException(KaggleProblem.WRONG_KEY, message)
+                    // Kaggle limits how often its API is called; waiting a little fixes it.
+                    code == 429 -> throw KaggleException(KaggleProblem.BUSY, message)
                     code == 403 -> throw KaggleException(classify(message).takeIf { it != KaggleProblem.KAGGLE_ERROR } ?: KaggleProblem.WRONG_KEY, message)
                     code !in 200..299 -> throw KaggleException(classify(message), message.ifBlank { "Kaggle answered $code" })
                 }

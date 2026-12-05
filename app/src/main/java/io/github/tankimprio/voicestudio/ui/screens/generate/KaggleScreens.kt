@@ -151,7 +151,7 @@ fun KaggleSetupScreen(onOpen: (String) -> Unit, onContinue: () -> Unit) {
             VokalCard(title = stringResource(R.string.kaggle_steps_title)) {
                 SetupStep(1, R.string.kaggle_step_account, R.string.kaggle_open_signup) { openTab(context, KaggleStudio.SIGN_UP_URL) }
                 SetupStep(2, R.string.kaggle_step_phone, R.string.kaggle_open_settings) { openTab(context, KaggleStudio.SETTINGS_URL) }
-                SetupStep(3, R.string.kaggle_step_key, R.string.kaggle_open_key) { openTab(context, KaggleStudio.SETTINGS_URL) }
+                SetupStep(3, R.string.kaggle_step_key, R.string.kaggle_open_key) { openTab(context, KaggleStudio.API_TOKENS_URL) }
             }
             VokalCard(title = stringResource(R.string.kaggle_details_title)) {
                 OutlinedTextField(
@@ -351,6 +351,7 @@ fun KaggleProblem.messageRes(): Int = when (this) {
     KaggleProblem.WRONG_KEY -> R.string.kaggle_problem_key
     KaggleProblem.NOT_VERIFIED -> R.string.kaggle_problem_phone
     KaggleProblem.QUOTA -> R.string.kaggle_problem_quota
+    KaggleProblem.BUSY -> R.string.kaggle_problem_busy
     KaggleProblem.KAGGLE_ERROR -> R.string.kaggle_problem_other
 }
 

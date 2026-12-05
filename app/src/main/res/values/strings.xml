@@ -605,7 +605,7 @@
     <string name="kaggle_open_signup">Create account</string>
     <string name="kaggle_step_phone">Verify your phone number in Settings. Needed for the free GPU.</string>
     <string name="kaggle_open_settings">Open Kaggle settings</string>
-    <string name="kaggle_step_key">Settings &gt; API &gt; Create New Token. Copy the key.</string>
+    <string name="kaggle_step_key">Create a new API token and copy it.</string>
     <string name="kaggle_open_key">Get API key</string>
     <string name="kaggle_details_title">Your Kaggle details</string>
     <string name="kaggle_username">Kaggle username</string>
@@ -640,6 +640,7 @@
     <string name="kaggle_problem_other">Kaggle reported a problem.</string>
     <string name="studio_tag_hmm">🤔 Hmm</string>
     <string name="studio_tag_breath">Breath</string>
+    <string name="kaggle_problem_busy">Kaggle is busy right now. Try again in a few minutes.</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>
