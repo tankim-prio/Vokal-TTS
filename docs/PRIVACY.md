@@ -2,7 +2,7 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.3.0)
+## Current version (0.5.0)
 - No account, no analytics, no ads, no network permission (the app cannot use the internet).
 - Microphone (`RECORD_AUDIO`) is requested only when the user starts recording, after an explanation.
   Recording stops if the app is hidden; nothing records in the background.
@@ -13,6 +13,10 @@ Voice recordings are sensitive personal data. This document must always match wh
     `voice_recordings` (passage, duration, measured speech length, checksum).
   - `cache/takes/` — the take being reviewed; deleted when discarded and on the next app start.
 - Microphone-test recordings and rejected takes are never kept.
+- Imported voice files: `files/voice-packs/<folder>/` (chosen by the user through the system file picker;
+  no storage permission). Generated speech: `files/outputs/` plus the `generations` table (text, voice name, length).
+- Speech is generated on the phone; text and audio are never sent anywhere.
+- Sharing uses a FileProvider limited to `files/outputs/`; recordings, consent audio and voices can never be shared through it.
 - Deleting a voice removes its recordings, reference clips, consent record and consent audio.
   Files the user exported or uploaded elsewhere must be deleted separately (the app says so).
 - Stored on the phone only: theme, larger-text and language preferences, the Text-to-Speech draft,

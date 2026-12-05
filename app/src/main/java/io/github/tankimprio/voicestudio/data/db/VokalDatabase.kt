@@ -83,21 +83,24 @@ interface PronunciationDao {
         VoiceProfileEntity::class,
         VoiceConsentEntity::class,
         VoiceRecordingEntity::class,
+        VoicePackEntity::class,
+        GenerationEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class VokalDatabase : RoomDatabase() {
     abstract fun projectDao(): ProjectDao
     abstract fun pronunciationDao(): PronunciationDao
     abstract fun voiceDao(): VoiceDao
+    abstract fun speechDao(): SpeechDao
 
     companion object {
         const val FILE_NAME = "vokal.db"
 
         fun create(context: Context): VokalDatabase =
             Room.databaseBuilder(context, VokalDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }
@@ -126,6 +129,20 @@ object Migrations {
     val CREATE_VOICE_RECORDINGS_INDEX =
         "CREATE INDEX IF NOT EXISTS `index_voice_recordings_profile_id` ON `voice_recordings` (`profile_id`)"
 
+    val CREATE_VOICE_PACKS =
+        "CREATE TABLE IF NOT EXISTS `voice_packs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`name` TEXT NOT NULL, `folder` TEXT NOT NULL, `model_path` TEXT NOT NULL, `tokens_path` TEXT NOT NULL, " +
+            "`lexicon_path` TEXT, `espeak_data_path` TEXT, `sample_rate` INTEGER NOT NULL, " +
+            "`num_speakers` INTEGER NOT NULL, `size_bytes` INTEGER NOT NULL, `voice_profile_id` INTEGER, " +
+            "`imported_at` INTEGER NOT NULL)"
+    val CREATE_GENERATIONS =
+        "CREATE TABLE IF NOT EXISTS `generations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`text` TEXT NOT NULL, `voice_pack_id` INTEGER, `voice_name` TEXT NOT NULL, " +
+            "`speaker_id` INTEGER NOT NULL, `speed` REAL NOT NULL, `file_name` TEXT NOT NULL, " +
+            "`duration_ms` INTEGER NOT NULL, `sample_rate` INTEGER NOT NULL, `created_at` INTEGER NOT NULL)"
+
+    val VERSION_3 = listOf(CREATE_VOICE_PACKS, CREATE_GENERATIONS)
+
     val VERSION_2 = listOf(
         CREATE_VOICE_PROFILES,
         CREATE_VOICE_CONSENTS,
@@ -138,5 +155,12 @@ object Migrations {
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         Migrations.VERSION_2.forEach(db::execSQL)
+    }
+}
+
+/** Adds imported voice files and generation history. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        Migrations.VERSION_3.forEach(db::execSQL)
     }
 }

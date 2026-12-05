@@ -171,6 +171,7 @@ fun DiagnosticsScreen() {
             StatusRow(stringResource(R.string.diag_interface), available, StatusKind.Ok)
             StatusRow(stringResource(R.string.diag_database), available, StatusKind.Ok)
             StatusRow(stringResource(R.string.diag_microphone), available, StatusKind.Ok)
+            StatusRow(stringResource(R.string.diag_speech_engine), available, StatusKind.Ok)
             EngineCatalog.candidates.forEach { engine ->
                 StatusRow(
                     stringResource(R.string.models_engine_title, stringResource(engine.language), engine.name),
@@ -179,7 +180,7 @@ fun DiagnosticsScreen() {
                 )
             }
             StatusRow(stringResource(R.string.diag_finetuning), notYet, StatusKind.Warning)
-            StatusRow(stringResource(R.string.diag_export_wav), notYet, StatusKind.Warning)
+            StatusRow(stringResource(R.string.diag_export_wav), available, StatusKind.Ok)
             StatusRow(stringResource(R.string.diag_export_mp3), notYet, StatusKind.Warning)
             StatusRow(stringResource(R.string.diag_internet), stringResource(R.string.diag_not_used), StatusKind.Ok)
         }

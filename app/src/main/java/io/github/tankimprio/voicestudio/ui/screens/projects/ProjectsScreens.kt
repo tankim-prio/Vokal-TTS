@@ -10,29 +10,40 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.ai.SpeechGenerator
+import io.github.tankimprio.voicestudio.audio.AudioPlayer
+import io.github.tankimprio.voicestudio.data.db.GenerationEntity
 import io.github.tankimprio.voicestudio.data.db.ProjectDao
 import io.github.tankimprio.voicestudio.data.db.ProjectEntity
+import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.DividedColumn
 import io.github.tankimprio.voicestudio.ui.components.EmptyState
+import io.github.tankimprio.voicestudio.ui.components.LinkButton
 import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.generate.GeneratedAudioCard
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
@@ -109,21 +120,76 @@ fun ProjectsScreen(onOpen: (String) -> Unit) {
 /** History of generated audio. No generation exists yet, so this is an honest empty state. */
 @Composable
 fun HistoryScreen(onOpen: (String) -> Unit) {
+    val viewModel = vokalViewModel { HistoryViewModel(it.speech) }
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    val playing by viewModel.player.playing.collectAsStateWithLifecycle()
+    var toDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     VokalPage(
         title = stringResource(R.string.screen_history_title),
         description = stringResource(R.string.history_description),
     ) {
-        EmptyState(
-            icon = VokalIcons.Clock,
-            title = stringResource(R.string.history_empty_title),
-            body = stringResource(R.string.history_empty_body),
-        ) {
-            PrimaryButton(
-                text = stringResource(R.string.home_hero_action),
-                icon = VokalIcons.Waveform,
-                onClick = { onOpen(Routes.GENERATE) },
-            )
+        val list = items
+        if (list != null && list.isEmpty()) {
+            EmptyState(
+                icon = VokalIcons.Clock,
+                title = stringResource(R.string.history_empty_title),
+                body = stringResource(R.string.history_empty_body),
+            ) {
+                PrimaryButton(
+                    text = stringResource(R.string.home_hero_action),
+                    icon = VokalIcons.Waveform,
+                    onClick = { onOpen(Routes.GENERATE) },
+                )
+            }
         }
+        list.orEmpty().forEach { generation ->
+            val file = viewModel.fileOf(generation)
+            Text(
+                generation.voiceName + " · " + formatDate(generation.createdAt),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(generation.text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            GeneratedAudioCard(
+                file = file,
+                durationMillis = generation.durationMs,
+                createdAt = generation.createdAt,
+                playing = playing == file,
+                onPlay = { viewModel.player.toggle(file) },
+            )
+            LinkButton(stringResource(R.string.action_delete), { toDelete = generation.id })
+        }
+    }
+    val pending = items?.firstOrNull { it.id == toDelete }
+    if (pending != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.history_delete_title),
+            message = stringResource(R.string.history_delete_body),
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.delete(pending)
+                toDelete = null
+            },
+            onDismiss = { toDelete = null },
+        )
+    }
+}
+
+class HistoryViewModel(private val speech: SpeechGenerator) : ViewModel() {
+    val items: StateFlow<List<GenerationEntity>?> =
+        speech.observeHistory().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val player = AudioPlayer()
+
+    fun fileOf(generation: GenerationEntity) = speech.fileOf(generation)
+
+    fun delete(generation: GenerationEntity) {
+        player.stop()
+        viewModelScope.launch { speech.delete(generation) }
+    }
+
+    override fun onCleared() {
+        player.stop()
     }
 }
 

@@ -28,14 +28,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
-import io.github.tankimprio.voicestudio.data.EngineCatalog
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
-import io.github.tankimprio.voicestudio.ui.components.InfoNote
 import io.github.tankimprio.voicestudio.ui.components.LinkButton
-import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
-import io.github.tankimprio.voicestudio.ui.components.StatusKind
-import io.github.tankimprio.voicestudio.ui.components.StatusRow
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
@@ -101,30 +96,7 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
                 }
             }
 
-            VokalCard(title = stringResource(R.string.tts_voice_settings_title)) {
-                StatusRow(
-                    label = stringResource(R.string.tts_select_voice),
-                    value = stringResource(R.string.tts_no_voices),
-                    kind = StatusKind.Warning,
-                )
-                // Style, speed and emotion controls appear only when an installed engine supports them.
-                Text(
-                    stringResource(R.string.tts_controls_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                PrimaryButton(
-                    text = stringResource(R.string.tts_generate),
-                    onClick = {},
-                    icon = VokalIcons.Sparkle,
-                    enabled = EngineCatalog.anyInstalled,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (!EngineCatalog.anyInstalled) {
-                    InfoNote(stringResource(R.string.tts_engine_missing))
-                    LinkButton(stringResource(R.string.action_open_model_manager), { onOpen(Routes.MODEL_MANAGER) })
-                }
-            }
+            SpeechPanel(script = state.script, onOpen = onOpen)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(

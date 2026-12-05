@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] — 2026-12-05
+### Added
+- Offline speech engine (sherpa-onnx) inside the app: Text to Speech now really speaks.
+- Import voice files (.zip, .tar.bz2, .tar.gz sherpa-onnx VITS/Piper voices) in Model Manager;
+  each voice is tested by loading it before it is kept, and can be removed again.
+- Voice choice, speed (0.5–2.0×) and speaker choice for multi-speaker voices.
+- Generation with real progress (sentence by sentence), cancel, playback, Save to phone and Share.
+- History lists every generated audio with play, save, share and delete.
+
+### Changed
+- Separate APKs per processor type; most phones use the arm64-v8a APK.
+- Database upgraded to version 3; existing data is kept.
+
 ## [0.4.0] — 2026-12-05
 ### Changed
 - Recording packages are now Alpha 5, Beta 10, Gamma 20, Delta 30 and Epsilon 45 minutes; the

@@ -1,6 +1,24 @@
 # AI model licence register
 
-No model is integrated yet. Every row must be completed and verified **before** integration (spec section 33 & 62).
+The app ships a speech **runtime** but no voice model. Voices are files the user imports; each keeps its own licence.
+Every row must be completed and verified **before** integration (spec section 33 & 62).
+
+## Runtime and libraries shipped in the app
+| Component | Purpose | Source | Licence | Size in APK | Status |
+|---|---|---|---|---|---|
+| sherpa-onnx 1.13.7 (AAR, SHA-256 `c4ef49e3…8a73c8`) | On-device TTS runtime for VITS/Piper voices | github.com/k2-fsa/sherpa-onnx | Apache-2.0 | JNI ~4.8 MB (arm64) | Integrated — verify on owner's phone |
+| ONNX Runtime (inside the AAR) | Neural network inference on CPU | github.com/microsoft/onnxruntime | MIT | ~21.7 MB uncompressed (arm64), compressed in APK | Integrated |
+| Apache Commons Compress 1.27.1 | Reads .tar.bz2 / .tar.gz voice packages | commons.apache.org/compress | Apache-2.0 | shrunk by R8 | Integrated |
+
+## Data inside user-imported voice packages (not shipped by the app)
+| Item | Licence | Note |
+|---|---|---|
+| espeak-ng-data | GPL-3.0 (data files) | Comes inside Piper/VITS voice packages; the app reads it from the package and does not redistribute it. |
+| Piper voices (rhasspy/piper-voices) | Per voice MODEL_CARD (many CC-BY / public-domain datasets; some non-commercial) | The user is told to check each voice's licence. |
+| Meta MMS TTS (e.g. Bengali `vits-mms-ben`) | CC-BY-NC 4.0 | Personal use only — not for commercial use. |
+| Owner's own trained voice | Owner's recordings; base checkpoint licence applies | Training notebook planned (free Colab). |
+
+## Candidate models
 "Commercial OK" must be confirmed from the official model card AND the weights' training-data terms.
 
 | Model | Purpose | Official source | Code licence | Weights licence | Commercial OK? | Languages | Size / RAM | Android runtime | Status |

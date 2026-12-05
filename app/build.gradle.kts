@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = ciBuildNumber?.let { versionCodeBase + it } ?: 3
-        versionName = "0.4.0"
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -68,6 +68,26 @@ android {
         compose = true
     }
 
+    // One APK per processor type keeps each download small (the speech engine's native code is
+    // most of the size). arm64-v8a covers almost every phone from 2017 onwards.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // Compressed native libraries make the APK download much smaller.
+            useLegacyPackaging = true
+            // Only the JNI library and ONNX Runtime are used; the C and C++ API libraries are not.
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+        }
+    }
+
     lint {
         abortOnError = true
         checkReleaseBuilds = false
@@ -92,6 +112,11 @@ kotlin {
 
 dependencies {
     implementation(project(":core:domain"))
+
+    // On-device speech engine (Apache-2.0). Downloaded and verified by scripts/fetch-sherpa-onnx.sh.
+    implementation(files("libs/sherpa-onnx-1.13.7.aar"))
+    // Reads .tar.bz2 voice packages (Apache-2.0); R8 keeps only the tar and bzip2 readers.
+    implementation(libs.commons.compress)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)

@@ -3,6 +3,8 @@ package io.github.tankimprio.voicestudio.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -50,13 +52,36 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setScriptDraft(text: String) = dataStore.edit { it[SCRIPT_DRAFT_KEY] = text }
 
+    /** The voice last used for Text to Speech, and its speed. */
+    val speechChoice: Flow<SpeechChoice> = safeData.map {
+        SpeechChoice(
+            voicePackId = it[VOICE_PACK_KEY],
+            speed = (it[SPEED_KEY] ?: SpeechChoice.NORMAL_SPEED).coerceIn(SpeechChoice.MIN_SPEED, SpeechChoice.MAX_SPEED),
+        )
+    }
+
+    suspend fun setSpeechChoice(choice: SpeechChoice) = dataStore.edit {
+        if (choice.voicePackId == null) it.remove(VOICE_PACK_KEY) else it[VOICE_PACK_KEY] = choice.voicePackId
+        it[SPEED_KEY] = choice.speed
+    }
+
     companion object {
         private val THEME_KEY = stringPreferencesKey("theme")
         private val LARGE_TEXT_KEY = booleanPreferencesKey("large_text")
         private val ONBOARDING_KEY = booleanPreferencesKey("onboarding_complete")
         private val SCRIPT_DRAFT_KEY = stringPreferencesKey("script_draft")
+        private val VOICE_PACK_KEY = longPreferencesKey("voice_pack_id")
+        private val SPEED_KEY = floatPreferencesKey("speech_speed")
 
         fun parseTheme(value: String?): ThemePreference =
             ThemePreference.entries.firstOrNull { it.name == value } ?: ThemePreference.SYSTEM
+    }
+}
+
+data class SpeechChoice(val voicePackId: Long? = null, val speed: Float = NORMAL_SPEED) {
+    companion object {
+        const val NORMAL_SPEED = 1.0f
+        const val MIN_SPEED = 0.5f
+        const val MAX_SPEED = 2.0f
     }
 }

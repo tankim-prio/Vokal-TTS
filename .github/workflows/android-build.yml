@@ -56,6 +56,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Download speech engine library (checksum verified)
+        run: bash scripts/fetch-sherpa-onnx.sh
+
       - name: Run unit tests
         run: ./gradlew :core:domain:test testDebugUnitTest --stacktrace
 
@@ -85,7 +88,16 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: vokal-tts-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload APK for older 32-bit phones
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: vokal-tts-apk-32bit
+          path: app/build/outputs/apk/release/*armeabi-v7a*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -98,7 +110,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: vokal-tts-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 7
 

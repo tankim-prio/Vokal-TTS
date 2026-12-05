@@ -10,14 +10,14 @@ import java.io.File
  * build, so a mismatch fails the cloud build instead of a user's phone.
  */
 class MigrationSqlTest {
-    private val schema = File("schemas/${VokalDatabase::class.java.name}/2.json")
+    private val schema = File("schemas/${VokalDatabase::class.java.name}/3.json")
 
     private fun roomForm(sql: String, table: String): String =
         sql.replace("EXISTS `$table`", "EXISTS `\${TABLE_NAME}`")
             .replace("ON `$table`", "ON `\${TABLE_NAME}`")
 
     @Test
-    fun versionTwoMigrationMatchesTheExportedSchema() {
+    fun everyMigrationMatchesTheExportedSchema() {
         assertTrue("Exported schema not found at ${schema.absolutePath}", schema.isFile)
         val exported = schema.readText()
         val expected = mapOf(
@@ -26,6 +26,8 @@ class MigrationSqlTest {
             Migrations.CREATE_VOICE_CONSENTS_INDEX to "voice_consents",
             Migrations.CREATE_VOICE_RECORDINGS to "voice_recordings",
             Migrations.CREATE_VOICE_RECORDINGS_INDEX to "voice_recordings",
+            Migrations.CREATE_VOICE_PACKS to "voice_packs",
+            Migrations.CREATE_GENERATIONS to "generations",
         )
         expected.forEach { (sql, table) ->
             val form = roomForm(sql, table)
