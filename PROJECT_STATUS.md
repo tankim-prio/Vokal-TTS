@@ -110,7 +110,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
     report ok, all 8 tags used, 20.6 s of audio, 16 takes, Whisper heard 100 % of the letters as written.
     393 s including the one-time install of the English voice.
   - The Kaggle API calls themselves are not tested yet: they need the owner's Kaggle account and key on the phone.
-- 2026-12-06 — run 47576719993 (0.9.0, automatic Kaggle Studio): ✅ success — tests, signed APKs, lint.
+- 2026-12-06 — run 47577438535 (0.9.0, automatic Kaggle Studio, final): ✅ success — 93 domain tests, app tests, 23 Studio tests, signed APKs, lint.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
