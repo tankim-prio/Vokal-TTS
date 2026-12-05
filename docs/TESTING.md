@@ -5,12 +5,22 @@
 |---|---|---|
 | Domain unit tests (packages, progress, script statistics, input rules, audio analysis, quality rules, consent statements, passage selection and the shipped passage files) | `./gradlew :core:domain:test` | Every build |
 | App unit tests (preferences, WAV header, database migration SQL vs. Room's exported schema) | `./gradlew testDebugUnitTest` | Every build |
+| Studio notebook (tag parsing, svara token decoding, audio assembly, notebook up to date) | `python -m pytest studio` | Every build |
 | Android lint (errors fail the build, incl. missing Bangla translations) | `./gradlew lintDebug` | Every build |
 
 Reports are uploaded as the **build-reports** artifact on every run.
 
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
+
+### Phone checklist — version 0.7.0 (Studio)
+- [ ] Text to Speech → "How to make the voice" → **Studio** → emotion buttons appear (Bangla: Happy, Sad, Angry, Afraid, Surprised, Clear)
+- [ ] Type English text → the buttons change to Happy, Angry, Surprised, Whisper, Laugh, Chuckle, Sigh, Gasp
+- [ ] **Copy text** → **Open Studio in Colab** → the notebook opens in the browser
+- [ ] In Colab: T4 GPU → paste the text → choose the voice → Run all → the audio plays and downloads
+- [ ] **Import Studio audio** → choose the file from Downloads → it plays; it is listed in History as "Studio · Bangla female"
+- [ ] Save to phone and Share keep the file type (WAV)
+- [ ] Switch back to "On this phone" → generate with [happy] → note says the tag works in Studio mode
 
 ### Phone checklist — version 0.6.0 (clearer voices, delivery tags)
 - [ ] Voices show as "Amy · English (US)" and "Female · বাংলা" in Text to Speech and Model Manager

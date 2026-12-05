@@ -622,16 +622,14 @@ class TurboEngine:
         marker = f"{TURBO_ENV}/.vokal-ready"
         if os.path.exists(marker):
             return
-        say("Preparing the English studio voice (once per session, about 2-4 minutes)...")
+        say("Preparing the English studio voice (once per session, about 5 minutes)...")
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
         subprocess.run(["uv", "venv", "-q", "--python", sys.executable, TURBO_ENV], check=True)
-        result = subprocess.run(
-            ["uv", "pip", "install", "-q", "--python", python, TURBO_PACKAGE],
-            capture_output=True, text=True,
-        )
+        # uv prints a short summary (and any error) below the cell.
+        result = subprocess.run(["uv", "pip", "install", "--python", python, TURBO_PACKAGE])
         if result.returncode != 0:
-            say(result.stderr[-3000:])
-            raise SystemExit("Could not install the English studio voice. Please send this message to the developer.")
+            raise SystemExit("Could not install the English studio voice (see the message above). "
+                             "Please send a screenshot to the developer.")
         with open("/content/vokal_turbo_worker.py", "w") as handle:
             handle.write(TURBO_WORKER)
         open(marker, "w").close()

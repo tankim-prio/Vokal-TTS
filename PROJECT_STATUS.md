@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-06_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -16,7 +16,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | |
 | Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Tested | Worked on the owner's Mi A3 (0.5.0) |
 | Delivery tags (pause, slow, fast, soft, loud), expressiveness, language matching | Completed | Real-phone test pending (0.6.0) |
-| Expressive / emotional speech like ElevenLabs (emotion tags, natural prosody) | Planned | Needs large models; free Colab "Studio" workflow (e.g. svara-TTS for Bangla) |
+| Studio mode: expressive speech on free Google Colab (svara-TTS Bangla/Indian English, Chatterbox-Turbo US English), emotion and sound tags, import into History | Tested (notebook) · Partially implemented (app) | Notebook tested in the owner's Colab on a T4 (see below). App side built in run 47559711293; phone test pending |
+| Own-voice sample for US English (reference-based copy in Colab) | Partially implemented | In the notebook; not yet tested with a real sample |
+| Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
 | History | Completed | Real generations with play, save, share, delete |
@@ -55,7 +57,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 ## Known limitations
 - The passage library covers up to Gamma (about 20–25 minutes of reading per language). Delta and Epsilon can be chosen, but the app will say when this version's passages run out.
 - Quality thresholds (volume, noise, clipping) are conservative defaults and must be tuned with real recordings on the owner's phone.
-- No AI voice engine is installed, so no speech is generated. The app says so wherever it matters.
+- Studio needs internet, a Google account and Colab's free GPU time (limited per day). The first run of a session takes about 5–6 minutes.
+- svara-TTS sometimes slurs a Bangla word; running again gives a different take.
 - System fonts are used (they render Bangla correctly on modern phones).
 - Debug builds are signed with a temporary key per build, so an update may require uninstalling first.
 - The Claude workspace cannot download Android dependencies; builds are verified only on GitHub Actions.
@@ -67,6 +70,18 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-05 — run 47546990735 (pull request #3, offline speech, 0.5.0): ✅ success — 65 domain tests, app unit tests (incl. migration v3), signed release APKs (arm64-v8a 11.5 MB zipped, armeabi-v7a 10.7 MB), lint 0 errors. No Kotlin warnings. Real-phone test pending.
 
 - 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
+
+- 2026-12-06 — run 47559711293 (Studio app side, before the docs commit): ✅ success — unit tests, signed APKs, lint.
+- 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):
+  - Bangla - Female, 4 sentences with [happy], [pause], [sad], [normal]: first run 286 s including the 13.2 GB model
+    download; 10.8 s of audio; both tags used. That run used bfloat16 by mistake (T4 only emulates it); with float16 the
+    same text took **22 s for 11.4 s of audio**. Pitch variation 4.3 semitones (phone voice Amy: 2.2), i.e. lively.
+    Whisper large-v3-turbo transcribed it as mostly the right sentence with a few slurred words — understandable,
+    not perfect.
+  - English (US) - Studio voice with [laugh], [sigh], [pause], [whisper], [surprised]: 340 s first run (one-time
+    install of its own environment); 9.7 s of audio; all four expression tags used; Whisper transcribed the text
+    word for word.
+  - Not yet tested: "My voice sample" upload, Save to Google Drive, Indian English voices, very long texts.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
@@ -83,8 +98,13 @@ Large AI models (Qwen3-TTS 1.7B, IndicF5) cannot run on it; any on-phone voice e
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Install the first permanently signed APK (0.4.0, artifact `vokal-tts-apk`); later builds install over it as updates.
+1. Install 0.7.0 over the old app and follow docs/TESTING.md "version 0.7.0 (Studio)".
+2. Reply "yes merge" to merge the open pull requests (#2 guided recording, #3 voice engine, Studio). The app's
+   "Open Studio in Colab" button points to the `main` branch, so it only works after the merge; until then use the
+   branch link given in chat.
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.
 - GitHub Actions: public repository, standard runners — free and unlimited.
+- Google Colab: free tier, the owner's own account, used through the notebook UI only. No paid compute units.
+- Hugging Face: public, ungated models; no account or token needed.

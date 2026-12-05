@@ -30,7 +30,7 @@ No payment and no card are needed. Your text stays in your own Colab session.
 **How to use (3 steps)**
 1. Top menu: **Runtime → Change runtime type → T4 GPU → Save**.
 2. In step ① below, paste your text between the quotes and choose a voice.
-3. Top menu: **Runtime → Run all**. When it finishes, the audio plays below step ③ and downloads to your phone or PC.
+3. Top menu: **Runtime → Run all**. If Colab warns that the notebook is from GitHub, click **Run anyway**. When it finishes, the audio plays below step ③ and downloads to your phone or PC.
 
 Then in the Vokal TTS app: **Generate → Studio → Import Studio audio**, and pick the downloaded file.
 
@@ -39,7 +39,7 @@ Then in the Vokal TTS app: **Generate → Studio → Import Studio audio**, and 
 **ব্যবহারের নিয়ম (৩ ধাপ)**
 1. উপরের মেনু: **Runtime → Change runtime type → T4 GPU → Save**।
 2. নিচে ① ধাপে তিনটি উদ্ধৃতি চিহ্নের মাঝে আপনার লেখা পেস্ট করুন ও ভয়েস বাছুন।
-3. উপরের মেনু: **Runtime → Run all**। শেষ হলে ③ ধাপের নিচে অডিও বাজবে এবং ডাউনলোড হবে।
+3. উপরের মেনু: **Runtime → Run all**। GitHub নিয়ে সতর্কবার্তা এলে **Run anyway** চাপুন। শেষ হলে ③ ধাপের নিচে অডিও বাজবে এবং ডাউনলোড হবে।
 
 তারপর Vokal TTS অ্যাপে: **Generate → Studio → Import Studio audio**, ডাউনলোড করা ফাইলটি বেছে নিন।
 
@@ -110,7 +110,10 @@ OUTRO = """
 Vokal TTS → **Generate** → **Studio** → **Import Studio audio** → choose the file from **Downloads**
 (or from **Google Drive → Vokal Studio** if you saved it there).
 
-Want another version? Change the text and click **Runtime → Run all** again. The models stay loaded, so it is faster.
+Want another version? Change the text and click **Runtime → Run all** again. The models stay loaded, so it is much faster.
+
+**Time:** the first run of a session downloads the models (Bangla about 5 minutes; English about 6 minutes
+because its tools are installed once). After that, speech takes about 2 seconds of work per second of audio.
 
 ---
 **Models and licences**

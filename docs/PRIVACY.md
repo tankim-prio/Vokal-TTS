@@ -2,7 +2,7 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.5.0)
+## Current version (0.7.0)
 - No account, no analytics, no ads, no network permission (the app cannot use the internet).
 - Microphone (`RECORD_AUDIO`) is requested only when the user starts recording, after an explanation.
   Recording stops if the app is hidden; nothing records in the background.
@@ -16,6 +16,11 @@ Voice recordings are sensitive personal data. This document must always match wh
 - Imported voice files: `files/voice-packs/<folder>/` (chosen by the user through the system file picker;
   no storage permission). Generated speech: `files/outputs/` plus the `generations` table (text, voice name, length).
 - Speech is generated on the phone; text and audio are never sent anywhere.
+- Studio mode: the app only copies the text to the clipboard and opens the notebook link in the browser.
+  The user pastes the text into their own Google Colab session; Colab (Google's terms) runs the models and
+  downloads them from Hugging Face. The finished audio comes back only when the user imports it through the
+  system file picker. The optional "my voice sample" (US English) is uploaded by the user into their own
+  Colab session after ticking an ownership confirmation; it is not stored by the app.
 - Sharing uses a FileProvider limited to `files/outputs/`; recordings, consent audio and voices can never be shared through it.
 - Deleting a voice removes its recordings, reference clips, consent record and consent audio.
   Files the user exported or uploaded elsewhere must be deleted separately (the app says so).

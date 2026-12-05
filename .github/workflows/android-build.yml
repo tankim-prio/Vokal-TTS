@@ -62,6 +62,11 @@ jobs:
       - name: Run unit tests
         run: ./gradlew :core:domain:test testDebugUnitTest --stacktrace
 
+      - name: Test the Studio notebook engine
+        run: |
+          python3 -m pip install --quiet pytest numpy
+          python3 -m pytest -q studio
+
       - name: Prepare permanent signing key
         id: signing
         env:

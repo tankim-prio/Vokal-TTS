@@ -18,6 +18,13 @@ Every row must be completed and verified **before** integration (spec section 33
 | Meta MMS TTS (e.g. Bengali `vits-mms-ben`) | CC-BY-NC 4.0 | Personal use only — not for commercial use. |
 | Owner's own trained voice | Owner's recordings; base checkpoint licence applies | Training notebook planned (free Colab). |
 
+## Studio models (free Colab notebook, never inside the APK)
+| Model | Purpose | Source | Code licence | Weights licence | Commercial OK? | Languages | Size | Runs on | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| svara-TTS v1 (`kenpath/svara-tts-v1`) | Expressive Bangla + Indian English, emotion tags | huggingface.co/kenpath/svara-tts-v1 | Apache-2.0 (inference code) | Apache-2.0 (model card); Llama-3.2-based — check Llama terms before commercial use | Personal use yes; commercial: verify the base-model terms | 19 Indic incl. Bengali, Indian English | 3 B params, 13.2 GB download (fp32), ~6.6 GB GPU in fp16 | Colab T4 GPU | Tested in Colab 2026-12-06 |
+| SNAC 24 kHz (`hubertsiuzdak/snac_24khz`) | Audio decoder for svara-TTS | huggingface.co/hubertsiuzdak/snac_24khz | MIT | MIT | Yes | — | 80 MB | Colab | Tested in Colab 2026-12-06 |
+| Chatterbox-Turbo (`ResembleAI/chatterbox-turbo`, code commit `ab55923`) | Expressive US English, sound tags, reference-based voice copy | github.com/resemble-ai/chatterbox | MIT | MIT | Yes (output carries an inaudible PerTh watermark) | English | 350 M params | Colab T4 GPU | Tested in Colab 2026-12-06 |
+
 ## Candidate models
 "Commercial OK" must be confirmed from the official model card AND the weights' training-data terms.
 

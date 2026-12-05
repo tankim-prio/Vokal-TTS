@@ -3,6 +3,23 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] — 2026-12-06
+### Added
+- **Studio mode** (Text to Speech → "How to make the voice" → Studio): human-like, expressive speech made
+  for free on Google Colab with the user's own Google account. Three steps in the app: copy the text,
+  open the Studio notebook, import the finished audio. The app still has no internet permission.
+- Studio notebook `studio/Vokal_Studio.ipynb`: Bangla and Indian English with svara-TTS (emotion tags
+  [happy] [sad] [angry] [fear] [surprised] [disgust] and styles [clear] [formal] [chat]) and US English
+  with Chatterbox-Turbo (sound tags [laugh] [chuckle] [sigh] [gasp] [cough] … and [whisper]); an
+  optional own-voice sample for US English (reference-based copy, not training).
+- Emotion and sound tag buttons in Studio mode, chosen by the text's language; a warning lists tags the
+  chosen Studio voice cannot perform.
+- Imported Studio audio (WAV, MP3, M4A, OGG, FLAC) appears as the latest result and in History, with
+  Listen, Save to phone and Share (saved and shared in its own format).
+
+### Changed
+- On the phone, skipped emotion tags now come with a hint that Studio mode can perform them.
+
 ## [0.6.0] — 2026-12-06
 ### Added
 - Delivery tags with tap-to-insert buttons: [pause], [pause 2s], [slow], [fast], [soft], [loud], [normal].
