@@ -57,12 +57,15 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         SpeechChoice(
             voicePackId = it[VOICE_PACK_KEY],
             speed = (it[SPEED_KEY] ?: SpeechChoice.NORMAL_SPEED).coerceIn(SpeechChoice.MIN_SPEED, SpeechChoice.MAX_SPEED),
+            expressiveness = (it[EXPRESSIVENESS_KEY] ?: SpeechChoice.DEFAULT_EXPRESSIVENESS)
+                .coerceIn(SpeechChoice.MIN_EXPRESSIVENESS, SpeechChoice.MAX_EXPRESSIVENESS),
         )
     }
 
     suspend fun setSpeechChoice(choice: SpeechChoice) = dataStore.edit {
         if (choice.voicePackId == null) it.remove(VOICE_PACK_KEY) else it[VOICE_PACK_KEY] = choice.voicePackId
         it[SPEED_KEY] = choice.speed
+        it[EXPRESSIVENESS_KEY] = choice.expressiveness
     }
 
     companion object {
@@ -72,16 +75,24 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         private val SCRIPT_DRAFT_KEY = stringPreferencesKey("script_draft")
         private val VOICE_PACK_KEY = longPreferencesKey("voice_pack_id")
         private val SPEED_KEY = floatPreferencesKey("speech_speed")
+        private val EXPRESSIVENESS_KEY = floatPreferencesKey("speech_expressiveness")
 
         fun parseTheme(value: String?): ThemePreference =
             ThemePreference.entries.firstOrNull { it.name == value } ?: ThemePreference.SYSTEM
     }
 }
 
-data class SpeechChoice(val voicePackId: Long? = null, val speed: Float = NORMAL_SPEED) {
+data class SpeechChoice(
+    val voicePackId: Long? = null,
+    val speed: Float = NORMAL_SPEED,
+    val expressiveness: Float = DEFAULT_EXPRESSIVENESS,
+) {
     companion object {
         const val NORMAL_SPEED = 1.0f
         const val MIN_SPEED = 0.5f
         const val MAX_SPEED = 2.0f
+        const val DEFAULT_EXPRESSIVENESS = io.github.tankimprio.voicestudio.ai.SpeechEngine.DEFAULT_EXPRESSIVENESS
+        const val MIN_EXPRESSIVENESS = io.github.tankimprio.voicestudio.ai.SpeechEngine.MIN_EXPRESSIVENESS
+        const val MAX_EXPRESSIVENESS = io.github.tankimprio.voicestudio.ai.SpeechEngine.MAX_EXPRESSIVENESS
     }
 }

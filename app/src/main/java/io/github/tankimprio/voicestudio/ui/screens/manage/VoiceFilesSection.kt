@@ -29,7 +29,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.ai.ImportProblem
 import io.github.tankimprio.voicestudio.ai.ImportResult
+import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
+import io.github.tankimprio.voicestudio.domain.tts.VoiceNaming
+import io.github.tankimprio.voicestudio.ui.screens.generate.labelRes
 import io.github.tankimprio.voicestudio.data.db.VoicePackEntity
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.DividedColumn
@@ -40,6 +43,7 @@ import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,8 +59,8 @@ sealed interface ImportStatus {
 }
 
 class VoiceFilesViewModel(private val store: VoicePackStore) : ViewModel() {
-    val voices: StateFlow<List<VoicePackEntity>?> =
-        store.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val voices: StateFlow<List<VoiceItem>?> =
+        store.observeItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _status = MutableStateFlow<ImportStatus>(ImportStatus.Idle)
     val status: StateFlow<ImportStatus> = _status.asStateFlow()
@@ -65,15 +69,23 @@ class VoiceFilesViewModel(private val store: VoicePackStore) : ViewModel() {
         if (_status.value == ImportStatus.Working) return
         _status.value = ImportStatus.Working
         viewModelScope.launch {
-            _status.value = when (val result = store.import(resolver, uri)) {
-                is ImportResult.Imported -> ImportStatus.Imported(result.pack.name)
+            val result = store.import(resolver, uri)
+            _status.value = when (result) {
+                is ImportResult.Imported -> ImportStatus.Imported(VoiceNaming.describe(result.pack.name).displayName)
                 is ImportResult.Problem -> ImportStatus.Failed(result.problem)
             }
+            // The message is shown for a while, then the card returns to normal.
+            delay(MESSAGE_MILLIS)
+            if (_status.value !is ImportStatus.Working) _status.value = ImportStatus.Idle
         }
     }
 
     fun delete(pack: VoicePackEntity) {
         viewModelScope.launch { store.delete(pack) }
+    }
+
+    private companion object {
+        const val MESSAGE_MILLIS = 6_000L
     }
 }
 
@@ -98,7 +110,8 @@ fun VoiceFilesCard() {
         )
         val list = voices.orEmpty()
         if (list.isNotEmpty()) {
-            DividedColumn(list) { pack ->
+            DividedColumn(list) { item ->
+                val pack = item.pack
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -107,7 +120,10 @@ fun VoiceFilesCard() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(pack.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.voice_title_language, item.title, stringResource(item.language.labelRes())),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         Text(
                             stringResource(
                                 R.string.voice_file_details,
@@ -142,14 +158,14 @@ fun VoiceFilesCard() {
         InfoNote(stringResource(R.string.voice_files_licence_note))
     }
 
-    val pending = voices?.firstOrNull { it.id == toDelete }
+    val pending = voices?.firstOrNull { it.pack.id == toDelete }
     if (pending != null) {
         ConfirmDialog(
             title = stringResource(R.string.voice_file_delete_title),
-            message = stringResource(R.string.voice_file_delete_body, pending.name),
+            message = stringResource(R.string.voice_file_delete_body, pending.title),
             confirmText = stringResource(R.string.action_delete),
             onConfirm = {
-                viewModel.delete(pending)
+                viewModel.delete(pending.pack)
                 toDelete = null
             },
             onDismiss = { toDelete = null },

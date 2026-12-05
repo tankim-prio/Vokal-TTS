@@ -27,6 +27,7 @@ import io.github.tankimprio.voicestudio.audio.AudioPlayer
 import io.github.tankimprio.voicestudio.data.db.GenerationEntity
 import io.github.tankimprio.voicestudio.data.db.ProjectDao
 import io.github.tankimprio.voicestudio.data.db.ProjectEntity
+import io.github.tankimprio.voicestudio.domain.tts.VoiceNaming
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.DividedColumn
 import io.github.tankimprio.voicestudio.ui.components.EmptyState
@@ -145,7 +146,7 @@ fun HistoryScreen(onOpen: (String) -> Unit) {
         list.orEmpty().forEach { generation ->
             val file = viewModel.fileOf(generation)
             Text(
-                generation.voiceName + " · " + formatDate(generation.createdAt),
+                VoiceNaming.describe(generation.voiceName).displayName + " · " + formatDate(generation.createdAt),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

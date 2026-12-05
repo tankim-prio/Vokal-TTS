@@ -30,7 +30,7 @@ class SpeechEngine {
     /** Loads a voice once to check it works and read its sample rate and speaker count. */
     suspend fun probe(files: VoiceFiles): VoiceInfo = mutex.withLock {
         withContext(Dispatchers.Default) {
-            val tts = create(files)
+            val tts = create(files, DEFAULT_EXPRESSIVENESS)
             try {
                 VoiceInfo(sampleRate = tts.sampleRate(), numSpeakers = tts.numSpeakers().coerceAtLeast(1))
             } finally {
@@ -43,10 +43,17 @@ class SpeechEngine {
      * Generates speech for one piece of text.
      * @return float samples in −1…1 and the sample rate.
      */
-    suspend fun generate(key: String, files: VoiceFiles, text: String, speakerId: Int, speed: Float): Pair<FloatArray, Int> =
+    suspend fun generate(
+        key: String,
+        files: VoiceFiles,
+        text: String,
+        speakerId: Int,
+        speed: Float,
+        expressiveness: Float = DEFAULT_EXPRESSIVENESS,
+    ): Pair<FloatArray, Int> =
         mutex.withLock {
             withContext(Dispatchers.Default) {
-                val tts = obtain(key, files)
+                val tts = obtain("$key@$expressiveness", files, expressiveness)
                 val audio = try {
                     tts.generate(text, speakerId, speed)
                 } catch (e: Throwable) {
@@ -59,10 +66,10 @@ class SpeechEngine {
     /** Frees the loaded voice, e.g. before deleting it or when memory is low. */
     suspend fun unload() = mutex.withLock { releaseLoaded() }
 
-    private fun obtain(key: String, files: VoiceFiles): OfflineTts {
+    private fun obtain(key: String, files: VoiceFiles, expressiveness: Float): OfflineTts {
         loaded?.let { if (loadedKey == key) return it }
         releaseLoaded()
-        return create(files).also {
+        return create(files, expressiveness).also {
             loaded = it
             loadedKey = key
         }
@@ -74,7 +81,7 @@ class SpeechEngine {
         loadedKey = null
     }
 
-    private fun create(files: VoiceFiles): OfflineTts {
+    private fun create(files: VoiceFiles, expressiveness: Float): OfflineTts {
         val config = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
@@ -82,6 +89,9 @@ class SpeechEngine {
                     lexicon = files.lexicon?.absolutePath ?: "",
                     tokens = files.tokens.absolutePath,
                     dataDir = files.espeakData?.absolutePath ?: "",
+                    // VITS "noise scale": low = steady and flat, high = livelier and more varied.
+                    noiseScale = expressiveness,
+                    noiseScaleW = NOISE_SCALE_W,
                 ),
                 numThreads = THREADS,
                 debug = false,
@@ -97,8 +107,14 @@ class SpeechEngine {
         }
     }
 
-    private companion object {
+    companion object {
+        /** The usual VITS value; most voices were trained around it. */
+        const val DEFAULT_EXPRESSIVENESS = 0.667f
+        const val MIN_EXPRESSIVENESS = 0.3f
+        const val MAX_EXPRESSIVENESS = 1.0f
+        private const val NOISE_SCALE_W = 0.8f
+
         /** Two threads keep older phones responsive while generating. */
-        val THREADS = minOf(2, Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)
+        private val THREADS = minOf(2, Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)
     }
 }

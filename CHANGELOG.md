@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] — 2026-12-06
+### Added
+- Delivery tags with tap-to-insert buttons: [pause], [pause 2s], [slow], [fast], [soft], [loud], [normal].
+  Tags a voice cannot perform (e.g. [laughs]) are skipped and listed after generating.
+- Expressiveness slider (VITS noise scale): calm, natural or lively delivery.
+- Readable voice names with their language (e.g. "Amy · English", "Female · বাংলা").
+- The voice switches automatically to one that reads the text's language; a warning appears when no
+  matching voice is installed.
+
+### Fixed
+- The voice-import message now disappears after a few seconds.
+- The bottom menu shows "Projects" instead of a cut-off "My…".
+
 ## [0.5.0] — 2026-12-05
 ### Added
 - Offline speech engine (sherpa-onnx) inside the app: Text to Speech now really speaks.

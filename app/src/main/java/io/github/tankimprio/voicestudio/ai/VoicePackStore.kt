@@ -7,9 +7,14 @@ import io.github.tankimprio.voicestudio.data.db.SpeechDao
 import io.github.tankimprio.voicestudio.data.db.VoicePackEntity
 import io.github.tankimprio.voicestudio.domain.tts.ArchivePaths
 import io.github.tankimprio.voicestudio.domain.tts.LayoutResult
+import io.github.tankimprio.voicestudio.domain.tts.TextLanguage
+import io.github.tankimprio.voicestudio.domain.tts.VoiceLanguage
+import io.github.tankimprio.voicestudio.domain.tts.VoiceNaming
 import io.github.tankimprio.voicestudio.domain.tts.VoicePackDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
@@ -20,6 +25,9 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
+
+/** A voice with a readable title and the language it reads. */
+data class VoiceItem(val pack: VoicePackEntity, val title: String, val language: VoiceLanguage, val region: String?)
 
 /** Why an import did not produce a usable voice. */
 enum class ImportProblem { NOT_AN_ARCHIVE, TOO_LARGE, NOT_ENOUGH_SPACE, NO_MODEL, SEVERAL_MODELS, NO_TOKENS, CANNOT_LOAD, FAILED }
@@ -43,6 +51,29 @@ class VoicePackStore(
     private val root get() = File(filesDir, ROOT)
 
     fun observe(): Flow<List<VoicePackEntity>> = dao.observeVoicePacks()
+
+    private val languageCache = java.util.concurrent.ConcurrentHashMap<Long, VoiceLanguage>()
+
+    /** Voices with friendly names; the language comes from the file name or, failing that, the voice's letters. */
+    fun observeItems(): Flow<List<VoiceItem>> = dao.observeVoicePacks().map { packs ->
+        packs.map { pack ->
+            val description = VoiceNaming.describe(pack.name)
+            val language = if (description.language != VoiceLanguage.OTHER) {
+                description.language
+            } else {
+                languageCache.getOrPut(pack.id) { detectFromTokens(pack) }
+            }
+            VoiceItem(pack, description.displayName, language, description.region)
+        }
+    }.flowOn(Dispatchers.IO)
+
+    private fun detectFromTokens(pack: VoicePackEntity): VoiceLanguage = try {
+        files(pack).tokens.bufferedReader().use { reader ->
+            if (TextLanguage.tokensAreBangla(reader.lineSequence())) VoiceLanguage.BANGLA else VoiceLanguage.OTHER
+        }
+    } catch (e: IOException) {
+        VoiceLanguage.OTHER
+    }
 
     suspend fun find(id: Long): VoicePackEntity? = dao.voicePack(id)
 
@@ -111,6 +142,7 @@ class VoicePackStore(
 
     suspend fun delete(pack: VoicePackEntity) {
         engine.unload()
+        languageCache.remove(pack.id)
         dao.deleteVoicePack(pack.id)
         withContext(Dispatchers.IO) { File(root, pack.folder).deleteRecursively() }
     }

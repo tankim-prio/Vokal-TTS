@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -21,7 +22,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.data.SpeechChoice
+import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
+import io.github.tankimprio.voicestudio.domain.tts.TextLanguage
+import io.github.tankimprio.voicestudio.domain.tts.VoiceLanguage
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
 import io.github.tankimprio.voicestudio.ui.components.NoteTone
 import io.github.tankimprio.voicestudio.ui.components.OptionCard
@@ -60,23 +65,33 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
                 )
             }
             else -> {
-                voices.forEach { pack ->
+                val textLanguage = TextLanguage.detect(DeliveryScript.plainText(script))
+                LaunchedEffect(textLanguage, voices.size) { viewModel.matchLanguage(textLanguage) }
+                voices.forEach { item ->
                     OptionCard(
-                        title = pack.name,
-                        subtitle = if (pack.numSpeakers > 1) {
-                            stringResource(R.string.voice_speakers_count, pack.numSpeakers)
-                        } else {
-                            stringResource(R.string.voice_single_speaker)
-                        },
-                        selected = choice.selected?.id == pack.id,
-                        onSelect = { viewModel.selectVoice(pack) },
+                        title = item.title,
+                        subtitle = voiceSubtitle(item),
+                        selected = choice.selected?.pack?.id == item.pack.id,
+                        onSelect = { viewModel.selectVoice(item) },
                     )
                 }
                 val selected = choice.selected
-                if (selected != null && selected.numSpeakers > 1) {
+                if (selected != null && textLanguage != VoiceLanguage.OTHER &&
+                    selected.language != VoiceLanguage.OTHER && selected.language != textLanguage
+                ) {
+                    InfoNote(
+                        stringResource(
+                            R.string.speech_language_mismatch,
+                            stringResource(textLanguage.labelRes()),
+                            stringResource(selected.language.labelRes()),
+                        ),
+                        tone = NoteTone.Warning,
+                    )
+                }
+                if (selected != null && selected.pack.numSpeakers > 1) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            stringResource(R.string.voice_speaker_of, speaker + 1, selected.numSpeakers),
+                            stringResource(R.string.voice_speaker_of, speaker + 1, selected.pack.numSpeakers),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
@@ -84,7 +99,7 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
                         SecondaryButton(
                             text = "+",
                             onClick = { viewModel.setSpeaker(speaker + 1) },
-                            enabled = speaker < selected.numSpeakers - 1,
+                            enabled = speaker < selected.pack.numSpeakers - 1,
                         )
                     }
                 }
@@ -96,6 +111,23 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
                     valueRange = SpeechChoice.MIN_SPEED..SpeechChoice.MAX_SPEED,
                     steps = 14,
                     modifier = Modifier.semantics { contentDescription = speedLabel },
+                )
+                val expressionLabel = stringResource(
+                    R.string.speech_expressiveness,
+                    stringResource(
+                        when {
+                            choice.expressiveness < 0.5f -> R.string.expressiveness_calm
+                            choice.expressiveness > 0.8f -> R.string.expressiveness_lively
+                            else -> R.string.expressiveness_natural
+                        },
+                    ),
+                )
+                Text(expressionLabel, style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = choice.expressiveness,
+                    onValueChange = viewModel::setExpressiveness,
+                    valueRange = SpeechChoice.MIN_EXPRESSIVENESS..SpeechChoice.MAX_EXPRESSIVENESS,
+                    modifier = Modifier.semantics { contentDescription = expressionLabel },
                 )
             }
         }
@@ -140,6 +172,12 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
     }
 
     (state as? GenerationState.Done)?.let { done ->
+        if (done.speech.ignoredTags.isNotEmpty()) {
+            InfoNote(
+                stringResource(R.string.speech_tags_ignored, done.speech.ignoredTags.joinToString(" ")),
+                tone = NoteTone.Warning,
+            )
+        }
         GeneratedAudioCard(
             file = done.speech.file,
             durationMillis = done.speech.generation.durationMs,
@@ -187,4 +225,22 @@ fun GeneratedAudioCard(
             )
         }
     }
+}
+
+fun VoiceLanguage.labelRes(): Int = when (this) {
+    VoiceLanguage.BANGLA -> R.string.language_bangla
+    VoiceLanguage.ENGLISH -> R.string.language_english
+    VoiceLanguage.OTHER -> R.string.voice_language_other
+}
+
+@Composable
+private fun voiceSubtitle(item: VoiceItem): String {
+    val language = stringResource(item.language.labelRes())
+    val where = item.region?.let { " ($it)" }.orEmpty()
+    val speakers = if (item.pack.numSpeakers > 1) {
+        stringResource(R.string.voice_speakers_count, item.pack.numSpeakers)
+    } else {
+        stringResource(R.string.voice_single_speaker)
+    }
+    return "$language$where · $speakers"
 }

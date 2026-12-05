@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.ai.EngineException
 import io.github.tankimprio.voicestudio.ai.GeneratedSpeech
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
+import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
 import io.github.tankimprio.voicestudio.audio.AudioPlayer
 import io.github.tankimprio.voicestudio.data.SpeechChoice
 import io.github.tankimprio.voicestudio.data.UserPreferencesRepository
-import io.github.tankimprio.voicestudio.data.db.VoicePackEntity
+import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
+import io.github.tankimprio.voicestudio.domain.tts.VoiceLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,9 +35,10 @@ sealed interface GenerationState {
 
 data class VoiceChoiceUi(
     /** null while loading. */
-    val voices: List<VoicePackEntity>? = null,
-    val selected: VoicePackEntity? = null,
+    val voices: List<VoiceItem>? = null,
+    val selected: VoiceItem? = null,
     val speed: Float = SpeechChoice.NORMAL_SPEED,
+    val expressiveness: Float = SpeechChoice.DEFAULT_EXPRESSIVENESS,
 )
 
 class GenerationViewModel(
@@ -45,11 +48,12 @@ class GenerationViewModel(
 ) : ViewModel() {
 
     val choice: StateFlow<VoiceChoiceUi> =
-        combine(voicePacks.observe(), preferences.speechChoice) { voices, saved ->
+        combine(voicePacks.observeItems(), preferences.speechChoice) { voices, saved ->
             VoiceChoiceUi(
                 voices = voices,
-                selected = voices.firstOrNull { it.id == saved.voicePackId } ?: voices.firstOrNull(),
+                selected = voices.firstOrNull { it.pack.id == saved.voicePackId } ?: voices.firstOrNull(),
                 speed = saved.speed,
+                expressiveness = saved.expressiveness,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceChoiceUi())
 
@@ -62,25 +66,50 @@ class GenerationViewModel(
     val player = AudioPlayer()
     private var job: Job? = null
 
-    fun selectVoice(pack: VoicePackEntity) {
+    fun selectVoice(item: VoiceItem) {
         _speaker.value = 0
-        viewModelScope.launch { preferences.setSpeechChoice(SpeechChoice(pack.id, choice.value.speed)) }
+        save { it.copy(voicePackId = item.pack.id) }
     }
 
     fun setSpeed(speed: Float) {
         val rounded = (Math.round(speed * 10f) / 10f).coerceIn(SpeechChoice.MIN_SPEED, SpeechChoice.MAX_SPEED)
-        viewModelScope.launch { preferences.setSpeechChoice(SpeechChoice(choice.value.selected?.id, rounded)) }
+        save { it.copy(speed = rounded) }
+    }
+
+    fun setExpressiveness(value: Float) {
+        val rounded = (Math.round(value * 20f) / 20f)
+            .coerceIn(SpeechChoice.MIN_EXPRESSIVENESS, SpeechChoice.MAX_EXPRESSIVENESS)
+        save { it.copy(expressiveness = rounded) }
+    }
+
+    /**
+     * Picks a voice that reads the text's language when the current one does not, so Bangla text
+     * is never sent to an English voice by accident. Does nothing when no matching voice exists.
+     */
+    fun matchLanguage(textLanguage: VoiceLanguage) {
+        if (textLanguage == VoiceLanguage.OTHER) return
+        val current = choice.value
+        val selected = current.selected ?: return
+        if (selected.language == textLanguage) return
+        val match = current.voices.orEmpty().firstOrNull { it.language == textLanguage } ?: return
+        selectVoice(match)
+    }
+
+    private fun save(change: (SpeechChoice) -> SpeechChoice) {
+        val c = choice.value
+        val now = SpeechChoice(c.selected?.pack?.id, c.speed, c.expressiveness)
+        viewModelScope.launch { preferences.setSpeechChoice(change(now)) }
     }
 
     fun setSpeaker(id: Int) {
-        val max = (choice.value.selected?.numSpeakers ?: 1) - 1
+        val max = (choice.value.selected?.pack?.numSpeakers ?: 1) - 1
         _speaker.value = id.coerceIn(0, max.coerceAtLeast(0))
     }
 
     fun generate(text: String) {
-        val pack = choice.value.selected ?: return
+        val pack = choice.value.selected?.pack ?: return
         if (_state.value is GenerationState.Working) return
-        if (text.none { it.isLetterOrDigit() }) {
+        if (DeliveryScript.plainText(text).none { it.isLetterOrDigit() }) {
             _state.value = GenerationState.Failed(GenerationProblem.NO_TEXT)
             return
         }
@@ -88,7 +117,8 @@ class GenerationViewModel(
         job = viewModelScope.launch {
             _state.value = GenerationState.Working(0, 1)
             _state.value = try {
-                val result = speech.generate(pack, text, _speaker.value, choice.value.speed) { done, total ->
+                val c = choice.value
+                val result = speech.generate(pack, text, _speaker.value, c.speed, c.expressiveness) { done, total ->
                     _state.value = GenerationState.Working(done, total)
                 }
                 GenerationState.Done(result)

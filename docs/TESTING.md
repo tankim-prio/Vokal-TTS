@@ -12,6 +12,15 @@ Reports are uploaded as the **build-reports** artifact on every run.
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
+### Phone checklist — version 0.6.0 (clearer voices, delivery tags)
+- [ ] Voices show as "Amy · English (US)" and "Female · বাংলা" in Text to Speech and Model Manager
+- [ ] Type Bangla text while the English voice is selected → the Bangla voice is selected automatically
+- [ ] Delete the Bangla voice, type Bangla text → a warning says the voice reads English
+- [ ] Tap Pause / Slow / Fast / Soft / Loud → tags appear at the cursor; the audio follows them
+- [ ] Type [laughs] → after generating, a note says it was skipped
+- [ ] Expressiveness slider: calm vs lively sound different
+- [ ] Import message disappears after about 6 seconds; bottom menu says "Projects"
+
 ### Phone checklist — version 0.5.0 (offline speech)
 - [ ] Download a test voice on the phone:
       English: `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-amy-low.tar.bz2` (67 MB)

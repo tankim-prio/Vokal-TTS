@@ -4,6 +4,7 @@ import io.github.tankimprio.voicestudio.audio.WavFormat
 import io.github.tankimprio.voicestudio.data.db.GenerationEntity
 import io.github.tankimprio.voicestudio.data.db.SpeechDao
 import io.github.tankimprio.voicestudio.data.db.VoicePackEntity
+import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
 import io.github.tankimprio.voicestudio.domain.tts.Pcm
 import io.github.tankimprio.voicestudio.domain.tts.TextChunker
 import kotlinx.coroutines.Dispatchers
@@ -14,8 +15,8 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.util.UUID
 
-/** A finished, saved generation. */
-data class GeneratedSpeech(val generation: GenerationEntity, val file: File)
+/** A finished, saved generation, plus any tags the voice could not perform. */
+data class GeneratedSpeech(val generation: GenerationEntity, val file: File, val ignoredTags: List<String> = emptyList())
 
 /**
  * Turns a script into a WAV file with a chosen voice, piece by piece (real progress), then saves
@@ -44,10 +45,22 @@ class SpeechGenerator(
         text: String,
         speakerId: Int,
         speed: Float,
+        expressiveness: Float,
         onProgress: (done: Int, total: Int) -> Unit,
     ): GeneratedSpeech {
-        val pieces = TextChunker.split(text)
-        require(pieces.isNotEmpty()) { "Nothing to read" }
+        val parsed = DeliveryScript.parse(text)
+        // Each piece: text, speed factor, volume and the silence before it.
+        val pieces = parsed.segments.flatMap { segment ->
+            val parts = TextChunker.split(segment.text)
+            if (parts.isEmpty()) {
+                listOf(Piece("", segment.speedFactor, segment.volume, segment.pauseBeforeMs))
+            } else {
+                parts.mapIndexed { i, part ->
+                    Piece(part, segment.speedFactor, segment.volume, if (i == 0) segment.pauseBeforeMs else 0)
+                }
+            }
+        }
+        require(pieces.any { it.text.isNotEmpty() }) { "Nothing to read" }
         val files = voices.files(pack)
         val temp = File(cacheDir, "generating-${UUID.randomUUID()}.wav")
         var sampleRate = pack.sampleRate
@@ -60,15 +73,22 @@ class SpeechGenerator(
                     onProgress(0, pieces.size)
                     pieces.forEachIndexed { index, piece ->
                         ensureActive()
-                        val (audio, rate) = engine.generate(pack.id.toString(), files, piece, speakerId, speed)
-                        sampleRate = rate
-                        if (index > 0) {
-                            val gap = Pcm.toLittleEndianBytes(Pcm.toPcm16(Pcm.silence(rate, PAUSE_MS)))
+                        val gapMs = piece.pauseBeforeMs + if (index > 0) PAUSE_MS else 0
+                        if (gapMs > 0 && samples > 0) {
+                            val gap = Pcm.toLittleEndianBytes(Pcm.toPcm16(Pcm.silence(sampleRate, gapMs)))
                             out.write(gap)
                             samples += gap.size / 2
                         }
-                        out.write(Pcm.toLittleEndianBytes(Pcm.toPcm16(audio)))
-                        samples += audio.size
+                        if (piece.text.isNotEmpty()) {
+                            val pieceSpeed = (speed * piece.speedFactor).coerceIn(0.3f, 3f)
+                            val (audio, rate) = engine.generate(
+                                pack.id.toString(), files, piece.text, speakerId, pieceSpeed, expressiveness,
+                            )
+                            sampleRate = rate
+                            if (piece.volume != 1f) for (i in audio.indices) audio[i] *= piece.volume
+                            out.write(Pcm.toLittleEndianBytes(Pcm.toPcm16(audio)))
+                            samples += audio.size
+                        }
                         onProgress(index + 1, pieces.size)
                     }
                     out.seek(0)
@@ -95,7 +115,7 @@ class SpeechGenerator(
                 createdAt = now(),
             )
             val id = dao.insertGeneration(generation)
-            return GeneratedSpeech(generation.copy(id = id), target)
+            return GeneratedSpeech(generation.copy(id = id), target, parsed.unsupportedTags)
         } catch (e: Throwable) {
             // Cancelled or failed: never leave half-written audio behind.
             temp.delete()
@@ -107,6 +127,8 @@ class SpeechGenerator(
         dao.deleteGeneration(generation.id)
         withContext(Dispatchers.IO) { fileOf(generation).delete() }
     }
+
+    private data class Piece(val text: String, val speedFactor: Float, val volume: Float, val pauseBeforeMs: Int)
 
     companion object {
         const val OUTPUTS = "outputs"

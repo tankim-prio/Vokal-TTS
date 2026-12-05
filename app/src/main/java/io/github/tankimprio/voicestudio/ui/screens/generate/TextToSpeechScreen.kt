@@ -25,9 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.domain.text.InputRules
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.LinkButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
@@ -65,9 +68,18 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
             description = stringResource(R.string.tts_description),
         ) {
             VokalCard(title = stringResource(R.string.tts_script_title)) {
+                // Local editor state keeps the cursor, so tag buttons insert where the user is typing.
+                var field by remember { mutableStateOf(TextFieldValue(state.script)) }
+                LaunchedEffect(state.script) {
+                    if (state.script != field.text) field = TextFieldValue(state.script, TextRange(state.script.length))
+                }
                 OutlinedTextField(
-                    value = state.script,
-                    onValueChange = viewModel::onScriptChange,
+                    value = field,
+                    onValueChange = {
+                        // Over-long text is refused by the view model (which shows a message), so keep the old text.
+                        if (InputRules.script(it.text) == null) field = it
+                        viewModel.onScriptChange(it.text)
+                    },
                     enabled = state.loaded,
                     placeholder = { Text(stringResource(R.string.tts_script_placeholder)) },
                     modifier = Modifier
@@ -75,6 +87,11 @@ fun TextToSpeechScreen(onOpen: (String) -> Unit) {
                         .heightIn(min = 180.dp),
                     shape = MaterialTheme.shapes.medium,
                 )
+                DeliveryTagRow { tag ->
+                    val updated = insertTag(field, tag)
+                    field = updated
+                    viewModel.onScriptChange(updated.text)
+                }
                 val minutes = state.stats.estimatedSeconds / 60
                 val seconds = state.stats.estimatedSeconds % 60
                 Text(
@@ -138,4 +155,48 @@ private fun ScriptMessage.textRes(): Int = when (this) {
     ScriptMessage.IMPORT_FAILED -> R.string.tts_msg_import_failed
     ScriptMessage.SAVED_TO_PROJECT -> R.string.tts_msg_saved_project
     ScriptMessage.TOO_LONG -> R.string.tts_msg_too_long
+}
+
+/** The tags the on-phone voices can really perform. */
+private val DELIVERY_TAGS = listOf(
+    "[pause]" to R.string.tag_pause,
+    "[slow]" to R.string.tag_slow,
+    "[fast]" to R.string.tag_fast,
+    "[soft]" to R.string.tag_soft,
+    "[loud]" to R.string.tag_loud,
+    "[normal]" to R.string.tag_normal,
+)
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun DeliveryTagRow(onTag: (String) -> Unit) {
+    Text(
+        stringResource(R.string.tags_title),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        DELIVERY_TAGS.forEach { (tag, label) ->
+            androidx.compose.material3.AssistChip(
+                onClick = { onTag(tag) },
+                label = { Text(stringResource(label)) },
+            )
+        }
+    }
+}
+
+/** Inserts a tag at the cursor (or replaces the selection), with spaces around it. */
+private fun insertTag(field: TextFieldValue, tag: String): TextFieldValue {
+    val text = field.text
+    val start = field.selection.min.coerceIn(0, text.length)
+    val end = field.selection.max.coerceIn(0, text.length)
+    val before = text.substring(0, start)
+    val after = text.substring(end)
+    val insert = (if (before.isNotEmpty() && !before.last().isWhitespace()) " " else "") + tag +
+        (if (after.isNotEmpty() && !after.first().isWhitespace()) " " else " ")
+    val newText = before + insert + after
+    return TextFieldValue(newText, TextRange(before.length + insert.length))
 }
