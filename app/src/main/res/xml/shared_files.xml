@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only generated speech can be shared. Recordings, consent audio and voices are never exposed. -->
+<paths>
+    <files-path name="outputs" path="outputs/" />
+</paths>

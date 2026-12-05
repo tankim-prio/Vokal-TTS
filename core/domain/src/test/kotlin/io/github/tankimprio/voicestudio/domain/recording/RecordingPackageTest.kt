@@ -9,27 +9,25 @@ import org.junit.Test
 class RecordingPackageTest {
 
     @Test
-    fun `package durations match the specification`() {
-        assertEquals(20, RecordingPackage.ALPHA.targetMinutes)
-        assertEquals(30, RecordingPackage.BETA.targetMinutes)
-        assertEquals(45, RecordingPackage.GAMMA.targetMinutes)
-        assertEquals(60, RecordingPackage.DELTA.targetMinutes)
-        assertEquals(1200L, RecordingPackage.ALPHA.targetSeconds)
+    fun `package durations are 5, 10, 20, 30 and 45 minutes`() {
+        assertEquals(listOf(5, 10, 20, 30, 45), RecordingPackage.ordered.map { it.targetMinutes })
+        assertEquals(300L, RecordingPackage.ALPHA.targetSeconds)
+        assertEquals(2_700L, RecordingPackage.EPSILON.targetSeconds)
     }
 
     @Test
-    fun `greek symbols are used`() {
-        assertEquals(listOf("α", "β", "γ", "δ"), RecordingPackage.ordered.map { it.symbol })
+    fun `greek symbols are used in size order`() {
+        assertEquals(listOf("α", "β", "γ", "δ", "ε"), RecordingPackage.ordered.map { it.symbol })
     }
 
     @Test
-    fun `session estimates match the specification table`() {
-        // Spec section 19: 30 s / 45 s / 60 s sessions.
+    fun `session estimates round up`() {
         val expected = mapOf(
-            RecordingPackage.ALPHA to Triple(40, 27, 20),
-            RecordingPackage.BETA to Triple(60, 40, 30),
-            RecordingPackage.GAMMA to Triple(90, 60, 45),
-            RecordingPackage.DELTA to Triple(120, 80, 60),
+            RecordingPackage.ALPHA to Triple(10, 7, 5),
+            RecordingPackage.BETA to Triple(20, 14, 10),
+            RecordingPackage.GAMMA to Triple(40, 27, 20),
+            RecordingPackage.DELTA to Triple(60, 40, 30),
+            RecordingPackage.EPSILON to Triple(90, 60, 45),
         )
         expected.forEach { (pkg, sessions) ->
             assertEquals("$pkg at 30 s", sessions.first, pkg.estimatedSessions(30))
@@ -44,21 +42,36 @@ class RecordingPackageTest {
     }
 
     @Test
-    fun `upgrade minutes match the specification table`() {
-        // Spec section 41.
-        assertEquals(10, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.ALPHA, RecordingPackage.BETA))
-        assertEquals(25, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.ALPHA, RecordingPackage.GAMMA))
-        assertEquals(40, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.ALPHA, RecordingPackage.DELTA))
-        assertEquals(15, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.BETA, RecordingPackage.GAMMA))
-        assertEquals(30, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.BETA, RecordingPackage.DELTA))
-        assertEquals(15, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.GAMMA, RecordingPackage.DELTA))
+    fun `upgrades reuse accepted recordings`() {
+        assertEquals(5, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.ALPHA, RecordingPackage.BETA))
+        assertEquals(15, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.ALPHA, RecordingPackage.GAMMA))
+        assertEquals(10, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.BETA, RecordingPackage.GAMMA))
+        assertEquals(10, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.GAMMA, RecordingPackage.DELTA))
+        assertEquals(25, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.GAMMA, RecordingPackage.EPSILON))
+        assertEquals(15, RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.DELTA, RecordingPackage.EPSILON))
     }
 
     @Test
-    fun `downgrades and same-package upgrades are not allowed`() {
+    fun `downgrades and same package are not upgrades`() {
         assertNull(RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.BETA, RecordingPackage.ALPHA))
-        assertNull(RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.DELTA, RecordingPackage.DELTA))
+        assertNull(RecordingPackage.additionalMinutesForUpgrade(RecordingPackage.EPSILON, RecordingPackage.EPSILON))
         assertFalse(RecordingPackage.ALPHA.isUpgradeFrom(RecordingPackage.ALPHA))
-        assertTrue(RecordingPackage.DELTA.isUpgradeFrom(RecordingPackage.ALPHA))
+        assertTrue(RecordingPackage.EPSILON.isUpgradeFrom(RecordingPackage.ALPHA))
+    }
+
+    @Test
+    fun `storage ids are unique and round-trip`() {
+        assertEquals(RecordingPackage.entries.size, RecordingPackage.entries.map { it.storageId }.toSet().size)
+        RecordingPackage.entries.forEach { assertEquals(it, RecordingPackage.fromStorageId(it.storageId)) }
+        assertNull(RecordingPackage.fromStorageId("unknown"))
+        assertNull(RecordingPackage.fromStorageId(null))
+    }
+
+    @Test
+    fun `voices saved before the package change keep their length`() {
+        assertEquals(20, RecordingPackage.fromStorageId("ALPHA")?.targetMinutes)
+        assertEquals(30, RecordingPackage.fromStorageId("BETA")?.targetMinutes)
+        assertEquals(45, RecordingPackage.fromStorageId("GAMMA")?.targetMinutes)
+        assertEquals(45, RecordingPackage.fromStorageId("DELTA")?.targetMinutes)
     }
 }

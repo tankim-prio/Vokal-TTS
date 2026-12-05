@@ -3,6 +3,83 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] — 2026-12-06
+### Added
+- **Generate now starts with a choice:** "On this phone" (offline) or "Studio" (most natural). Each opens
+  its own screen.
+- **Studio** guides you in four steps: write the text (with emotion buttons), choose a Studio voice, make
+  the audio in your own free Google Colab session, and import it. The app saves a small "Studio file"
+  that the notebook reads, so nothing is typed into code in Colab. The app still has no internet permission.
+- Studio notebook `studio/Vokal_Studio.ipynb`: Bangla and Indian English with svara-TTS (emotion tags
+  [happy] [sad] [angry] [fear] [surprised] [disgust] and styles [clear] [formal] [chat]) and US English
+  with Chatterbox-Turbo (sound tags [laugh] [chuckle] [sigh] [gasp] [cough] … and [whisper]); an
+  optional own-voice sample for US English (reference-based copy, not training).
+- Emotion and sound tag buttons in Studio mode, chosen by the text's language; a warning lists tags the
+  chosen Studio voice cannot perform.
+- The app carries a copy of the Studio notebook. When Colab cannot load it from GitHub ("Notebook not found",
+  "rate limit exceeded" on busy mobile networks), "Save notebook file" + Colab's "Upload notebook" works
+  without GitHub. A "Problems in Colab?" section explains this and the usual GPU and download issues.
+- Colab steps match what a phone shows (menu ☰ → Runtime → Run all), as a numbered list.
+- Imported Studio audio (WAV, MP3, M4A, OGG, FLAC) appears as the latest result and in History, with
+  Listen, Save to phone and Share (saved and shared in its own format).
+
+### Changed
+- On the phone, skipped emotion tags now come with a hint that Studio mode can perform them.
+
+## [0.6.0] — 2026-12-06
+### Added
+- Delivery tags with tap-to-insert buttons: [pause], [pause 2s], [slow], [fast], [soft], [loud], [normal].
+  Tags a voice cannot perform (e.g. [laughs]) are skipped and listed after generating.
+- Expressiveness slider (VITS noise scale): calm, natural or lively delivery.
+- Readable voice names with their language (e.g. "Amy · English", "Female · বাংলা").
+- The voice switches automatically to one that reads the text's language; a warning appears when no
+  matching voice is installed.
+
+### Fixed
+- Voices can be renamed (e.g. "Bangla 1", "English 2") and keep their language.
+- The last generated audio stays on the Text to Speech screen after switching apps.
+- The voice-import message now disappears after a few seconds.
+- The bottom menu shows "Projects" instead of a cut-off "My…".
+
+## [0.5.0] — 2026-12-05
+### Added
+- Offline speech engine (sherpa-onnx) inside the app: Text to Speech now really speaks.
+- Import voice files (.zip, .tar.bz2, .tar.gz sherpa-onnx VITS/Piper voices) in Model Manager;
+  each voice is tested by loading it before it is kept, and can be removed again.
+- Voice choice, speed (0.5–2.0×) and speaker choice for multi-speaker voices.
+- Generation with real progress (sentence by sentence), cancel, playback, Save to phone and Share.
+- History lists every generated audio with play, save, share and delete.
+
+### Changed
+- Separate APKs per processor type; most phones use the arm64-v8a APK.
+- Database upgraded to version 3; existing data is kept.
+
+## [0.4.0] — 2026-12-05
+### Changed
+- Recording packages are now Alpha 5, Beta 10, Gamma 20, Delta 30 and Epsilon 45 minutes; the
+  60-minute package was removed. Voices recorded with 0.3.0 keep their recordings and length.
+- Cloud builds produce a small, optimised release APK signed with one permanent key. New versions
+  install over the old one (no uninstall), and every build has a higher version code.
+
+## [0.3.0] — 2026-12-05
+### Added
+- Guided personal voice recording: recording language, package choice (Alpha 20, Beta 30, Gamma 45, Delta 60 minutes),
+  ownership consent with a randomised spoken statement, microphone test, two reference clips and
+  guided reading sessions with a countdown, live microphone level, playback, retake and resumable progress.
+- Measured quality results after every take (speech, volume, background noise, clipping, reading
+  length, long silences) shown as Accepted, Review required or Retake required. Speaker and reading
+  checks are shown as not available until their AI models exist.
+- Original passage library: 45 reading passages and 2 reference passages each in Bangla and English.
+- Saved recording progress screen; My Voices lists voices in progress; a voice can be deleted with
+  all of its recordings and consent.
+- Microphone permission (`RECORD_AUDIO`), requested only when recording starts.
+- Unit tests for audio analysis, quality rules, consent statements, passage selection and format,
+  the shipped passage files, the WAV header and the database migration.
+
+### Changed
+- Local database upgraded to version 2; existing projects and pronunciations are kept.
+- Diagnostics now reports microphone recording as available.
+
 ## [0.2.0] — 2026-12-04
 ### Added
 - Design system from the UI design gallery: brand palette, status colours, cards, info notes,

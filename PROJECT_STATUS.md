@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-04_
+_Last updated: 2026-12-06_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -13,22 +13,32 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | App shell: top bar (theme toggle, menu), bottom bar, tablet side bar | Completed | Side bar on screens ≥ 840 dp |
 | Welcome (language + appearance, no account) | Completed | Shown on first launch only |
 | Home | Completed | AI-dependent actions explain that no engine is installed |
-| Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | "Generate" is disabled until a real engine is installed |
+| Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | |
+| Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Tested | Worked on the owner's Mi A3 (0.5.0) |
+| Delivery tags (pause, slow, fast, soft, loud), expressiveness, language matching | Completed | Real-phone test pending (0.6.0) |
+| Studio mode: expressive speech on free Google Colab (svara-TTS Bangla/Indian English, Chatterbox-Turbo US English), emotion and sound tags, import into History | Tested (notebook) · Partially implemented (app) | Notebook tested in the owner's Colab on a T4 (see below). App side built in run 47559711293; phone test pending |
+| Own-voice sample for US English (reference-based copy in Colab) | Partially implemented | In the notebook; not yet tested with a real sample |
+| Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
-| History | Completed (empty state) | Fills once generation exists |
-| My Voices | Partially implemented | Empty library + package information; guided recording not yet built |
+| History | Completed | Real generations with play, save, share, delete |
+| My Voices | Completed | Lists voices being recorded with progress, resume and details; package information |
 | Voice Designer | Partially implemented | Description + sample text; engine-specific controls hidden until an engine exists |
 | Audio Studio | Planned | Honest empty state for now |
 | Settings: language, theme, larger text, management links, about | Completed | |
-| Model Manager + model details | Completed (status only) | Real phone RAM/storage; nothing installable yet |
+| Model Manager: import / remove voice files (.zip, .tar.bz2, .tar.gz) | Completed | Voice kept only if the engine loads it; real-phone test pending |
+| Train a voice from the owner's recordings (free Colab notebook) | Planned | Output will be an importable voice file |
 | Storage (real measurements, clear temporary files) | Completed | |
 | Privacy & data (explanations, delete all app data) | Completed | |
 | Help Center (8 topics, Bangla + English) | Completed | |
 | Report a problem (share sheet) | Completed | User chooses the app and recipient |
 | Diagnostics (real device facts, truthful feature status) | Completed | |
-| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Planned | Next milestone |
-| Audio quality checks (noise, clipping, speech, speaker, reading) | Planned | |
+| Guided recording flow (language → package → consent → mic test → reference → sessions → review → resume) | Tested | Automated tests plus a full 20-minute (Bangla) run on the owner's phone |
+| Personal voice storage, consent record, voice deletion (Room v2 + private folders) | Completed | Migration from v1 keeps projects; checked against Room's schema in CI |
+| Audio quality checks: speech, volume, noise, clipping, reading length, long silences | Completed | Measured from the real signal; thresholds need tuning on real phones |
+| Audio quality checks: speaker consistency (ECAPA-TDNN), reading accuracy (Whisper), VAD model (Silero) | Planned | Shown as "Not checked yet"; models must pass the license register and phone tests first |
+| Passage library (original Bangla + English) | Partially implemented | 45 session + 2 reference passages per language: enough for Alpha, Beta and Gamma (owner recorded 20:29 from 43 passages); Delta and Epsilon need more. Spec target is 150–200 per language |
+| Name a voice, package upgrades, create the AI voice from recordings | Planned | Needs an AI engine |
 | AI feasibility (Qwen3-TTS, IndicF5 on phones / free notebooks) | Planned | Needs the owner's phone details |
 | Speech generation, export WAV/MP3, Audio Studio editing | Planned | |
 | Backup & restore | Planned | |
@@ -37,17 +47,60 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-04 — run 47357186160: ✅ success (first project build).
 - 2026-12-04 — run 47358237821: ✅ success, 0 warnings.
 - 2026-12-05 — run 47392352844 (pull request #1, workspace UI): ✅ success — unit tests, debug APK (12.4 MB) and Android lint all passed. The first attempt failed on a transient KSP plugin download and passed on re-run.
+- 2026-12-05 — run 47405579404 (pull request #2, guided recording, 0.3.0): ✅ success — unit tests, debug APK (12.7 MB zipped) and Android lint (0 errors; 20 warnings, all newer-dependency-version notices plus two minor configuration notes). No Kotlin compiler warnings.
 
 ## Actual test results
-- Domain unit tests (recording packages, progress, script statistics, input rules): run on every cloud build.
-- App unit tests (preference parsing): run on every cloud build.
-- Real-device tests: the owner installed the first APK on 2026-12-04; detailed checklist results not yet reported.
+- Domain unit tests (53): recording packages, progress, script statistics, input rules, audio analysis, quality rules, microphone advice, consent statements, passage selection, passage format and the shipped passage files. Run locally and on every cloud build; passing in run 47405579404.
+- App unit tests: preference parsing, WAV header, migration SQL compared with Room's exported schema. Passing in run 47405579404.
+- Real-device tests: the owner installed the first APK on 2026-12-04. On 2026-12-05 the owner completed the full guided-recording flow on their phone with 0.3.0: Bangla, the 20-minute package (then called Alpha, now Gamma), consent, microphone test, 2 reference clips and 43 accepted sessions (20:29 of 20 min), and the progress screen and completion message all worked. The one issue found (the next-passage notice still shown after completion) was fixed in run 47429136624.
 
 ## Known limitations
-- No AI voice engine is installed, so no speech is generated. The app says so wherever it matters.
+- The passage library covers up to Gamma (about 20–25 minutes of reading per language). Delta and Epsilon can be chosen, but the app will say when this version's passages run out.
+- Quality thresholds (volume, noise, clipping) are conservative defaults and must be tuned with real recordings on the owner's phone.
+- Studio needs internet, a Google account and Colab's free GPU time (limited per day). The first run of a session takes about 5–6 minutes.
+- svara-TTS sometimes slurs a Bangla word; running again gives a different take.
 - System fonts are used (they render Bangla correctly on modern phones).
 - Debug builds are signed with a temporary key per build, so an update may require uninstalling first.
 - The Claude workspace cannot download Android dependencies; builds are verified only on GitHub Actions.
+
+- 2026-12-05 — run 47540454405 (0.4.0, version code 117): ✅ success — first build signed with the permanent key from repository secrets; optimised release APK is 1.7 MB zipped (the debug APK was 12.7 MB).
+
+- 2026-12-05 — owner retested 0.4.0 on the phone: Alpha (5 min, Bangla) completed with 11 accepted sessions (5:27); the five packages and the completion screen are correct.
+
+- 2026-12-05 — run 47546990735 (pull request #3, offline speech, 0.5.0): ✅ success — 65 domain tests, app unit tests (incl. migration v3), signed release APKs (arm64-v8a 11.5 MB zipped, armeabi-v7a 10.7 MB), lint 0 errors. No Kotlin warnings. Real-phone test pending.
+
+- 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
+
+- 2026-12-06 — run 47559711293 (Studio app side, before the docs commit): ✅ success — unit tests, signed APKs, lint.
+- 2026-12-06 — owner's phone test of the 4-step Studio: the screens worked; Colab failed with "404" (notebook not on
+  `main` yet) and then "GitHub API rate limit exceeded" for the mobile network's shared IP. Fix: the APK now carries the
+  notebook ("Save notebook file" → Colab "Upload notebook", no GitHub needed), numbered phone-accurate Colab steps
+  (checked in a phone-sized Colab: ☰ → Runtime → Run all; the start page has an "Upload notebook" button), and a help section.
+- 2026-12-06 — run 47563586473 (0.7.0, Generate choice + 4-step Studio): ✅ success — 87 domain tests, app unit tests, 15 Studio notebook tests, signed APKs, lint.
+- 2026-12-06 — run 47560692297 (0.7.0, pull request #4): ✅ success — 83 domain tests, app unit tests, 13 Studio notebook tests, signed APKs (arm64 11.5 MB, 32-bit 10.8 MB), lint.
+- 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):
+  - Bangla - Female, 4 sentences with [happy], [pause], [sad], [normal]: first run 286 s including the 13.2 GB model
+    download; 10.8 s of audio; both tags used. That run used bfloat16 by mistake (T4 only emulates it); with float16 the
+    same text took **22 s for 11.4 s of audio**. Pitch variation 4.3 semitones (phone voice Amy: 2.2), i.e. lively.
+    Whisper large-v3-turbo transcribed it as mostly the right sentence with a few slurred words — understandable,
+    not perfect.
+  - English (US) - Studio voice with [laugh], [sigh], [pause], [whisper], [surprised]: 340 s first run (one-time
+    install of its own environment); 9.7 s of audio; all four expression tags used; Whisper transcribed the text
+    word for word.
+  - Not yet tested: "My voice sample" upload, Save to Google Drive, Indian English voices, very long texts.
+- 2026-12-06 — owner's phone test of 0.7.0: "Open Studio in Colab" showed "Notebook not found" because the notebook is
+  not on `main` until the pull requests are merged. The owner also asked for separate screens per mode and a
+  step-by-step Studio. Done in the next build: Generate choice screen, 4-step Studio, and a "Studio file" the notebook
+  reads (checked in Colab: the notebook connects to a T4 by itself, asks for the file, and a cancelled upload gives a
+  clear message).
+
+## Owner's test phone
+Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
+Its screenshots are 1411 px tall, so the bottom bar's labels are cut off in screenshots only, not on the screen.
+Large AI models (Qwen3-TTS 1.7B, IndicF5) cannot run on it; any on-phone voice engine must be small (for example a Piper/VITS model through sherpa-onnx).
+
+## Maintenance backlog
+- Lint lists newer versions of Gradle, AGP, Kotlin, Compose and AndroidX libraries. Upgrade them together in a dedicated `chore(deps)` pull request and re-test on the phone.
 
 ## Open questions
 - Can Qwen3-TTS 0.6B run acceptably on the owner's phone?
@@ -56,9 +109,13 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Install the newest APK and go through the phone checklist in `docs/TESTING.md`.
-2. Send the phone model, Android version and RAM (Settings → About phone).
+1. Install 0.7.0 over the old app and follow docs/TESTING.md "version 0.7.0 (Studio)".
+2. Reply "yes merge" to merge the open pull requests (#2 guided recording, #3 voice engine, Studio). The app's
+   "Open Studio in Colab" button points to the `main` branch, so it only works after the merge; until then use the
+   branch link given in chat.
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.
 - GitHub Actions: public repository, standard runners — free and unlimited.
+- Google Colab: free tier, the owner's own account, used through the notebook UI only. No paid compute units.
+- Hugging Face: public, ungated models; no account or token needed.

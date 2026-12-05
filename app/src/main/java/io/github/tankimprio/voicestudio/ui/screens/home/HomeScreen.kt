@@ -13,6 +13,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -21,7 +22,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tankimprio.voicestudio.R
-import io.github.tankimprio.voicestudio.data.EngineCatalog
 import io.github.tankimprio.voicestudio.ui.components.IconTile
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
 import io.github.tankimprio.voicestudio.ui.components.LinkButton
@@ -32,6 +32,7 @@ import io.github.tankimprio.voicestudio.ui.components.SectionLabel
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.generate.rememberHasVoices
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 
 /** Home: narration first, then personal voice and original voice design, then the workspace. */
@@ -74,7 +75,8 @@ fun HomeScreen(onOpen: (String) -> Unit) {
         LinkRow(VokalIcons.Folder, stringResource(R.string.nav_projects), stringResource(R.string.menu_projects_subtitle), { onOpen(Routes.PROJECTS) })
         LinkRow(VokalIcons.Clock, stringResource(R.string.screen_history_title), stringResource(R.string.menu_history_subtitle), { onOpen(Routes.HISTORY) })
 
-        if (!EngineCatalog.anyInstalled) {
+        val hasVoices by rememberHasVoices()
+        if (hasVoices == false) {
             InfoNote(stringResource(R.string.home_engine_note))
             LinkButton(stringResource(R.string.action_open_model_manager), { onOpen(Routes.MODEL_MANAGER) })
         }

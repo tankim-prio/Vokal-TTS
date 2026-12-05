@@ -29,15 +29,19 @@ If a free limit runs out: save progress and explain. Google Play registration (U
 future, owner-approved expense — never part of development.
 
 ## 4. Recording packages (Greek names only — never V1/V2/V3/V4 in the UI)
-| Package | Symbol | Accepted duration |
-|---|---|---|
-| Alpha | α | 20 min |
-| Beta | β | 30 min |
-| Gamma | γ | 45 min |
-| Delta | δ | 60 min |
+Owner decision 2026-12-05 (overrides MASTER_SPEC sections 18, 19 and 41): five packages, the 60-minute one removed.
+| Package | Symbol | Accepted duration | Description |
+|---|---|---|---|
+| Alpha | α | 5 min | Quick start |
+| Beta | β | 10 min | Basic speech coverage |
+| Gamma | γ | 20 min | Essential speech coverage (recommended minimum for a natural voice) |
+| Delta | δ | 30 min | Expanded pronunciation |
+| Epsilon | ε | 45 min | Most expressive and complete |
+- The database stores `RecordingPackage.storageId` (min5 … min45), never the display name. Rows written by 0.3.0
+  hold the old names (ALPHA=20, BETA=30, GAMMA=45, DELTA=60) and are mapped by `fromStorageId`.
 - Sessions of ~30–60 s each; progress = **accepted** speech duration only (exclude rejected, duplicates,
   excessive silence, consent and mic-test recordings). Never cut a user off mid-passage.
-- Upgrades reuse earlier accepted recordings: α→β 10, α→γ 25, α→δ 40, β→γ 15, β→δ 30, γ→δ 15 minutes.
+- Upgrades reuse earlier accepted recordings; only the difference is recorded (e.g. γ→δ 10, γ→ε 25, δ→ε 15 minutes).
 - Earlier voice revisions are never deleted or overwritten automatically; an upgrade becomes preferred only after evaluation + user approval.
 - Logic lives in `core/domain` (`RecordingPackage`) and is unit-tested.
 
@@ -79,9 +83,14 @@ Status words used everywhere: **Completed, Tested, Partially implemented, Planne
 
 ## 9. Build process (GitHub Actions)
 - Workflow: `.github/workflows/android-build.yml` — manual trigger + pushes/PRs that change code (docs-only changes are skipped to save free minutes).
-- Steps: checkout → JDK 17 → Gradle setup + wrapper validation → unit tests → debug APK → upload APK artifact (7-day retention) → Android lint → upload reports.
+- Steps: checkout → JDK 17 → Gradle setup + wrapper validation → unit tests → optimised release APK (R8) signed with the
+  permanent key from secrets `VOKAL_KEYSTORE_BASE64` / `VOKAL_KEYSTORE_PASSWORD` → upload `vokal-tts-apk` (7-day retention)
+  → Android lint → upload reports. Without the secrets a debug APK is uploaded instead, with a warning.
+- Version code = 100 + GitHub run number, so every build installs as an update. Never uninstall-and-reinstall as an instruction.
 - Least-privilege permissions (`contents: read`). Standard `ubuntu-latest` runner only. No secrets in logs.
-- Release signing / AAB workflow comes before any public release, using GitHub encrypted secrets — never commit keys.
+- The signing key is never committed. The owner keeps the only backup. Claude cannot set repository secrets from its
+  workspace (the proxy blocks that API); the owner adds them in GitHub settings (docs/BUILD.md section 7).
+- An AAB for Google Play comes before any public release, signed with the same key as the upload key.
 
 ## 10. Testing requirements
 - Unit tests for every business rule (package durations, progress, upgrades, normalisation, segmentation, quality logic, capability detection, task state).

@@ -98,6 +98,8 @@ object VokalIcons {
             line(9f, 4f, 9f, 8f); line(15f, 10f, 15f, 14f); line(7f, 16f, 7f, 20f)
         }
     }
+    val Stop by lazy { icon("stop") { moveTo(7f, 7f); horizontalLineTo(17f); verticalLineTo(17f); horizontalLineTo(7f); close() } }
+    val Retake by lazy { icon("retake") { moveTo(4f, 12f); arcTo(8f, 8f, 0f, true, false, 6.5f, 6.2f); moveTo(4f, 4.5f); verticalLineTo(9f); horizontalLineTo(8.5f) } }
     val Close by lazy { icon("close") { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) } }
     val Share by lazy {
         icon("share") {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,9 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.data.EngineCatalog
+import io.github.tankimprio.voicestudio.data.VoiceRepository
+import io.github.tankimprio.voicestudio.data.VoiceSummary
 import io.github.tankimprio.voicestudio.domain.recording.RecordingPackage
+import io.github.tankimprio.voicestudio.ui.components.Badge
 import io.github.tankimprio.voicestudio.ui.components.DividedColumn
 import io.github.tankimprio.voicestudio.ui.components.EmptyState
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
@@ -33,12 +40,20 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.record.minutesSeconds
+import io.github.tankimprio.voicestudio.ui.screens.record.resumeRoute
+import io.github.tankimprio.voicestudio.ui.screens.record.voiceTitle
+import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 internal fun RecordingPackage.nameRes(): Int = when (this) {
     RecordingPackage.ALPHA -> R.string.package_alpha
     RecordingPackage.BETA -> R.string.package_beta
     RecordingPackage.GAMMA -> R.string.package_gamma
     RecordingPackage.DELTA -> R.string.package_delta
+    RecordingPackage.EPSILON -> R.string.package_epsilon
 }
 
 internal fun RecordingPackage.descriptionRes(): Int = when (this) {
@@ -46,26 +61,47 @@ internal fun RecordingPackage.descriptionRes(): Int = when (this) {
     RecordingPackage.BETA -> R.string.package_beta_desc
     RecordingPackage.GAMMA -> R.string.package_gamma_desc
     RecordingPackage.DELTA -> R.string.package_delta_desc
+    RecordingPackage.EPSILON -> R.string.package_epsilon_desc
 }
 
-/** Voice library. Empty until the guided recording feature creates real voices. */
+class MyVoicesViewModel(voices: VoiceRepository) : ViewModel() {
+    /** null while loading. */
+    val voices: StateFlow<List<VoiceSummary>?> =
+        voices.observeVoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+/** Voice library: personal voices being recorded, plus the recording packages. */
 @Composable
 fun MyVoicesScreen(onOpen: (String) -> Unit) {
+    val viewModel = vokalViewModel { MyVoicesViewModel(it.voices) }
+    val voices by viewModel.voices.collectAsStateWithLifecycle()
     val sessionSeconds = RecordingPackage.TYPICAL_SESSION_SECONDS
     VokalPage(
         title = stringResource(R.string.nav_my_voices),
         description = stringResource(R.string.voices_description),
     ) {
-        EmptyState(
+        PrimaryButton(
+            text = stringResource(R.string.voices_create_action),
             icon = VokalIcons.Mic,
-            title = stringResource(R.string.voices_empty_title),
-            body = stringResource(R.string.voices_empty_body),
-        ) {
-            SecondaryButton(
-                text = stringResource(R.string.home_designer_action),
-                icon = VokalIcons.Sparkle,
-                onClick = { onOpen(Routes.VOICE_DESIGNER) },
-            )
+            onClick = { onOpen(Routes.VOICE_LANGUAGE) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val list = voices
+        if (list != null && list.isEmpty()) {
+            EmptyState(
+                icon = VokalIcons.Mic,
+                title = stringResource(R.string.voices_empty_title),
+                body = stringResource(R.string.voices_empty_body),
+            ) {
+                SecondaryButton(
+                    text = stringResource(R.string.home_designer_action),
+                    icon = VokalIcons.Sparkle,
+                    onClick = { onOpen(Routes.VOICE_DESIGNER) },
+                )
+            }
+        }
+        list.orEmpty().forEach { voice ->
+            VoiceInProgressCard(voice, onOpen)
         }
 
         VokalCard(title = stringResource(R.string.voices_packages_title)) {
@@ -105,7 +141,52 @@ fun MyVoicesScreen(onOpen: (String) -> Unit) {
             }
             InfoNote(stringResource(R.string.voices_packages_note))
         }
-        InfoNote(stringResource(R.string.voices_recording_coming))
+    }
+}
+
+@Composable
+private fun VoiceInProgressCard(voice: VoiceSummary, onOpen: (String) -> Unit) {
+    VokalCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    voice.name.ifBlank { voiceTitle(voice.recordingPackage, voice.language) },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(
+                        R.string.progress_accepted_of,
+                        minutesSeconds(voice.progress.acceptedMillis),
+                        voice.recordingPackage.targetMinutes,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Badge(
+                stringResource(
+                    if (voice.progress.isComplete) R.string.status_recorded else R.string.status_recording,
+                ),
+            )
+        }
+        LinearProgressIndicator(
+            progress = { voice.progress.percent / 100f },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            SecondaryButton(
+                text = stringResource(R.string.action_details),
+                onClick = { onOpen(Routes.voiceProgress(voice.id)) },
+                modifier = Modifier.weight(1f),
+            )
+            PrimaryButton(
+                text = stringResource(R.string.action_resume),
+                icon = VokalIcons.Mic,
+                onClick = { onOpen(voice.resumeRoute()) },
+                enabled = !voice.progress.isComplete,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

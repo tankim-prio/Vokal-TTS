@@ -12,6 +12,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /** A narration project: a script and the voice chosen for it. */
@@ -75,18 +77,90 @@ interface PronunciationDao {
  * so user data survives app updates.
  */
 @Database(
-    entities = [ProjectEntity::class, PronunciationEntity::class],
-    version = 1,
+    entities = [
+        ProjectEntity::class,
+        PronunciationEntity::class,
+        VoiceProfileEntity::class,
+        VoiceConsentEntity::class,
+        VoiceRecordingEntity::class,
+        VoicePackEntity::class,
+        GenerationEntity::class,
+    ],
+    version = 3,
     exportSchema = true,
 )
 abstract class VokalDatabase : RoomDatabase() {
     abstract fun projectDao(): ProjectDao
     abstract fun pronunciationDao(): PronunciationDao
+    abstract fun voiceDao(): VoiceDao
+    abstract fun speechDao(): SpeechDao
 
     companion object {
         const val FILE_NAME = "vokal.db"
 
         fun create(context: Context): VokalDatabase =
-            Room.databaseBuilder(context, VokalDatabase::class.java, FILE_NAME).build()
+            Room.databaseBuilder(context, VokalDatabase::class.java, FILE_NAME)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .build()
+    }
+}
+
+/**
+ * Adds the personal-voice tables. The SQL must match what Room generates for the entities;
+ * MigrationSqlTest compares it with the exported schema on every cloud build.
+ */
+object Migrations {
+    val CREATE_VOICE_PROFILES =
+        "CREATE TABLE IF NOT EXISTS `voice_profiles` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`name` TEXT NOT NULL, `language` TEXT NOT NULL, `package_id` TEXT NOT NULL, " +
+            "`mic_checked_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)"
+    val CREATE_VOICE_CONSENTS =
+        "CREATE TABLE IF NOT EXISTS `voice_consents` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`profile_id` INTEGER NOT NULL, `statement` TEXT NOT NULL, `revision` INTEGER NOT NULL, " +
+            "`language` TEXT NOT NULL, `audio_file` TEXT NOT NULL, `confirmed_at` INTEGER NOT NULL)"
+    val CREATE_VOICE_CONSENTS_INDEX =
+        "CREATE INDEX IF NOT EXISTS `index_voice_consents_profile_id` ON `voice_consents` (`profile_id`)"
+    val CREATE_VOICE_RECORDINGS =
+        "CREATE TABLE IF NOT EXISTS `voice_recordings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`profile_id` INTEGER NOT NULL, `kind` TEXT NOT NULL, `passage_id` TEXT NOT NULL, " +
+            "`passage_revision` INTEGER NOT NULL, `category` TEXT NOT NULL, `file_name` TEXT NOT NULL, " +
+            "`duration_ms` INTEGER NOT NULL, `speech_ms` INTEGER NOT NULL, `sample_rate` INTEGER NOT NULL, " +
+            "`outcome` TEXT NOT NULL, `content_hash` TEXT NOT NULL, `created_at` INTEGER NOT NULL)"
+    val CREATE_VOICE_RECORDINGS_INDEX =
+        "CREATE INDEX IF NOT EXISTS `index_voice_recordings_profile_id` ON `voice_recordings` (`profile_id`)"
+
+    val CREATE_VOICE_PACKS =
+        "CREATE TABLE IF NOT EXISTS `voice_packs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`name` TEXT NOT NULL, `folder` TEXT NOT NULL, `model_path` TEXT NOT NULL, `tokens_path` TEXT NOT NULL, " +
+            "`lexicon_path` TEXT, `espeak_data_path` TEXT, `sample_rate` INTEGER NOT NULL, " +
+            "`num_speakers` INTEGER NOT NULL, `size_bytes` INTEGER NOT NULL, `voice_profile_id` INTEGER, " +
+            "`imported_at` INTEGER NOT NULL)"
+    val CREATE_GENERATIONS =
+        "CREATE TABLE IF NOT EXISTS `generations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`text` TEXT NOT NULL, `voice_pack_id` INTEGER, `voice_name` TEXT NOT NULL, " +
+            "`speaker_id` INTEGER NOT NULL, `speed` REAL NOT NULL, `file_name` TEXT NOT NULL, " +
+            "`duration_ms` INTEGER NOT NULL, `sample_rate` INTEGER NOT NULL, `created_at` INTEGER NOT NULL)"
+
+    val VERSION_3 = listOf(CREATE_VOICE_PACKS, CREATE_GENERATIONS)
+
+    val VERSION_2 = listOf(
+        CREATE_VOICE_PROFILES,
+        CREATE_VOICE_CONSENTS,
+        CREATE_VOICE_CONSENTS_INDEX,
+        CREATE_VOICE_RECORDINGS,
+        CREATE_VOICE_RECORDINGS_INDEX,
+    )
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        Migrations.VERSION_2.forEach(db::execSQL)
+    }
+}
+
+/** Adds imported voice files and generation history. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        Migrations.VERSION_3.forEach(db::execSQL)
     }
 }

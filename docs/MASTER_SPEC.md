@@ -1,5 +1,9 @@
 # Claude AI Master Prompt — Complete AI Voice Studio Mobile Application
 
+> **Owner amendment (2026-12-05):** the recording packages are now Alpha 5, Beta 10, Gamma 20,
+> Delta 30 and Epsilon 45 minutes; the 60-minute package was removed. Where this document describes
+> Alpha 20 / Beta 30 / Gamma 45 / Delta 60, the amended set in `CLAUDE.md` section 4 applies.
+
 This master prompt is designed to instruct Claude Code to develop your entire Android application, including the source code, user interface, AI voice engines, personal voice cloning system, audio processing, database, cloud compilation, testing and future Google Play Store preparation.
 
 It follows your computer limitations and your strict development budget.

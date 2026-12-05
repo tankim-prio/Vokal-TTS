@@ -44,6 +44,8 @@ fun ModelManagerScreen(onOpen: (String) -> Unit) {
         title = stringResource(R.string.screen_models_title),
         description = stringResource(R.string.models_description),
     ) {
+        VoiceFilesCard()
+
         VokalCard(title = stringResource(R.string.models_candidates_title)) {
             DividedColumn(EngineCatalog.candidates) { engine ->
                 Row(

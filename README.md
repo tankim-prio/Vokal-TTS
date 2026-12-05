@@ -12,7 +12,7 @@ personal voice cloning in **Bangla and English** — built with free, open-sourc
 ## Planned features
 - Text to speech for long YouTube / audiobook narration
 - Voice Designer — create original synthetic voices
-- Create My Voice — guided recording packages **Alpha (α) 20 min, Beta (β) 30, Gamma (γ) 45, Delta (δ) 60**
+- Create My Voice — guided recording packages **Alpha (α) 5 min, Beta (β) 10, Gamma (γ) 20, Delta (δ) 30, Epsilon (ε) 45**
 - Recording quality checks: noise, speech detection, speaker consistency, reading mistakes
 - My Voices library with upgrades between packages
 - Audio Studio editing, MP3 / WAV export, projects, history, backup

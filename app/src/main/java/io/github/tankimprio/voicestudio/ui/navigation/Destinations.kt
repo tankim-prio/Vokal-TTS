@@ -9,6 +9,8 @@ import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 object Routes {
     const val HOME = "home"
     const val GENERATE = "generate"
+    const val GENERATE_PHONE = "generate/phone"
+    const val GENERATE_STUDIO = "generate/studio"
     const val MY_VOICES = "my_voices"
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"
@@ -26,12 +28,42 @@ object Routes {
     const val REPORT = "report"
     const val DIAGNOSTICS = "diagnostics"
 
+    // Personal voice recording flow (designs 03–10).
+    const val VOICE_LANGUAGE = "voice_new/language"
+    const val VOICE_PACKAGE = "voice_new/package/{language}"
+    const val VOICE_CONSENT = "voice_new/consent/{language}/{package}"
+    const val VOICE_MICROPHONE = "voice/{voiceId}/microphone"
+    const val VOICE_REFERENCE = "voice/{voiceId}/reference"
+    const val VOICE_SESSION = "voice/{voiceId}/session"
+    const val VOICE_PROGRESS = "voice/{voiceId}"
+
     const val ARG_PROJECT_ID = "projectId"
     const val ARG_ENGINE_ID = "engineId"
+    const val ARG_LANGUAGE = "language"
+    const val ARG_PACKAGE = "package"
+    const val ARG_VOICE_ID = "voiceId"
 
     /** projectId 0 creates a new project. */
     fun projectEditor(projectId: Long) = "project_editor/$projectId"
     fun modelDetails(engineId: String) = "model_details/$engineId"
+    fun voicePackage(language: String) = "voice_new/package/$language"
+    fun voiceConsent(language: String, pkg: String) = "voice_new/consent/$language/$pkg"
+    fun voiceMicrophone(voiceId: Long) = "voice/$voiceId/microphone"
+    fun voiceReference(voiceId: Long) = "voice/$voiceId/reference"
+    fun voiceSession(voiceId: Long) = "voice/$voiceId/session"
+    fun voiceProgress(voiceId: Long) = "voice/$voiceId"
+
+    /** The bottom-bar section a screen belongs to, for highlighting. */
+    fun sectionOf(route: String?): String? = when {
+        route == null -> null
+        route.startsWith("generate/") -> GENERATE
+        isVoiceRoute(route) -> MY_VOICES
+        else -> route
+    }
+
+    /** Screens that belong to the My Voices section, for bottom-bar highlighting. */
+    fun isVoiceRoute(route: String?): Boolean =
+        route != null && (route.startsWith("voice_new/") || route.startsWith("voice/"))
 }
 
 /** A destination shown in the bottom bar, the side bar or the menu. */
