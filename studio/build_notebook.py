@@ -195,6 +195,10 @@ def kaggle_main() -> None:
         status = {"ok": False, "error": str(problem) or problem.__class__.__name__}
         say("Stopped: " + str(status["error"]))
     finally:
+        try:
+            status["job_id"] = json.loads(JOB_BYTES.decode("utf-8")).get("job_id")
+        except ValueError:
+            pass
         with open(os.path.join(KAGGLE_OUT, "vokal-report.json"), "w", encoding="utf-8") as handle:
             json.dump(status, handle, ensure_ascii=False)
 

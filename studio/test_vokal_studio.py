@@ -231,3 +231,12 @@ def test_kaggle_runner_is_current_and_runs_the_job():
     assert text == build_notebook.runner(), "Run: python studio/build_notebook.py"
     assert text.count("__VOKAL_JOB__") == 1
     ast.parse(text.replace("__VOKAL_JOB__", "e30="))
+
+
+def test_report_counts_sentences_made_again():
+    plan = vs.plan_utterances(vs.parse_script("This is the first full sentence of the test. And this is the second full sentence."), EN)
+    best = [vs.Take(np.zeros(1), 0.1, "one"), vs.Take(np.zeros(1), 0.3, "two")]
+    report = vs.build_report(EN, "best", plan, [], best, takes_made=5, retried=1, seconds=12.4, length=3.0)
+    assert (report["sentences"], report["takes"], report["retried"]) == (2, 5, 1)
+    assert report["match"] == 0.8
+    assert "made again: 1" in vs.report_lines(report)[0]

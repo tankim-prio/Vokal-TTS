@@ -13,6 +13,15 @@ Reports are uploaded as the **build-reports** artifact on every run.
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
+### Phone checklist — version 0.9.0 (automatic Kaggle Studio)
+- [ ] Generate → choice; Done and the Generate tab always come back to it; pages start empty
+- [ ] Studio: Write → Voice → Where (Kaggle / Colab, Best / Fast) → Start
+- [ ] First time with Kaggle: setup screen; the three buttons open Kaggle inside the app; wrong key → clear message; right key → "Signed in as …"
+- [ ] Continue → progress screen: Sending → Waiting for a free GPU → Making and checking → Bringing the audio back, with time
+- [ ] Leave the screen and come back (or close the app): it keeps waiting and the audio appears
+- [ ] Result: check card (sentences, made again, listening check, tags) + Listen / Save / Share; Done → Generate; Make another → empty Studio
+- [ ] Settings → Kaggle account: shows the account; Change and Remove work
+
 ### Phone checklist — version 0.8.0 (Studio, automatic hand-over)
 - [ ] Make Studio audio, then open "On this phone": its "Your audio" card does not show the Studio audio; its text box has its own text
 - [ ] Studio shows "Step x of 3"; step 3 **Start in Colab** opens Colab inside the app (Custom Tab) without a save dialog

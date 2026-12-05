@@ -746,7 +746,7 @@ def write_wav(path: str, audio: np.ndarray, rate: int = SAMPLE_RATE) -> None:
 
 
 def build_report(voice: Voice, quality: str, plan: Plan, unknown: Sequence[str], best: Sequence[Take],
-                 takes_made: int, seconds: float, length: float) -> Dict[str, object]:
+                 takes_made: int, retried: int, seconds: float, length: float) -> Dict[str, object]:
     checked = [t.score for t in best if t.heard]
     return {
         "studio_version": STUDIO_VERSION,
@@ -754,7 +754,7 @@ def build_report(voice: Voice, quality: str, plan: Plan, unknown: Sequence[str],
         "quality": quality,
         "sentences": len(plan.utterances),
         "takes": takes_made,
-        "retried": takes_made - len(plan.utterances),
+        "retried": retried,
         "match": round(max(0.0, 1.0 - sum(checked) / len(checked)), 3) if checked else None,
         "tags_used": plan.used_tags,
         "tags_skipped": plan.skipped_tags,
@@ -765,7 +765,8 @@ def build_report(voice: Voice, quality: str, plan: Plan, unknown: Sequence[str],
 
 
 def report_lines(report: Dict[str, object]) -> List[str]:
-    lines = [f"Sentences: {report['sentences']} | takes made: {report['takes']} | length: {report['length_seconds']} s"]
+    lines = [f"Sentences: {report['sentences']} | takes: {report['takes']} | made again: {report['retried']}"
+             f" | length: {report['length_seconds']} s"]
     if report.get("match") is not None:
         lines.append(f"Listening check: {round(100 * report['match'])}% of the letters heard as written")
     if report["tags_used"]:
@@ -1002,6 +1003,7 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
 
     # One more take where the best one still sounds wrong (or came out empty).
     weak = [i for i, takes in enumerate(candidates) if pick_best(takes).score > RETRY_ABOVE[voice.language]]
+    retried = len(weak)
     if weak:
         say(f"  Making {len(weak)} sentence(s) again to sound clearer...")
         extra = engine.speak([plan.utterances[i].prompt for i in weak])
@@ -1014,7 +1016,7 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, time.strftime("vokal-studio-%Y%m%d-%H%M%S") + f"-{voice.key}.wav")
     write_wav(path, final, engine.rate)
-    report = build_report(voice, quality, plan, script.unknown_tags, best, takes_made,
+    report = build_report(voice, quality, plan, script.unknown_tags, best, takes_made, retried,
                           time.time() - started, final.size / engine.rate)
     say(f"Done in {report['work_seconds']} s.")
     for line in report_lines(report):
@@ -1046,6 +1048,10 @@ def kaggle_main() -> None:
         status = {"ok": False, "error": str(problem) or problem.__class__.__name__}
         say("Stopped: " + str(status["error"]))
     finally:
+        try:
+            status["job_id"] = json.loads(JOB_BYTES.decode("utf-8")).get("job_id")
+        except ValueError:
+            pass
         with open(os.path.join(KAGGLE_OUT, "vokal-report.json"), "w", encoding="utf-8") as handle:
             json.dump(status, handle, ensure_ascii=False)
 

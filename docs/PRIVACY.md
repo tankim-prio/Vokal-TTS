@@ -2,8 +2,15 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.8.0)
-- No account, no analytics, no ads, no network permission (the app cannot use the internet).
+## Current version (0.9.0)
+- No account, no analytics, no ads.
+- Internet (0.9.0) is used for one thing only: Studio on the user's own Kaggle account, after the user
+  connected it. The app then sends the script, the chosen voice and quality to `api.kaggle.com` as a private
+  notebook in that account, and downloads the finished audio and a small report. Nothing else is sent, and
+  nothing is sent to the developer or any other service.
+- The Kaggle username and API key are stored only on the phone; the key is encrypted with an Android Keystore
+  key (AES-GCM) that never leaves the device. "Kaggle account → Remove" deletes both. App data is excluded
+  from backups.
 - Microphone (`RECORD_AUDIO`) is requested only when the user starts recording, after an explanation.
   Recording stops if the app is hidden; nothing records in the background.
 - Personal voice data is stored only in private app storage:

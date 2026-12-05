@@ -34,11 +34,23 @@ object StudioJob {
     const val MIME = "application/json"
     const val FILE_NAME = "vokal-studio-file.json"
 
-    fun toJson(text: String, voice: StudioVoice, ownVoiceConfirmed: Boolean = false): String =
+    /** "best" checks every sentence and keeps the clearest take; "fast" makes one take. */
+    const val QUALITY_BEST = "best"
+    const val QUALITY_FAST = "fast"
+
+    fun toJson(
+        text: String,
+        voice: StudioVoice,
+        ownVoiceConfirmed: Boolean = false,
+        quality: String? = null,
+        jobId: String? = null,
+    ): String =
         buildString {
             append("{\"app\":\"vokal-tts\",\"version\":").append(VERSION)
             append(",\"voice\":").append(quote(voice.key))
             append(",\"own_voice_confirmed\":").append(ownVoiceConfirmed && voice == StudioVoice.ENGLISH_US_MINE)
+            if (quality != null) append(",\"quality\":").append(quote(quality))
+            if (jobId != null) append(",\"job_id\":").append(quote(jobId))
             append(",\"text\":").append(quote(text))
             append("}")
         }

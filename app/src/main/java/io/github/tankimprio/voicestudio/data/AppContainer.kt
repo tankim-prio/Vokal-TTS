@@ -3,6 +3,9 @@ package io.github.tankimprio.voicestudio.data
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tankimprio.voicestudio.ai.SpeechEngine
+import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
+import io.github.tankimprio.voicestudio.ai.KaggleClient
+import io.github.tankimprio.voicestudio.ai.KaggleRunner
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
 import io.github.tankimprio.voicestudio.ai.StudioExchange
 import io.github.tankimprio.voicestudio.ai.StudioImporter
@@ -43,6 +46,14 @@ class AppContainer(context: Context) {
 
     /** Hands the Studio file to Colab and finds the audio it downloads (through Downloads). */
     val studioExchange: StudioExchange by lazy { StudioExchange(appContext) }
+
+    /** The user's Kaggle username and API key, encrypted on this phone. */
+    val kaggleAccounts: KaggleAccountStore by lazy { KaggleAccountStore(appContext) }
+
+    val kaggleClient: KaggleClient by lazy { KaggleClient() }
+
+    /** Runs automatic Studio jobs on the user's Kaggle account; lives as long as the app. */
+    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio) }
 
     /** Adds audio made in the free Colab Studio to the History. */
     val studio: StudioImporter by lazy { StudioImporter(appContext.filesDir, appContext.cacheDir, database.speechDao()) }

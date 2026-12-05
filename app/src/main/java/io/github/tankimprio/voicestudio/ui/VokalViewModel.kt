@@ -39,3 +39,7 @@ inline fun <reified VM : ViewModel> vokalSavedViewModel(
         factory = viewModelFactory { initializer { create(container, createSavedStateHandle()) } },
     )
 }
+
+/** The app's shared objects, for screens that use one directly (no view model of their own). */
+@Composable
+fun appContainer(): AppContainer = (LocalContext.current.applicationContext as VokalApplication).container

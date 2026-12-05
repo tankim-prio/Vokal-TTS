@@ -36,6 +36,8 @@ import io.github.tankimprio.voicestudio.ui.navigation.VokalSideBar
 import io.github.tankimprio.voicestudio.ui.navigation.VokalTopBar
 import io.github.tankimprio.voicestudio.ui.screens.generate.PronunciationScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.GenerateChoiceScreen
+import io.github.tankimprio.voicestudio.ui.screens.generate.KaggleRunScreen
+import io.github.tankimprio.voicestudio.ui.screens.generate.KaggleSetupScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.StudioScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.TextToSpeechScreen
 import io.github.tankimprio.voicestudio.ui.screens.home.HomeScreen
@@ -145,6 +147,14 @@ class AppNavigator(private val navController: NavHostController) {
         navController.navigateUp()
     }
 
+    /** A fresh Generate screen (for "Make another"), with Back leading to the Generate choice. */
+    fun freshFromGenerate(route: String) {
+        navController.navigate(route) {
+            popUpTo(Routes.GENERATE)
+            launchSingleTop = true
+        }
+    }
+
     /** Opens [route] in place of the current screen, so Back skips the finished step. */
     fun replace(route: String) {
         val current = navController.currentDestination?.id
@@ -170,6 +180,13 @@ private fun VokalNavHost(navController: NavHostController, nav: AppNavigator, mo
         composable(Routes.GENERATE) { GenerateChoiceScreen(onOpen = nav::open) }
         composable(Routes.GENERATE_PHONE) { TextToSpeechScreen(onOpen = nav::open) }
         composable(Routes.GENERATE_STUDIO) { StudioScreen(onOpen = nav::open) }
+        composable(Routes.GENERATE_KAGGLE_SETUP) {
+            KaggleSetupScreen(onOpen = nav::open, onContinue = { nav.replace(Routes.GENERATE_KAGGLE_RUN) })
+        }
+        composable(Routes.GENERATE_KAGGLE_RUN) {
+            KaggleRunScreen(onOpen = nav::open, onAnother = { nav.freshFromGenerate(Routes.GENERATE_STUDIO) })
+        }
+        composable(Routes.KAGGLE_ACCOUNT) { KaggleSetupScreen(onOpen = nav::open, onContinue = nav::back) }
         composable(Routes.MY_VOICES) { MyVoicesScreen(onOpen = nav::open) }
         composable(Routes.PROJECTS) { ProjectsScreen(onOpen = nav::open) }
         composable(Routes.SETTINGS) { SettingsScreen(onOpen = nav::open) }

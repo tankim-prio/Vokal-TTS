@@ -59,7 +59,9 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.appContainer
 import io.github.tankimprio.voicestudio.ui.vokalSavedViewModel
+import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,7 +77,7 @@ const val COLAB_HOME_URL = "https://colab.research.google.com/"
 /** The notebook copy inside the APK (written by studio/build_notebook.py). */
 private const val NOTEBOOK_ASSET = "studio/Vokal_Studio.ipynb"
 
-private const val STEPS = 3
+private const val STEPS = 4
 
 /** Generate: the user first picks how the voice is made, then gets that mode's own screen. */
 @Composable
@@ -124,7 +126,11 @@ fun StudioScreen(onOpen: (String) -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(1) }
     var voiceKey by rememberSaveable { mutableStateOf<String?>(null) }
     var ownVoiceConfirmed by rememberSaveable { mutableStateOf(false) }
+    var useKaggle by rememberSaveable { mutableStateOf(true) }
+    var quality by rememberSaveable { mutableStateOf(StudioJob.QUALITY_BEST) }
     val snackbar = remember { SnackbarHostState() }
+    val container = appContainer()
+    val account by container.kaggleAccounts.account.collectAsStateWithLifecycle()
 
     val language = TextLanguage.detect(DeliveryScript.plainText(script.script))
     val voice = StudioVoice.fromKey(voiceKey) ?: StudioVoice.suggestedFor(language)
@@ -142,6 +148,7 @@ fun StudioScreen(onOpen: (String) -> Unit) {
         when (step) {
             1 -> R.string.studio_step1_name
             2 -> R.string.studio_step2_name
+            3 -> R.string.studio_step_where_name
             else -> R.string.studio_step3_name
         },
     )
@@ -178,11 +185,35 @@ fun StudioScreen(onOpen: (String) -> Unit) {
                     onBack = { step = 1 },
                     onNext = { step = 3 },
                 )
+                3 -> WhereStep(
+                    voice = voice,
+                    useKaggle = useKaggle && voice != StudioVoice.ENGLISH_US_MINE,
+                    quality = quality,
+                    connected = account != null,
+                    onKaggle = { useKaggle = it },
+                    onQuality = { quality = it },
+                    onBack = { step = 2 },
+                    onStart = {
+                        if (useKaggle && voice != StudioVoice.ENGLISH_US_MINE) {
+                            val runner = container.kaggleRunner
+                            runner.prepare(script.script, voice, quality)
+                            if (account == null) {
+                                onOpen(Routes.GENERATE_KAGGLE_SETUP)
+                            } else {
+                                runner.startPrepared()
+                                onOpen(Routes.GENERATE_KAGGLE_RUN)
+                            }
+                        } else {
+                            step = 4
+                        }
+                    },
+                )
                 else -> MakeStep(
                     script = script.script,
                     voice = voice,
                     ownVoiceConfirmed = ownVoiceConfirmed,
-                    onBack = { step = 2 },
+                    quality = quality,
+                    onBack = { step = 3 },
                     onAgain = {
                         scriptModel.clear()
                         step = 1
@@ -247,10 +278,62 @@ private fun VoiceStep(
 }
 
 @Composable
+private fun WhereStep(
+    voice: StudioVoice,
+    useKaggle: Boolean,
+    quality: String,
+    connected: Boolean,
+    onKaggle: (Boolean) -> Unit,
+    onQuality: (String) -> Unit,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+) {
+    val kaggleAllowed = voice != StudioVoice.ENGLISH_US_MINE
+    VokalCard(title = stringResource(R.string.studio_where_title)) {
+        OptionCard(
+            title = stringResource(R.string.studio_where_kaggle),
+            subtitle = stringResource(if (connected) R.string.studio_where_kaggle_detail else R.string.studio_where_kaggle_setup),
+            selected = useKaggle,
+            onSelect = { onKaggle(true) },
+            enabled = kaggleAllowed,
+        )
+        OptionCard(
+            title = stringResource(R.string.studio_where_colab),
+            subtitle = stringResource(R.string.studio_where_colab_detail),
+            selected = !useKaggle,
+            onSelect = { onKaggle(false) },
+        )
+        if (!kaggleAllowed) InfoNote(stringResource(R.string.studio_where_own_voice_colab))
+    }
+    VokalCard(title = stringResource(R.string.studio_quality_title)) {
+        OptionCard(
+            title = stringResource(R.string.studio_quality_best),
+            subtitle = stringResource(R.string.studio_quality_best_detail),
+            selected = quality == StudioJob.QUALITY_BEST,
+            onSelect = { onQuality(StudioJob.QUALITY_BEST) },
+        )
+        OptionCard(
+            title = stringResource(R.string.studio_quality_fast),
+            subtitle = stringResource(R.string.studio_quality_fast_detail),
+            selected = quality == StudioJob.QUALITY_FAST,
+            onSelect = { onQuality(StudioJob.QUALITY_FAST) },
+        )
+    }
+    ButtonPair(
+        secondaryText = stringResource(R.string.action_back),
+        onSecondary = onBack,
+        primaryText = stringResource(R.string.studio_start_short),
+        onPrimary = onStart,
+        primaryIcon = VokalIcons.Sparkle,
+    )
+}
+
+@Composable
 private fun MakeStep(
     script: String,
     voice: StudioVoice,
     ownVoiceConfirmed: Boolean,
+    quality: String,
     onBack: () -> Unit,
     onAgain: () -> Unit,
     onOpen: (String) -> Unit,
@@ -262,7 +345,7 @@ private fun MakeStep(
     val scope = rememberCoroutineScope()
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var canFind by remember { mutableStateOf(model.canFindAudio()) }
-    val json = StudioJob.toJson(script, voice, ownVoiceConfirmed)
+    val json = StudioJob.toJson(script, voice, ownVoiceConfirmed, quality = quality)
 
     fun openColab(url: String) {
         if (!openInApp(context, url)) model.report(StudioProblem.OPEN_FAILED)

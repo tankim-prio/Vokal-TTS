@@ -9,21 +9,25 @@ object StudioTags {
     val STYLES = listOf("clear", "formal", "chat", "whisper", "dramatic", "sarcastic", "narration")
     val SOUNDS = listOf("laugh", "chuckle", "sigh", "gasp", "cough", "groan", "sniff", "shush", "clear throat", "crying")
 
+    /** Every Studio voice: a thinking "umm…" or a short breathing pause. */
+    val FILLERS = listOf("hmm", "breath")
+
     /** Bangla studio voices (svara-TTS): emotion and style at the end of each sentence. */
-    val BANGLA = listOf("happy", "sad", "angry", "fear", "surprised", "disgust", "clear", "formal", "chat")
+    val BANGLA = listOf("happy", "sad", "angry", "fear", "surprised", "disgust", "clear", "formal", "chat") + FILLERS
 
     /** US English studio voice (Chatterbox-Turbo): sounds and a few emotions, inline. */
     val ENGLISH = listOf(
         "happy", "angry", "fear", "surprised", "laugh", "chuckle", "sigh", "gasp", "cough",
         "groan", "sniff", "shush", "clear throat", "crying", "whisper", "dramatic", "sarcastic", "narration",
-    )
+    ) + FILLERS
 
     private val ALIASES = mapOf(
         "anger" to "angry", "mad" to "angry", "scared" to "fear", "afraid" to "fear", "fearful" to "fear",
         "surprise" to "surprised", "disgusted" to "disgust", "whispering" to "whisper", "whispers" to "whisper",
         "laughs" to "laugh", "laughing" to "laugh", "chuckles" to "chuckle", "sighs" to "sigh", "gasps" to "gasp",
         "coughs" to "cough", "cry" to "crying", "cries" to "crying", "sniffs" to "sniff", "groans" to "groan",
-        "casual" to "chat",
+        "casual" to "chat", "confused" to "hmm", "thinking" to "hmm", "um" to "hmm", "uh" to "hmm",
+        "breathe" to "breath", "breathing" to "breath", "inhale" to "breath",
     )
     private val WHITESPACE = Regex("""\s+""")
 
@@ -31,15 +35,15 @@ object StudioTags {
     fun canonical(raw: String): String? {
         val tag = raw.trim().trim('[', ']').trim().lowercase().replace(WHITESPACE, " ")
         val name = ALIASES[tag] ?: tag
-        return name.takeIf { it == "neutral" || it in EMOTIONS || it in STYLES || it in SOUNDS }
+        return name.takeIf { it == "neutral" || it in EMOTIONS || it in STYLES || it in SOUNDS || it in FILLERS }
     }
 
     fun isStudioTag(raw: String): Boolean = canonical(raw) != null
 
     /** Tags shown as buttons in Studio mode, most useful first. */
     fun buttonsFor(language: VoiceLanguage): List<String> = when (language) {
-        VoiceLanguage.ENGLISH -> listOf("happy", "angry", "surprised", "whisper", "laugh", "chuckle", "sigh", "gasp")
-        else -> listOf("happy", "sad", "angry", "fear", "surprised", "clear")
+        VoiceLanguage.ENGLISH -> listOf("happy", "angry", "surprised", "whisper", "laugh", "chuckle", "sigh", "gasp", "hmm", "breath")
+        else -> listOf("happy", "sad", "angry", "fear", "surprised", "clear", "hmm", "breath")
     }
 
     /** Which studio tags in [script] the chosen Studio voice will skip. */
