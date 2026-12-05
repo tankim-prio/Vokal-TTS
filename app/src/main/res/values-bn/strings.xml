@@ -465,7 +465,7 @@
     <string name="voice_file_delete_title">এই কণ্ঠটি সরাবেন?</string>
     <string name="voice_file_delete_body">\"%1$s\" এই ফোন থেকে মুছে যাবে। আগে তৈরি করা অডিও ইতিহাসে থেকে যাবে।</string>
     <string name="voice_single_speaker">একজন বক্তা</string>
-    <string name="voice_speakers_count">%1$d জন বক্তা থেকে বেছে নিন</string>
+    <string name="voice_speakers_count">বেছে নেওয়ার মতো বক্তা: %1$d</string>
     <string name="voice_speaker_of">বক্তা %1$d / %2$d</string>
     <string name="import_problem_not_archive">এটি সমর্থিত ভয়েস প্যাকেজ নয়। .zip, .tar.bz2 বা .tar.gz ফাইল ব্যবহার করুন।</string>
     <string name="import_problem_too_large">প্যাকেজটি খুব বড় (১.৫ জিবির বেশি বা অনেক বেশি ফাইল)।</string>

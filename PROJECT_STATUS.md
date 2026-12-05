@@ -13,15 +13,17 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | App shell: top bar (theme toggle, menu), bottom bar, tablet side bar | Completed | Side bar on screens ≥ 840 dp |
 | Welcome (language + appearance, no account) | Completed | Shown on first launch only |
 | Home | Completed | AI-dependent actions explain that no engine is installed |
-| Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | "Generate" is disabled until a real engine is installed |
+| Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | |
+| Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Completed | Builds and passes CI; real-phone test pending |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
-| History | Completed (empty state) | Fills once generation exists |
+| History | Completed | Real generations with play, save, share, delete |
 | My Voices | Completed | Lists voices being recorded with progress, resume and details; package information |
 | Voice Designer | Partially implemented | Description + sample text; engine-specific controls hidden until an engine exists |
 | Audio Studio | Planned | Honest empty state for now |
 | Settings: language, theme, larger text, management links, about | Completed | |
-| Model Manager + model details | Completed (status only) | Real phone RAM/storage; nothing installable yet |
+| Model Manager: import / remove voice files (.zip, .tar.bz2, .tar.gz) | Completed | Voice kept only if the engine loads it; real-phone test pending |
+| Train a voice from the owner's recordings (free Colab notebook) | Planned | Output will be an importable voice file |
 | Storage (real measurements, clear temporary files) | Completed | |
 | Privacy & data (explanations, delete all app data) | Completed | |
 | Help Center (8 topics, Bangla + English) | Completed | |
@@ -59,6 +61,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-05 — run 47540454405 (0.4.0, version code 117): ✅ success — first build signed with the permanent key from repository secrets; optimised release APK is 1.7 MB zipped (the debug APK was 12.7 MB).
 
 - 2026-12-05 — owner retested 0.4.0 on the phone: Alpha (5 min, Bangla) completed with 11 accepted sessions (5:27); the five packages and the completion screen are correct.
+
+- 2026-12-05 — run 47546990735 (pull request #3, offline speech, 0.5.0): ✅ success — 65 domain tests, app unit tests (incl. migration v3), signed release APKs (arm64-v8a 11.5 MB zipped, armeabi-v7a 10.7 MB), lint 0 errors. No Kotlin warnings. Real-phone test pending.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.

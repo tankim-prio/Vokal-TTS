@@ -12,6 +12,19 @@ Reports are uploaded as the **build-reports** artifact on every run.
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
+### Phone checklist — version 0.5.0 (offline speech)
+- [ ] Download a test voice on the phone:
+      English: `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-amy-low.tar.bz2` (67 MB)
+      Bangla: `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-coqui-bn-custom_female.tar.bz2` (108 MB)
+- [ ] Settings → Model Manager → **Import voice file** → pick the downloaded file → "… is ready" appears
+- [ ] A random file (e.g. a photo) is refused with a clear message
+- [ ] Text to Speech: type text → choose the voice → **Generate** → progress "part x of y" → **Listen** plays it
+- [ ] Speed slider changes the speaking speed; **Cancel** stops a long generation
+- [ ] **Save to phone** creates a .wav in the chosen folder; **Share** opens the share sheet
+- [ ] History lists the audio; play and delete work
+- [ ] Airplane mode on: generation still works (fully offline)
+- [ ] Remove the voice in Model Manager; Text to Speech then asks for a voice file again
+
 ### Phone checklist — version 0.3.0 (guided recording)
 - [ ] My Voices → **Create my voice** → choose বাংলা or English → choose a package (try Alpha, 5 min) → Continue
 - [ ] Consent: Android asks for the microphone only now; tick the box, record the statement, **Listen** plays it back

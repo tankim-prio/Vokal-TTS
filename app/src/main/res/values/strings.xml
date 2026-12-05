@@ -472,7 +472,7 @@
     <string name="voice_file_delete_title">Remove this voice?</string>
     <string name="voice_file_delete_body">\"%1$s\" will be deleted from this phone. Audio you already generated stays in History.</string>
     <string name="voice_single_speaker">One speaker</string>
-    <string name="voice_speakers_count">%1$d speakers to choose from</string>
+    <string name="voice_speakers_count">Speakers to choose from: %1$d</string>
     <string name="voice_speaker_of">Speaker %1$d of %2$d</string>
     <string name="import_problem_not_archive">This file is not a supported voice package. Use a .zip, .tar.bz2 or .tar.gz file.</string>
     <string name="import_problem_too_large">The package is too large (over 1.5 GB or too many files).</string>
