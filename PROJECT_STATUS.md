@@ -14,7 +14,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Welcome (language + appearance, no account) | Completed | Shown on first launch only |
 | Home | Completed | AI-dependent actions explain that no engine is installed |
 | Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | |
-| Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Completed | Builds and passes CI; real-phone test pending |
+| Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Tested | Worked on the owner's Mi A3 (0.5.0) |
+| Delivery tags (pause, slow, fast, soft, loud), expressiveness, language matching | Completed | Real-phone test pending (0.6.0) |
+| Expressive / emotional speech like ElevenLabs (emotion tags, natural prosody) | Planned | Needs large models; free Colab "Studio" workflow (e.g. svara-TTS for Bangla) |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
 | History | Completed | Real generations with play, save, share, delete |
@@ -63,6 +65,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-05 — owner retested 0.4.0 on the phone: Alpha (5 min, Bangla) completed with 11 accepted sessions (5:27); the five packages and the completion screen are correct.
 
 - 2026-12-05 — run 47546990735 (pull request #3, offline speech, 0.5.0): ✅ success — 65 domain tests, app unit tests (incl. migration v3), signed release APKs (arm64-v8a 11.5 MB zipped, armeabi-v7a 10.7 MB), lint 0 errors. No Kotlin warnings. Real-phone test pending.
+
+- 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
