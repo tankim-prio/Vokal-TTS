@@ -94,6 +94,12 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   reads (checked in Colab: the notebook connects to a T4 by itself, asks for the file, and a cancelled upload gives a
   clear message).
 
+- 2026-12-06 — owner's test of 0.7.0: Studio audio showed on the "On this phone" screen, both modes shared one text, and
+  the owner asked for Colab inside the app with automatic file hand-over and results. Done in 0.8.0 (run 47570283670 ✅:
+  88 domain tests, app tests, 15 notebook tests, signed APKs, lint): separate drafts and audio, 3-step Studio, Colab in a
+  Custom Tab, Studio file saved into Downloads by itself, finished audio found in Downloads by itself. Not possible
+  (Colab rules, no API): pressing Run all, inserting the file into Colab, or showing Colab's quota messages in the app.
+
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
 Its screenshots are 1411 px tall, so the bottom bar's labels are cut off in screenshots only, not on the screen.

@@ -1,15 +1,10 @@
 package io.github.tankimprio.voicestudio.ui.screens.generate
 
-import android.content.ContentResolver
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.ai.EngineException
 import io.github.tankimprio.voicestudio.ai.GeneratedSpeech
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
-import io.github.tankimprio.voicestudio.ai.StudioImportException
-import io.github.tankimprio.voicestudio.ai.StudioImportProblem
-import io.github.tankimprio.voicestudio.ai.StudioImporter
 import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
 import io.github.tankimprio.voicestudio.audio.AudioPlayer
@@ -30,7 +25,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** Why generation stopped without a result. */
-enum class GenerationProblem { NO_TEXT, ENGINE, STORAGE, NOT_AUDIO, TOO_LARGE }
+enum class GenerationProblem { NO_TEXT, ENGINE, STORAGE }
 
 sealed interface GenerationState {
     data object Idle : GenerationState
@@ -50,7 +45,6 @@ data class VoiceChoiceUi(
 class GenerationViewModel(
     private val voicePacks: VoicePackStore,
     private val speech: SpeechGenerator,
-    private val studio: StudioImporter,
     private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
@@ -76,7 +70,8 @@ class GenerationViewModel(
     init {
         // Show the most recent audio again after the app was closed in the background.
         viewModelScope.launch {
-            val latest = speech.observeHistory().first().firstOrNull() ?: return@launch
+            // Only speech made on this phone; Studio audio belongs to the Studio screen.
+            val latest = speech.observeHistory().first().firstOrNull { it.voicePackId != null } ?: return@launch
             val file = speech.fileOf(latest)
             if (_state.value == GenerationState.Idle && file.isFile) {
                 _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
@@ -144,30 +139,6 @@ class GenerationViewModel(
                 throw e
             } catch (e: EngineException) {
                 GenerationState.Failed(GenerationProblem.ENGINE)
-            } catch (e: Exception) {
-                GenerationState.Failed(GenerationProblem.STORAGE)
-            }
-        }
-    }
-
-    /** Adds audio made in the Colab Studio to the History and shows it as the latest result. */
-    fun importStudioAudio(resolver: ContentResolver, uri: Uri, script: String) {
-        if (_state.value is GenerationState.Working) return
-        player.stop()
-        job = viewModelScope.launch {
-            _state.value = GenerationState.Working(0, 1)
-            _state.value = try {
-                GenerationState.Done(studio.import(resolver, uri, script))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: StudioImportException) {
-                GenerationState.Failed(
-                    when (e.problem) {
-                        StudioImportProblem.NOT_AUDIO -> GenerationProblem.NOT_AUDIO
-                        StudioImportProblem.TOO_LARGE -> GenerationProblem.TOO_LARGE
-                        StudioImportProblem.STORAGE -> GenerationProblem.STORAGE
-                    },
-                )
             } catch (e: Exception) {
                 GenerationState.Failed(GenerationProblem.STORAGE)
             }

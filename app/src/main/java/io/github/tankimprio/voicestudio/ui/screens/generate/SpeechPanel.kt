@@ -185,7 +185,7 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
 /** One shared instance for phone and Studio mode, so the latest audio shows in both. */
 @Composable
 fun generationViewModel(): GenerationViewModel = vokalViewModel(key = "speech") {
-    GenerationViewModel(it.voicePacks, it.speech, it.studio, it.userPreferences)
+    GenerationViewModel(it.voicePacks, it.speech, it.userPreferences)
 }
 
 /** Listen, save to the phone and share. Used after generating and in History. */

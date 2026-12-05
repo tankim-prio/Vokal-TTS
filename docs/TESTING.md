@@ -13,6 +13,14 @@ Reports are uploaded as the **build-reports** artifact on every run.
 ## Real-device tests (owner's phone)
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
+### Phone checklist — version 0.8.0 (Studio, automatic hand-over)
+- [ ] Make Studio audio, then open "On this phone": its "Your audio" card does not show the Studio audio; its text box has its own text
+- [ ] Studio shows "Step x of 3"; step 3 **Start in Colab** opens Colab inside the app (Custom Tab) without a save dialog
+- [ ] In Colab, "Choose files" shows vokal-studio-file.json in Downloads (only one copy, replaced each time)
+- [ ] Back in the app after Colab finished: after allowing audio access once, the audio appears by itself and plays
+- [ ] Refuse the permission → the file picker opens instead
+- [ ] "Problems in Colab?" → "Use the app's notebook copy" saves Vokal_Studio.ipynb and opens Colab's start page
+
 ### Phone checklist — version 0.7.0 (Studio)
 - [ ] Generate shows two cards, "On this phone" and "Studio"; each opens its own screen; Back returns to the choice
 - [ ] Studio step 1: emotion buttons appear (Bangla: Happy, Sad, Angry, Afraid, Surprised, Clear; English text: Happy, Angry, Surprised, Whisper, Laugh, Chuckle, Sigh, Gasp)

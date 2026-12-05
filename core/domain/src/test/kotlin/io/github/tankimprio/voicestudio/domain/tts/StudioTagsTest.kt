@@ -76,6 +76,12 @@ class StudioFileTest {
     }
 
     @Test
+    fun `output prefix matches the notebook file names`() {
+        val python = File("../../studio/vokal_studio.py").readText()
+        assertTrue(python.contains("strftime(\"${StudioFile.OUTPUT_PREFIX}%Y%m%d-%H%M%S\")"))
+    }
+
+    @Test
     fun `voice keys match the notebook`() {
         val python = File("../../studio/vokal_studio.py").readText()
         val keys = Regex("""Voice\("([a-z_]+)"""").findAll(python).map { it.groupValues[1] }.toList()

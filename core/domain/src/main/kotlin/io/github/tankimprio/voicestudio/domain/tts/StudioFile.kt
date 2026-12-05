@@ -4,6 +4,9 @@ package io.github.tankimprio.voicestudio.domain.tts
 object StudioFile {
     const val MAX_BYTES = 300L * 1024 * 1024
 
+    /** The notebook names every result `vokal-studio-<time>-<voice>.wav`. */
+    const val OUTPUT_PREFIX = "vokal-studio-"
+
     private val MIME_BY_EXTENSION = linkedMapOf(
         "wav" to "audio/wav",
         "mp3" to "audio/mpeg",

@@ -28,20 +28,20 @@ Natural, expressive speech for the **Vokal TTS** app, made on Google's **free** 
 No payment and no card are needed. Your text stays in your own Colab session.
 
 **How to use**
-1. In the Vokal TTS app: **Generate → Studio**, write your text, choose a voice, tap **Save Studio file**.
+1. In the Vokal TTS app: **Generate → Studio**, write your text, choose a voice, tap **Start in Colab**.
 2. Here: **Runtime → Run all** (on a phone: menu **☰** at the top left → **Runtime → Run all**). If Colab warns that the notebook is from GitHub, tap **Run anyway**.
 3. Below step ③ tap **Choose files** and pick **vokal-studio-file.json** (usually in **Downloads**).
 4. Wait. The first run takes about 5–6 minutes. The audio plays below step ③ and downloads.
-5. In the app: **Import Studio audio** and choose the downloaded file.
+5. Go back to the app: it finds the downloaded audio by itself.
 
 ---
 
 **ব্যবহারের নিয়ম**
-1. Vokal TTS অ্যাপে: **Generate → Studio**, লেখা দিন, ভয়েস বাছুন, **Save Studio file** চাপুন।
+1. Vokal TTS অ্যাপে: **Generate → Studio**, লেখা দিন, ভয়েস বাছুন, **Colab-এ শুরু করুন** চাপুন।
 2. এখানে: **Runtime → Run all** (ফোনে: উপরে বাঁয়ের মেনু **☰** → **Runtime → Run all**)। GitHub নিয়ে সতর্কবার্তা এলে **Run anyway** চাপুন।
 3. ③ ধাপের নিচে **Choose files** চেপে **vokal-studio-file.json** বেছে নিন (সাধারণত **Downloads**-এ)।
 4. অপেক্ষা করুন। প্রথমবার প্রায় ৫–৬ মিনিট লাগে। অডিও ③ ধাপের নিচে বাজবে এবং ডাউনলোড হবে।
-5. অ্যাপে: **Import Studio audio** চেপে ডাউনলোড করা ফাইলটি বেছে নিন।
+5. অ্যাপে ফিরে যান: ডাউনলোড হওয়া অডিও অ্যাপ নিজেই খুঁজে নেবে।
 
 If Colab says there is no GPU: (**☰** →) **Runtime → Change runtime type → T4 GPU → Save**, then **Run all** again.
 
@@ -125,10 +125,10 @@ if DOWNLOAD_TO_THIS_DEVICE:
 
 OUTRO = """
 ### ④ Put it in the app / অ্যাপে নিন
-Vokal TTS → **Generate** → **Studio** → step 4 **Import Studio audio** → choose the file from **Downloads**
-(or from **Google Drive → Vokal Studio** if you saved it there).
+Go back to Vokal TTS. Studio step 3 finds the downloaded audio by itself
+(or tap **Choose the file myself** and pick it from **Downloads** or **Google Drive → Vokal Studio**).
 
-Want another version? Save a new Studio file in the app and click ▶ on step ③ again. The models stay loaded, so it is much faster.
+Want another version? Tap **Start in Colab** in the app again, then click ▶ on step ③ here. The models stay loaded, so it is much faster.
 
 **Time:** the first run of a session downloads the models (Bangla about 5 minutes; English about 6 minutes
 because its tools are installed once). After that, speech takes about 2 seconds of work per second of audio.

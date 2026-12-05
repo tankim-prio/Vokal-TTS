@@ -127,7 +127,9 @@ class ProjectEditorViewModel(
         saveJob?.cancel()
         viewModelScope.launch {
             save()
+            // Both modes get the project's text, so it is there whichever the user picks.
             preferences.setScriptDraft(_state.value.script)
+            preferences.setStudioDraft(_state.value.script)
             onDone()
         }
     }
