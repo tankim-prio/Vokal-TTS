@@ -52,3 +52,4 @@ checkpoints/
 
 # Speech engine library, downloaded and checksum-verified by scripts/fetch-sherpa-onnx.sh
 app/libs/*.aar
+__pycache__/
