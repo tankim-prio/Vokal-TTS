@@ -76,6 +76,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   `main` yet) and then "GitHub API rate limit exceeded" for the mobile network's shared IP. Fix: the APK now carries the
   notebook ("Save notebook file" → Colab "Upload notebook", no GitHub needed), numbered phone-accurate Colab steps
   (checked in a phone-sized Colab: ☰ → Runtime → Run all; the start page has an "Upload notebook" button), and a help section.
+- 2026-12-06 — run 47565556234 (notebook copy in the app, phone-accurate steps, help): ✅ success.
 - 2026-12-06 — run 47563586473 (0.7.0, Generate choice + 4-step Studio): ✅ success — 87 domain tests, app unit tests, 15 Studio notebook tests, signed APKs, lint.
 - 2026-12-06 — run 47560692297 (0.7.0, pull request #4): ✅ success — 83 domain tests, app unit tests, 13 Studio notebook tests, signed APKs (arm64 11.5 MB, 32-bit 10.8 MB), lint.
 - 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):
@@ -109,10 +110,9 @@ Large AI models (Qwen3-TTS 1.7B, IndicF5) cannot run on it; any on-phone voice e
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Install 0.7.0 over the old app and follow docs/TESTING.md "version 0.7.0 (Studio)".
-2. Reply "yes merge" to merge the open pull requests (#2 guided recording, #3 voice engine, Studio). The app's
-   "Open Studio in Colab" button points to the `main` branch, so it only works after the merge; until then use the
-   branch link given in chat.
+1. Install 0.7.0 (run 47565556234) over the old app and follow docs/TESTING.md "version 0.7.0 (Studio)".
+   Pull requests #2, #3 and #4 were merged on 2026-12-06 with the owner's approval; the app's "Open Studio in Colab"
+   link (main branch) was checked to open the notebook in Colab.
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.
