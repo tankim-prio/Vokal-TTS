@@ -9,6 +9,8 @@ import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 object Routes {
     const val HOME = "home"
     const val GENERATE = "generate"
+    const val GENERATE_PHONE = "generate/phone"
+    const val GENERATE_STUDIO = "generate/studio"
     const val MY_VOICES = "my_voices"
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"
@@ -50,6 +52,14 @@ object Routes {
     fun voiceReference(voiceId: Long) = "voice/$voiceId/reference"
     fun voiceSession(voiceId: Long) = "voice/$voiceId/session"
     fun voiceProgress(voiceId: Long) = "voice/$voiceId"
+
+    /** The bottom-bar section a screen belongs to, for highlighting. */
+    fun sectionOf(route: String?): String? = when {
+        route == null -> null
+        route.startsWith("generate/") -> GENERATE
+        isVoiceRoute(route) -> MY_VOICES
+        else -> route
+    }
 
     /** Screens that belong to the My Voices section, for bottom-bar highlighting. */
     fun isVoiceRoute(route: String?): Boolean =

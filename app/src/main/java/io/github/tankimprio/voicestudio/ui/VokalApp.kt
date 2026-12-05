@@ -35,6 +35,8 @@ import io.github.tankimprio.voicestudio.ui.navigation.VokalBottomBar
 import io.github.tankimprio.voicestudio.ui.navigation.VokalSideBar
 import io.github.tankimprio.voicestudio.ui.navigation.VokalTopBar
 import io.github.tankimprio.voicestudio.ui.screens.generate.PronunciationScreen
+import io.github.tankimprio.voicestudio.ui.screens.generate.GenerateChoiceScreen
+import io.github.tankimprio.voicestudio.ui.screens.generate.StudioScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.TextToSpeechScreen
 import io.github.tankimprio.voicestudio.ui.screens.home.HomeScreen
 import io.github.tankimprio.voicestudio.ui.screens.manage.DiagnosticsScreen
@@ -159,7 +161,9 @@ class AppNavigator(private val navController: NavHostController) {
 private fun VokalNavHost(navController: NavHostController, nav: AppNavigator, modifier: Modifier) {
     NavHost(navController = navController, startDestination = Routes.HOME, modifier = modifier) {
         composable(Routes.HOME) { HomeScreen(onOpen = nav::open) }
-        composable(Routes.GENERATE) { TextToSpeechScreen(onOpen = nav::open) }
+        composable(Routes.GENERATE) { GenerateChoiceScreen(onOpen = nav::open) }
+        composable(Routes.GENERATE_PHONE) { TextToSpeechScreen(onOpen = nav::open) }
+        composable(Routes.GENERATE_STUDIO) { StudioScreen() }
         composable(Routes.MY_VOICES) { MyVoicesScreen(onOpen = nav::open) }
         composable(Routes.PROJECTS) { ProjectsScreen(onOpen = nav::open) }
         composable(Routes.SETTINGS) { SettingsScreen(onOpen = nav::open) }

@@ -83,3 +83,37 @@ class StudioFileTest {
         keys.forEach { assertTrue(it, StudioFile.voiceName("x-$it.wav") != "Studio") }
     }
 }
+
+class StudioJobTest {
+    private val sampleText = "আজ বৃষ্টি। [happy] \"Yes!\" she said\\\\no.\nLine 2\ttab"
+
+    @Test
+    fun `studio file matches the fixture the notebook test reads`() {
+        val fixture = File("../../studio/testdata/sample-job.json").readText()
+        assertEquals(fixture, StudioJob.toJson(sampleText, StudioVoice.BANGLA_FEMALE))
+    }
+
+    @Test
+    fun `own voice confirmation is only written for the own-voice sample`() {
+        assertTrue(StudioJob.toJson("Hi", StudioVoice.ENGLISH_US_MINE, true).contains("\"own_voice_confirmed\":true"))
+        assertTrue(StudioJob.toJson("Hi", StudioVoice.ENGLISH_US, true).contains("\"own_voice_confirmed\":false"))
+    }
+
+    @Test
+    fun `control characters are escaped`() {
+        assertEquals("\"a\\u0001b\"", StudioJob.quote("a\u0001b"))
+    }
+
+    @Test
+    fun `voices match the notebook and suggest by language`() {
+        val python = File("../../studio/vokal_studio.py").readText()
+        val keys = Regex("""Voice\("([a-z_]+)"""").findAll(python).map { it.groupValues[1] }.toList()
+        assertEquals(keys, StudioVoice.entries.map { it.key })
+        assertEquals(StudioVoice.BANGLA_FEMALE, StudioVoice.suggestedFor(VoiceLanguage.BANGLA))
+        assertEquals(StudioVoice.ENGLISH_US, StudioVoice.suggestedFor(VoiceLanguage.ENGLISH))
+        assertEquals(StudioVoice.BANGLA_MALE, StudioVoice.fromKey("bn_male"))
+        assertNull(StudioVoice.fromKey("x"))
+        assertEquals(listOf("[laugh]"), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_INDIAN_FEMALE))
+        assertEquals(emptyList<String>(), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_US))
+    }
+}

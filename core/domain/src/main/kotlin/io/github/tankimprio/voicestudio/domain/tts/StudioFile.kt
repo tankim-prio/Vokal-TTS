@@ -20,16 +20,6 @@ object StudioFile {
         "audio/x-flac" to "flac",
     )
 
-    /** Voice keys written by the notebook at the end of the file name, e.g. `...-bn_female.wav`. */
-    private val VOICES = mapOf(
-        "bn_female" to "Bangla female",
-        "bn_male" to "Bangla male",
-        "en_us" to "English (US)",
-        "en_us_mine" to "English (US), my voice sample",
-        "en_in_female" to "English (Indian) female",
-        "en_in_male" to "English (Indian) male",
-    )
-
     /** Mime types the file picker should offer. */
     val PICKER_TYPES = arrayOf("audio/*")
 
@@ -45,7 +35,8 @@ object StudioFile {
     /** History label, e.g. "Studio · Bangla female", or just "Studio" for other files. */
     fun voiceName(fileName: String?): String {
         val stem = fileName?.substringBeforeLast('.').orEmpty()
-        val voice = VOICES.entries.sortedByDescending { it.key.length }.firstOrNull { stem.endsWith("-" + it.key) }
-        return if (voice == null) "Studio" else "Studio · ${voice.value}"
+        // The notebook ends file names with the voice key, e.g. `...-bn_female.wav`.
+        val voice = StudioVoice.entries.sortedByDescending { it.key.length }.firstOrNull { stem.endsWith("-" + it.key) }
+        return if (voice == null) "Studio" else "Studio · ${voice.label}"
     }
 }

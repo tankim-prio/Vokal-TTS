@@ -134,6 +134,30 @@ VOICES: Dict[str, Voice] = {
 }
 
 
+VOICES_BY_KEY: Dict[str, Voice] = {v.key: v for v in VOICES.values()}
+
+JOB_VERSION = 1
+
+
+def parse_job(data: bytes) -> Tuple[str, Voice, bool]:
+    """Reads the Studio file saved by the Vokal TTS app: (text, voice, own-voice confirmation)."""
+    try:
+        job = json.loads(data.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError("This is not a Vokal Studio file. In the app, tap 'Save Studio file' and choose that file.")
+    if not isinstance(job, dict) or job.get("app") != "vokal-tts":
+        raise ValueError("This is not a Vokal Studio file. In the app, tap 'Save Studio file' and choose that file.")
+    if not isinstance(job.get("version"), int) or job["version"] > JOB_VERSION:
+        raise ValueError("This Studio file needs a newer notebook. Open Studio again from the app.")
+    voice = VOICES_BY_KEY.get(job.get("voice"))
+    if voice is None:
+        raise ValueError("The Studio file names an unknown voice. Choose the voice again in the app.")
+    text = job.get("text")
+    if not isinstance(text, str) or not any(ch.isalnum() for ch in text):
+        raise ValueError("The Studio file has no text. Write your text in the app first.")
+    return text, voice, job.get("own_voice_confirmed") is True
+
+
 # ============================================================================================
 # 1. Reading the script
 # ============================================================================================

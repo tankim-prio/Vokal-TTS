@@ -42,9 +42,14 @@ object StudioTags {
         else -> listOf("happy", "sad", "angry", "fear", "surprised", "clear")
     }
 
-    /** Which studio tags in [script] the chosen language's studio voice will skip. */
-    fun unsupported(script: String, language: VoiceLanguage): List<String> {
-        val supported = if (language == VoiceLanguage.ENGLISH) ENGLISH else BANGLA
+    /** Which studio tags in [script] the chosen Studio voice will skip. */
+    fun unsupported(script: String, voice: StudioVoice): List<String> = unsupported(script, voice.supportedTags)
+
+    /** Which studio tags in [script] the chosen language's usual studio voice will skip. */
+    fun unsupported(script: String, language: VoiceLanguage): List<String> =
+        unsupported(script, if (language == VoiceLanguage.ENGLISH) ENGLISH else BANGLA)
+
+    private fun unsupported(script: String, supported: List<String>): List<String> {
         return Regex("""\[([^\[\]]{1,24})]""").findAll(script)
             .mapNotNull { canonical(it.groupValues[1]) }
             .filter { it != "neutral" && it !in supported }

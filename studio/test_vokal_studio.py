@@ -138,3 +138,24 @@ def test_notebook_is_built_from_this_engine_and_every_cell_compiles():
     for cell in saved["cells"]:
         if cell["cell_type"] == "code":
             ast.parse("".join(cell["source"]))
+
+
+def test_studio_file_from_the_app_is_read():
+    here = os.path.dirname(__file__)
+    with open(os.path.join(here, "testdata", "sample-job.json"), "rb") as handle:
+        text, voice, confirmed = vs.parse_job(handle.read())
+    assert text == 'আজ বৃষ্টি। [happy] "Yes!" she said\\\\no.\nLine 2\ttab'
+    assert voice.key == "bn_female" and voice.label == "Bangla - Female"
+    assert confirmed is False
+
+
+def test_bad_studio_files_are_refused_with_a_message():
+    import pytest
+
+    for data in (b"not json", b"[]", b'{"app":"other"}', b'{"app":"vokal-tts","version":9,"voice":"bn_female","text":"x"}',
+                 b'{"app":"vokal-tts","version":1,"voice":"zz","text":"hi"}',
+                 b'{"app":"vokal-tts","version":1,"voice":"bn_female","text":"  "}'):
+        with pytest.raises(ValueError):
+            vs.parse_job(data)
+    _, voice, confirmed = vs.parse_job(b'{"app":"vokal-tts","version":1,"voice":"en_us_mine","own_voice_confirmed":true,"text":"Hi"}')
+    assert voice.key == "en_us_mine" and confirmed is True
