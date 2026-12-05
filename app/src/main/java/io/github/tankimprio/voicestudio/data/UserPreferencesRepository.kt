@@ -44,6 +44,9 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     /** The unsaved Text-to-Speech script, kept so work survives closing the app. */
     val scriptDraft: Flow<String> = safeData.map { it[SCRIPT_DRAFT_KEY].orEmpty() }
 
+    /** Studio keeps its own text, separate from "On this phone". */
+    val studioDraft: Flow<String> = safeData.map { it[STUDIO_DRAFT_KEY].orEmpty() }
+
     suspend fun setTheme(theme: ThemePreference) = dataStore.edit { it[THEME_KEY] = theme.name }
 
     suspend fun setLargeText(enabled: Boolean) = dataStore.edit { it[LARGE_TEXT_KEY] = enabled }
@@ -51,6 +54,8 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setOnboardingComplete() = dataStore.edit { it[ONBOARDING_KEY] = true }
 
     suspend fun setScriptDraft(text: String) = dataStore.edit { it[SCRIPT_DRAFT_KEY] = text }
+
+    suspend fun setStudioDraft(text: String) = dataStore.edit { it[STUDIO_DRAFT_KEY] = text }
 
     /** The voice last used for Text to Speech, and its speed. */
     val speechChoice: Flow<SpeechChoice> = safeData.map {
@@ -73,6 +78,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         private val LARGE_TEXT_KEY = booleanPreferencesKey("large_text")
         private val ONBOARDING_KEY = booleanPreferencesKey("onboarding_complete")
         private val SCRIPT_DRAFT_KEY = stringPreferencesKey("script_draft")
+        private val STUDIO_DRAFT_KEY = stringPreferencesKey("studio_draft")
         private val VOICE_PACK_KEY = longPreferencesKey("voice_pack_id")
         private val SPEED_KEY = floatPreferencesKey("speech_speed")
         private val EXPRESSIVENESS_KEY = floatPreferencesKey("speech_expressiveness")

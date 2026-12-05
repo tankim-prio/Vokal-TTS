@@ -37,6 +37,8 @@ data class TextToSpeechState(
 class TextToSpeechViewModel(
     private val preferences: UserPreferencesRepository,
     private val projects: ProjectDao,
+    /** Studio keeps a draft of its own. */
+    private val studio: Boolean = false,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TextToSpeechState())
@@ -45,7 +47,7 @@ class TextToSpeechViewModel(
 
     init {
         viewModelScope.launch {
-            val draft = preferences.scriptDraft.first()
+            val draft = (if (studio) preferences.studioDraft else preferences.scriptDraft).first()
             _state.update { it.copy(script = draft, stats = ScriptStats.of(draft), loaded = true) }
         }
     }
@@ -60,7 +62,7 @@ class TextToSpeechViewModel(
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             delay(DRAFT_SAVE_DELAY_MS)
-            preferences.setScriptDraft(text)
+            if (studio) preferences.setStudioDraft(text) else preferences.setScriptDraft(text)
         }
     }
 

@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.8.0] — 2026-12-06
+### Changed
+- Studio has three steps: Write, Voice, Make. **Start in Colab** saves the Studio file into Downloads by
+  itself and opens Colab in an in-app browser tab (Chrome Custom Tabs) instead of switching apps.
+- When you come back from Colab, the app finds the new `vokal-studio-*.wav` in Downloads and adds it by
+  itself (after a one-time "allow access to audio" question); "Choose the file myself" still works.
+- "On this phone" and Studio keep their own text and their own latest audio; Studio audio no longer
+  appears on the phone screen.
+- Shorter texts on the Generate and Studio screens; help is folded away under "Problems in Colab?".
+
 ## [0.7.0] — 2026-12-06
 ### Added
 - **Generate now starts with a choice:** "On this phone" (offline) or "Studio" (most natural). Each opens

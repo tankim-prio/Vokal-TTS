@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tankimprio.voicestudio.ai.SpeechEngine
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
+import io.github.tankimprio.voicestudio.ai.StudioExchange
 import io.github.tankimprio.voicestudio.ai.StudioImporter
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
 import io.github.tankimprio.voicestudio.audio.WavRecorder
@@ -39,6 +40,9 @@ class AppContainer(context: Context) {
     val speech: SpeechGenerator by lazy {
         SpeechGenerator(appContext.filesDir, appContext.cacheDir, speechEngine, voicePacks, database.speechDao())
     }
+
+    /** Hands the Studio file to Colab and finds the audio it downloads (through Downloads). */
+    val studioExchange: StudioExchange by lazy { StudioExchange(appContext) }
 
     /** Adds audio made in the free Colab Studio to the History. */
     val studio: StudioImporter by lazy { StudioImporter(appContext.filesDir, appContext.cacheDir, database.speechDao()) }

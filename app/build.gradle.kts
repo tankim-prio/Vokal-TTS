@@ -28,7 +28,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = ciBuildNumber?.let { versionCodeBase + it } ?: 3
-        versionName = "0.7.0"
+        versionName = "0.8.0"
     }
 
     signingConfigs {
@@ -121,6 +121,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
+    // Opens the free Colab Studio as an in-app browser tab (Chrome Custom Tabs).
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
