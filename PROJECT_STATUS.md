@@ -72,6 +72,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
 
 - 2026-12-06 — run 47559711293 (Studio app side, before the docs commit): ✅ success — unit tests, signed APKs, lint.
+- 2026-12-06 — run 47563586473 (0.7.0, Generate choice + 4-step Studio): ✅ success — 87 domain tests, app unit tests, 15 Studio notebook tests, signed APKs, lint.
 - 2026-12-06 — run 47560692297 (0.7.0, pull request #4): ✅ success — 83 domain tests, app unit tests, 13 Studio notebook tests, signed APKs (arm64 11.5 MB, 32-bit 10.8 MB), lint.
 - 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):
   - Bangla - Female, 4 sentences with [happy], [pause], [sad], [normal]: first run 286 s including the 13.2 GB model
@@ -83,6 +84,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
     install of its own environment); 9.7 s of audio; all four expression tags used; Whisper transcribed the text
     word for word.
   - Not yet tested: "My voice sample" upload, Save to Google Drive, Indian English voices, very long texts.
+- 2026-12-06 — owner's phone test of 0.7.0: "Open Studio in Colab" showed "Notebook not found" because the notebook is
+  not on `main` until the pull requests are merged. The owner also asked for separate screens per mode and a
+  step-by-step Studio. Done in the next build: Generate choice screen, 4-step Studio, and a "Studio file" the notebook
+  reads (checked in Colab: the notebook connects to a T4 by itself, asks for the file, and a cancelled upload gives a
+  clear message).
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.

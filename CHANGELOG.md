@@ -5,9 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.7.0] — 2026-12-06
 ### Added
-- **Studio mode** (Text to Speech → "How to make the voice" → Studio): human-like, expressive speech made
-  for free on Google Colab with the user's own Google account. Three steps in the app: copy the text,
-  open the Studio notebook, import the finished audio. The app still has no internet permission.
+- **Generate now starts with a choice:** "On this phone" (offline) or "Studio" (most natural). Each opens
+  its own screen.
+- **Studio** guides you in four steps: write the text (with emotion buttons), choose a Studio voice, make
+  the audio in your own free Google Colab session, and import it. The app saves a small "Studio file"
+  that the notebook reads, so nothing is typed into code in Colab. The app still has no internet permission.
 - Studio notebook `studio/Vokal_Studio.ipynb`: Bangla and Indian English with svara-TTS (emotion tags
   [happy] [sad] [angry] [fear] [surprised] [disgust] and styles [clear] [formal] [chat]) and US English
   with Chatterbox-Turbo (sound tags [laugh] [chuckle] [sigh] [gasp] [cough] … and [whisper]); an

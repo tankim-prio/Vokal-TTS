@@ -14,11 +14,12 @@ Reports are uploaded as the **build-reports** artifact on every run.
 These cannot be done in the cloud. Record results with date, phone model and Android version.
 
 ### Phone checklist — version 0.7.0 (Studio)
-- [ ] Text to Speech → "How to make the voice" → **Studio** → emotion buttons appear (Bangla: Happy, Sad, Angry, Afraid, Surprised, Clear)
-- [ ] Type English text → the buttons change to Happy, Angry, Surprised, Whisper, Laugh, Chuckle, Sigh, Gasp
-- [ ] **Copy text** → **Open Studio in Colab** → the notebook opens in the browser
-- [ ] In Colab: T4 GPU → paste the text → choose the voice → Run all → the audio plays and downloads
-- [ ] **Import Studio audio** → choose the file from Downloads → it plays; it is listed in History as "Studio · Bangla female"
+- [ ] Generate shows two cards, "On this phone" and "Studio"; each opens its own screen; Back returns to the choice
+- [ ] Studio step 1: emotion buttons appear (Bangla: Happy, Sad, Angry, Afraid, Surprised, Clear; English text: Happy, Angry, Surprised, Whisper, Laugh, Chuckle, Sigh, Gasp)
+- [ ] Step 2: the matching voice is marked "Recommended"; "My voice sample" needs the tick box before Continue
+- [ ] Step 3: **Save Studio file** → save in Downloads → **Open Studio in Colab** opens the notebook (after the merge)
+- [ ] In Colab: Run all → Run anyway → Choose files → pick vokal-studio-file.json → the audio plays and downloads
+- [ ] Step 4: **Import Studio audio** → choose the file from Downloads → it plays; History lists it as "Studio · Bangla female"
 - [ ] Save to phone and Share keep the file type (WAV)
 - [ ] Switch back to "On this phone" → generate with [happy] → note says the tag works in Studio mode
 
