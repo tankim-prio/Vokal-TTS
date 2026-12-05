@@ -43,4 +43,17 @@ class VoiceLanguageTest {
         assertTrue(TextLanguage.tokensAreBangla(sequenceOf("_ 0", "অ 1", "আ 2")))
         assertFalse(TextLanguage.tokensAreBangla(sequenceOf("_ 0", "a 1", "ə 2")))
     }
+
+    @Test
+    fun languageSurvivesRenaming() {
+        assertEquals(
+            VoiceLanguage.ENGLISH,
+            VoiceNaming.languageFromNames("English 1", "vits-piper-en_US-amy-low", "vits-piper-en_US-amy-low/en_US-amy-low.onnx"),
+        )
+        assertEquals(
+            VoiceLanguage.BANGLA,
+            VoiceNaming.languageFromNames("Bangla 1", "vits-coqui-bn-custom_female", "vits-coqui-bn-custom_female/model.onnx"),
+        )
+        assertEquals(VoiceLanguage.OTHER, VoiceNaming.languageFromNames("My voice", null, "model.onnx"))
+    }
 }

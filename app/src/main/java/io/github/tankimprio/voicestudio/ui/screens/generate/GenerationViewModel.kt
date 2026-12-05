@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -65,6 +66,17 @@ class GenerationViewModel(
 
     val player = AudioPlayer()
     private var job: Job? = null
+
+    init {
+        // Show the most recent audio again after the app was closed in the background.
+        viewModelScope.launch {
+            val latest = speech.observeHistory().first().firstOrNull() ?: return@launch
+            val file = speech.fileOf(latest)
+            if (_state.value == GenerationState.Idle && file.isFile) {
+                _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
+            }
+        }
+    }
 
     fun selectVoice(item: VoiceItem) {
         _speaker.value = 0

@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   matching voice is installed.
 
 ### Fixed
+- Voices can be renamed (e.g. "Bangla 1", "English 2") and keep their language.
+- The last generated audio stays on the Text to Speech screen after switching apps.
 - The voice-import message now disappears after a few seconds.
 - The bottom menu shows "Projects" instead of a cut-off "My…".
 

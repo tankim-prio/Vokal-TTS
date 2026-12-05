@@ -84,6 +84,10 @@ class VoiceFilesViewModel(private val store: VoicePackStore) : ViewModel() {
         viewModelScope.launch { store.delete(pack) }
     }
 
+    fun rename(pack: VoicePackEntity, name: String) {
+        viewModelScope.launch { store.rename(pack.id, name) }
+    }
+
     private companion object {
         const val MESSAGE_MILLIS = 6_000L
     }
@@ -97,6 +101,7 @@ fun VoiceFilesCard() {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var toDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+    var toRename by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.import(context.contentResolver, uri)
@@ -135,7 +140,19 @@ fun VoiceFilesCard() {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    SecondaryButton(text = stringResource(R.string.action_delete), onClick = { toDelete = pack.id })
+                }
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(
+                        text = stringResource(R.string.action_rename),
+                        onClick = { toRename = pack.id },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SecondaryButton(
+                        text = stringResource(R.string.action_delete),
+                        icon = VokalIcons.Trash,
+                        onClick = { toDelete = pack.id },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
@@ -158,6 +175,18 @@ fun VoiceFilesCard() {
         InfoNote(stringResource(R.string.voice_files_licence_note))
     }
 
+    val renaming = voices?.firstOrNull { it.pack.id == toRename }
+    if (renaming != null) {
+        RenameVoiceDialog(
+            current = renaming.title,
+            onRename = {
+                viewModel.rename(renaming.pack, it)
+                toRename = null
+            },
+            onDismiss = { toRename = null },
+        )
+    }
+
     val pending = voices?.firstOrNull { it.pack.id == toDelete }
     if (pending != null) {
         ConfirmDialog(
@@ -171,6 +200,38 @@ fun VoiceFilesCard() {
             onDismiss = { toDelete = null },
         )
     }
+}
+
+@Composable
+private fun RenameVoiceDialog(current: String, onRename: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.voice_rename_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.voice_rename_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { if (it.length <= VoicePackStore.NAME_MAX) text = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onRename(text) }, enabled = text.isNotBlank()) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }
 
 private fun ImportProblem.textRes(): Int = when (this) {

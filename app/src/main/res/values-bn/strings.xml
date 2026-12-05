@@ -498,6 +498,9 @@
     <string name="tag_soft">নরম</string>
     <string name="tag_loud">জোরে</string>
     <string name="tag_normal">স্বাভাবিক</string>
+    <string name="action_rename">নাম বদলান</string>
+    <string name="voice_rename_title">কণ্ঠটির নাম দিন</string>
+    <string name="voice_rename_hint">যেমন: বাংলা ১, ইংলিশ ২ বা বর্ণনাকারী। কণ্ঠের ভাষা একই থাকবে।</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d শব্দ</item>
         <item quantity="other">%1$d শব্দ</item>

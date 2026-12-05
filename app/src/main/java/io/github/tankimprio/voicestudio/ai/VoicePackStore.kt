@@ -58,8 +58,10 @@ class VoicePackStore(
     fun observeItems(): Flow<List<VoiceItem>> = dao.observeVoicePacks().map { packs ->
         packs.map { pack ->
             val description = VoiceNaming.describe(pack.name)
-            val language = if (description.language != VoiceLanguage.OTHER) {
-                description.language
+            // The original package and model names keep the language even after the user renames a voice.
+            val fromNames = VoiceNaming.languageFromNames(pack.name, pack.modelPath.substringBefore('/'), pack.modelPath)
+            val language = if (fromNames != VoiceLanguage.OTHER) {
+                fromNames
             } else {
                 languageCache.getOrPut(pack.id) { detectFromTokens(pack) }
             }

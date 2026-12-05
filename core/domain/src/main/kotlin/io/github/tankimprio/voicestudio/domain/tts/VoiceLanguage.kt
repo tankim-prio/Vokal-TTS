@@ -7,7 +7,7 @@ enum class VoiceLanguage { BANGLA, ENGLISH, OTHER }
 data class VoiceDescription(val displayName: String, val language: VoiceLanguage, val region: String?)
 
 object VoiceNaming {
-    private val PIPER = Regex("""^(?:vits-)?piper-([a-z]{2,3})_([A-Za-z]{2})-([A-Za-z0-9_]+?)(?:-(x_low|low|medium|high))?$""")
+    private val PIPER = Regex("""^(?:vits-)?(?:piper-)?([a-z]{2,3})_([A-Za-z]{2})-([A-Za-z0-9_]+?)(?:-(x_low|low|medium|high))?$""")
     private val GENERIC = Regex("""^vits-(?:coqui|mms|icefall|zh|melo)?-?([a-z]{2,3})(?:-(.+))?$""")
 
     fun describe(fileName: String): VoiceDescription {
@@ -27,6 +27,16 @@ object VoiceNaming {
         }
         return VoiceDescription(base, VoiceLanguage.OTHER, null)
     }
+
+    /**
+     * The language of a voice from any of its names (user label, package folder, model file name).
+     * Lets a voice keep its language after the user renames it, e.g. to "English 1".
+     */
+    fun languageFromNames(vararg names: String?): VoiceLanguage =
+        names.asSequence()
+            .filterNotNull()
+            .map { describe(it.substringAfterLast('/').substringBeforeLast(".onnx")).language }
+            .firstOrNull { it != VoiceLanguage.OTHER } ?: VoiceLanguage.OTHER
 
     fun languageOf(code: String): VoiceLanguage = when (code.lowercase()) {
         "bn", "ben" -> VoiceLanguage.BANGLA
