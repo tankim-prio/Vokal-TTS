@@ -56,6 +56,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Debug builds are signed with a temporary key per build, so an update may require uninstalling first.
 - The Claude workspace cannot download Android dependencies; builds are verified only on GitHub Actions.
 
+- 2026-12-05 — run 47540454405 (0.4.0, version code 117): ✅ success — first build signed with the permanent key from repository secrets; optimised release APK is 1.7 MB zipped (the debug APK was 12.7 MB).
+
 ## Maintenance backlog
 - Lint lists newer versions of Gradle, AGP, Kotlin, Compose and AndroidX libraries. Upgrade them together in a dedicated `chore(deps)` pull request and re-test on the phone.
 
@@ -66,9 +68,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - Owner's phone model, Android version and RAM — not yet provided.
 
 ## Owner actions needed
-1. Add the two signing secrets once (`docs/BUILD.md` section 7). Until then, builds still produce a debug APK.
-2. Install the first permanently signed APK (0.4.0, artifact `vokal-tts-apk`); later builds install over it as updates.
-3. Send the phone model, Android version and RAM (Settings → About phone).
+1. Install the first permanently signed APK (0.4.0, artifact `vokal-tts-apk`); later builds install over it as updates.
+2. Send the phone model, Android version and RAM (Settings → About phone).
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.
