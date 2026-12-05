@@ -16,6 +16,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Text to Speech: script, counts, estimate, TXT import, autosaved draft, save to project | Completed | |
 | Offline speech generation (sherpa-onnx VITS/Piper): voice, speed, speaker, progress, cancel, play, save, share | Tested | Worked on the owner's Mi A3 (0.5.0) |
 | Delivery tags (pause, slow, fast, soft, loud), expressiveness, language matching | Completed | Real-phone test pending (0.6.0) |
+| Automatic Studio on Kaggle (no clicks), Kaggle account setup | Partially implemented | Engine tested in Colab; Kaggle API calls need the owner's phone test |
 | Studio mode: expressive speech on free Google Colab (svara-TTS Bangla/Indian English, Chatterbox-Turbo US English), emotion and sound tags, import into History | Tested (notebook) · Partially implemented (app) | Notebook tested in the owner's Colab on a T4 (see below). App side built in run 47559711293; phone test pending |
 | Own-voice sample for US English (reference-based copy in Colab) | Partially implemented | In the notebook; not yet tested with a real sample |
 | Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
@@ -99,6 +100,17 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   88 domain tests, app tests, 15 notebook tests, signed APKs, lint): separate drafts and audio, 3-step Studio, Colab in a
   Custom Tab, Studio file saved into Downloads by itself, finished audio found in Downloads by itself. Not possible
   (Colab rules, no API): pressing Run all, inserting the file into Colab, or showing Colab's quota messages in the app.
+
+- 2026-12-06 — **Studio engine v2 tested in Colab** (owner's account, free T4, the exact script the app sends to Kaggle):
+  - Bangla - Female, best quality, 7 sentences with [fear] [hmm] [breath] [sad] [happy] [surprised] [angry] and a number:
+    report ok, all 7 tags used, 20.8 s of audio, 15 takes (one sentence made again), Whisper heard 65.5 % of the
+    letters as written (Whisper's own Bangla is imperfect, so this is a relative measure). 358 s including the
+    13 GB model download.
+  - English (US), best quality, 8 sentences with [whisper] [fear] [gasp] [hmm] [breath] [sigh] [laugh] [happy]:
+    report ok, all 8 tags used, 20.6 s of audio, 16 takes, Whisper heard 100 % of the letters as written.
+    393 s including the one-time install of the English voice.
+  - The Kaggle API calls themselves are not tested yet: they need the owner's Kaggle account and key on the phone.
+- 2026-12-06 — run 47576719993 (0.9.0, automatic Kaggle Studio): ✅ success — tests, signed APKs, lint.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
