@@ -72,6 +72,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
 
 - 2026-12-06 — run 47559711293 (Studio app side, before the docs commit): ✅ success — unit tests, signed APKs, lint.
+- 2026-12-06 — run 47560692297 (0.7.0, pull request #4): ✅ success — 83 domain tests, app unit tests, 13 Studio notebook tests, signed APKs (arm64 11.5 MB, 32-bit 10.8 MB), lint.
 - 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):
   - Bangla - Female, 4 sentences with [happy], [pause], [sad], [normal]: first run 286 s including the 13.2 GB model
     download; 10.8 s of audio; both tags used. That run used bfloat16 by mistake (T4 only emulates it); with float16 the
