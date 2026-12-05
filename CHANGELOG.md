@@ -3,6 +3,29 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] — 2026-12-06
+### Added
+- **Generate now starts with a choice:** "On this phone" (offline) or "Studio" (most natural). Each opens
+  its own screen.
+- **Studio** guides you in four steps: write the text (with emotion buttons), choose a Studio voice, make
+  the audio in your own free Google Colab session, and import it. The app saves a small "Studio file"
+  that the notebook reads, so nothing is typed into code in Colab. The app still has no internet permission.
+- Studio notebook `studio/Vokal_Studio.ipynb`: Bangla and Indian English with svara-TTS (emotion tags
+  [happy] [sad] [angry] [fear] [surprised] [disgust] and styles [clear] [formal] [chat]) and US English
+  with Chatterbox-Turbo (sound tags [laugh] [chuckle] [sigh] [gasp] [cough] … and [whisper]); an
+  optional own-voice sample for US English (reference-based copy, not training).
+- Emotion and sound tag buttons in Studio mode, chosen by the text's language; a warning lists tags the
+  chosen Studio voice cannot perform.
+- The app carries a copy of the Studio notebook. When Colab cannot load it from GitHub ("Notebook not found",
+  "rate limit exceeded" on busy mobile networks), "Save notebook file" + Colab's "Upload notebook" works
+  without GitHub. A "Problems in Colab?" section explains this and the usual GPU and download issues.
+- Colab steps match what a phone shows (menu ☰ → Runtime → Run all), as a numbered list.
+- Imported Studio audio (WAV, MP3, M4A, OGG, FLAC) appears as the latest result and in History, with
+  Listen, Save to phone and Share (saved and shared in its own format).
+
+### Changed
+- On the phone, skipped emotion tags now come with a hint that Studio mode can perform them.
+
 ## [0.6.0] — 2026-12-06
 ### Added
 - Delivery tags with tap-to-insert buttons: [pause], [pause 2s], [slow], [fast], [soft], [loud], [normal].

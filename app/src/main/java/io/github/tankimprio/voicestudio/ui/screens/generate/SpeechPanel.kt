@@ -25,6 +25,8 @@ import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.data.SpeechChoice
 import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
+import io.github.tankimprio.voicestudio.domain.tts.StudioFile
+import io.github.tankimprio.voicestudio.domain.tts.StudioTags
 import io.github.tankimprio.voicestudio.domain.tts.TextLanguage
 import io.github.tankimprio.voicestudio.domain.tts.VoiceLanguage
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
@@ -43,9 +45,7 @@ import kotlinx.coroutines.launch
 /** Voice choice, speed, Generate with real progress, and the finished audio (play, save, share). */
 @Composable
 fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
-    val viewModel = vokalViewModel(key = "speech") {
-        GenerationViewModel(it.voicePacks, it.speech, it.userPreferences)
-    }
+    val viewModel = generationViewModel()
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val speaker by viewModel.speaker.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -158,16 +158,7 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
             )
         }
         (state as? GenerationState.Failed)?.let {
-            InfoNote(
-                stringResource(
-                    when (it.problem) {
-                        GenerationProblem.NO_TEXT -> R.string.speech_problem_no_text
-                        GenerationProblem.ENGINE -> R.string.speech_problem_engine
-                        GenerationProblem.STORAGE -> R.string.problem_storage_full
-                    },
-                ),
-                tone = NoteTone.Warning,
-            )
+            InfoNote(stringResource(it.problem.messageRes()), tone = NoteTone.Warning)
         }
     }
 
@@ -177,6 +168,9 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
                 stringResource(R.string.speech_tags_ignored, done.speech.ignoredTags.joinToString(" ")),
                 tone = NoteTone.Warning,
             )
+            if (done.speech.ignoredTags.any { StudioTags.isStudioTag(it) }) {
+                InfoNote(stringResource(R.string.speech_tags_try_studio))
+            }
         }
         GeneratedAudioCard(
             file = done.speech.file,
@@ -186,6 +180,12 @@ fun SpeechPanel(script: String, onOpen: (String) -> Unit) {
             onPlay = { viewModel.togglePlayback(done.speech.file) },
         )
     }
+}
+
+/** One shared instance for phone and Studio mode, so the latest audio shows in both. */
+@Composable
+fun generationViewModel(): GenerationViewModel = vokalViewModel(key = "speech") {
+    GenerationViewModel(it.voicePacks, it.speech, it.studio, it.userPreferences)
 }
 
 /** Listen, save to the phone and share. Used after generating and in History. */
@@ -200,7 +200,7 @@ fun GeneratedAudioCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val chooserTitle = stringResource(R.string.action_share)
-    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(AudioSharing.WAV_MIME)) { uri ->
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(StudioFile.mimeOf(file.name))) { uri ->
         if (uri != null) scope.launch { AudioSharing.saveTo(context, file, uri) }
     }
     VokalCard(title = stringResource(R.string.speech_result_title)) {
@@ -214,7 +214,7 @@ fun GeneratedAudioCard(
             SecondaryButton(
                 text = stringResource(R.string.action_save_to_phone),
                 icon = VokalIcons.Download,
-                onClick = { saveLauncher.launch(AudioSharing.suggestedName(createdAt)) },
+                onClick = { saveLauncher.launch(AudioSharing.suggestedName(createdAt, file)) },
                 modifier = Modifier.weight(1f),
             )
             SecondaryButton(
