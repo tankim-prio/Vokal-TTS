@@ -58,6 +58,13 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 
 - 2026-12-05 — run 47540454405 (0.4.0, version code 117): ✅ success — first build signed with the permanent key from repository secrets; optimised release APK is 1.7 MB zipped (the debug APK was 12.7 MB).
 
+- 2026-12-05 — owner retested 0.4.0 on the phone: Alpha (5 min, Bangla) completed with 11 accepted sessions (5:27); the five packages and the completion screen are correct.
+
+## Owner's test phone
+Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
+Its screenshots are 1411 px tall, so the bottom bar's labels are cut off in screenshots only, not on the screen.
+Large AI models (Qwen3-TTS 1.7B, IndicF5) cannot run on it; any on-phone voice engine must be small (for example a Piper/VITS model through sherpa-onnx).
+
 ## Maintenance backlog
 - Lint lists newer versions of Gradle, AGP, Kotlin, Compose and AndroidX libraries. Upgrade them together in a dedicated `chore(deps)` pull request and re-test on the phone.
 
@@ -69,7 +76,6 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 
 ## Owner actions needed
 1. Install the first permanently signed APK (0.4.0, artifact `vokal-tts-apk`); later builds install over it as updates.
-2. Send the phone model, Android version and RAM (Settings → About phone).
 
 ## Free-resource usage
 - Additional expenditure: **$0**. No payment card is used anywhere.
