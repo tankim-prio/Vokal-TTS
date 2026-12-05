@@ -163,7 +163,7 @@ private fun VokalNavHost(navController: NavHostController, nav: AppNavigator, mo
         composable(Routes.HOME) { HomeScreen(onOpen = nav::open) }
         composable(Routes.GENERATE) { GenerateChoiceScreen(onOpen = nav::open) }
         composable(Routes.GENERATE_PHONE) { TextToSpeechScreen(onOpen = nav::open) }
-        composable(Routes.GENERATE_STUDIO) { StudioScreen() }
+        composable(Routes.GENERATE_STUDIO) { StudioScreen(onOpen = nav::open) }
         composable(Routes.MY_VOICES) { MyVoicesScreen(onOpen = nav::open) }
         composable(Routes.PROJECTS) { ProjectsScreen(onOpen = nav::open) }
         composable(Routes.SETTINGS) { SettingsScreen(onOpen = nav::open) }

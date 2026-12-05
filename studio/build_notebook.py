@@ -29,7 +29,7 @@ No payment and no card are needed. Your text stays in your own Colab session.
 
 **How to use**
 1. In the Vokal TTS app: **Generate → Studio**, write your text, choose a voice, tap **Save Studio file**.
-2. Here: top menu **Runtime → Run all**. If Colab warns that the notebook is from GitHub, tap **Run anyway**.
+2. Here: **Runtime → Run all** (on a phone: menu **☰** at the top left → **Runtime → Run all**). If Colab warns that the notebook is from GitHub, tap **Run anyway**.
 3. Below step ③ tap **Choose files** and pick **vokal-studio-file.json** (usually in **Downloads**).
 4. Wait. The first run takes about 5–6 minutes. The audio plays below step ③ and downloads.
 5. In the app: **Import Studio audio** and choose the downloaded file.
@@ -38,12 +38,12 @@ No payment and no card are needed. Your text stays in your own Colab session.
 
 **ব্যবহারের নিয়ম**
 1. Vokal TTS অ্যাপে: **Generate → Studio**, লেখা দিন, ভয়েস বাছুন, **Save Studio file** চাপুন।
-2. এখানে: উপরের মেনু **Runtime → Run all**। GitHub নিয়ে সতর্কবার্তা এলে **Run anyway** চাপুন।
+2. এখানে: **Runtime → Run all** (ফোনে: উপরে বাঁয়ের মেনু **☰** → **Runtime → Run all**)। GitHub নিয়ে সতর্কবার্তা এলে **Run anyway** চাপুন।
 3. ③ ধাপের নিচে **Choose files** চেপে **vokal-studio-file.json** বেছে নিন (সাধারণত **Downloads**-এ)।
 4. অপেক্ষা করুন। প্রথমবার প্রায় ৫–৬ মিনিট লাগে। অডিও ③ ধাপের নিচে বাজবে এবং ডাউনলোড হবে।
 5. অ্যাপে: **Import Studio audio** চেপে ডাউনলোড করা ফাইলটি বেছে নিন।
 
-If Colab says there is no GPU: **Runtime → Change runtime type → T4 GPU → Save**, then **Run all** again.
+If Colab says there is no GPU: (**☰** →) **Runtime → Change runtime type → T4 GPU → Save**, then **Run all** again.
 
 **Expression tags / অভিব্যক্তি ট্যাগ**
 
@@ -164,9 +164,17 @@ def build() -> dict:
     }
 
 
+# The app carries a copy, so the user can upload it to Colab when GitHub cannot be reached.
+APP_COPY = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "Vokal_Studio.ipynb")
+
+
+def text() -> str:
+    return json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
+
+
 if __name__ == "__main__":
-    target = os.path.join(HERE, "Vokal_Studio.ipynb")
-    with open(target, "w", encoding="utf-8") as handle:
-        json.dump(build(), handle, ensure_ascii=False, indent=1)
-        handle.write("\n")
-    print("Wrote", target)
+    for target in (os.path.join(HERE, "Vokal_Studio.ipynb"), APP_COPY):
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write(text())
+        print("Wrote", os.path.normpath(target))

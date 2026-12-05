@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   optional own-voice sample for US English (reference-based copy, not training).
 - Emotion and sound tag buttons in Studio mode, chosen by the text's language; a warning lists tags the
   chosen Studio voice cannot perform.
+- The app carries a copy of the Studio notebook. When Colab cannot load it from GitHub ("Notebook not found",
+  "rate limit exceeded" on busy mobile networks), "Save notebook file" + Colab's "Upload notebook" works
+  without GitHub. A "Problems in Colab?" section explains this and the usual GPU and download issues.
+- Colab steps match what a phone shows (menu ☰ → Runtime → Run all), as a numbered list.
 - Imported Studio audio (WAV, MP3, M4A, OGG, FLAC) appears as the latest result and in History, with
   Listen, Save to phone and Share (saved and shared in its own format).
 

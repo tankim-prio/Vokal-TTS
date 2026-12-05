@@ -135,6 +135,8 @@ def test_notebook_is_built_from_this_engine_and_every_cell_compiles():
     with open(os.path.join(here, "Vokal_Studio.ipynb"), encoding="utf-8") as handle:
         saved = json.load(handle)
     assert saved == json.loads(json.dumps(build_notebook.build())), "Run: python studio/build_notebook.py"
+    with open(build_notebook.APP_COPY, encoding="utf-8") as handle:
+        assert handle.read() == build_notebook.text(), "The app's copy is out of date. Run: python studio/build_notebook.py"
     for cell in saved["cells"]:
         if cell["cell_type"] == "code":
             ast.parse("".join(cell["source"]))

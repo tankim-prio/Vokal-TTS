@@ -72,6 +72,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-06 — owner's screen recording of 0.5.0: Bangla and English voices imported and generated speech on the Mi A3 (13–17 s clips). Issues found: technical voice names, no language matching, sticky import message, cut-off "Projects" label, flat delivery. All addressed in run 47552285134 (0.6.0): ✅ success, 75 domain tests, lint 0 errors, no Kotlin warnings.
 
 - 2026-12-06 — run 47559711293 (Studio app side, before the docs commit): ✅ success — unit tests, signed APKs, lint.
+- 2026-12-06 — owner's phone test of the 4-step Studio: the screens worked; Colab failed with "404" (notebook not on
+  `main` yet) and then "GitHub API rate limit exceeded" for the mobile network's shared IP. Fix: the APK now carries the
+  notebook ("Save notebook file" → Colab "Upload notebook", no GitHub needed), numbered phone-accurate Colab steps
+  (checked in a phone-sized Colab: ☰ → Runtime → Run all; the start page has an "Upload notebook" button), and a help section.
 - 2026-12-06 — run 47563586473 (0.7.0, Generate choice + 4-step Studio): ✅ success — 87 domain tests, app unit tests, 15 Studio notebook tests, signed APKs, lint.
 - 2026-12-06 — run 47560692297 (0.7.0, pull request #4): ✅ success — 83 domain tests, app unit tests, 13 Studio notebook tests, signed APKs (arm64 11.5 MB, 32-bit 10.8 MB), lint.
 - 2026-12-06 — **Studio notebook tested in Google Colab** (owner's account, free T4 GPU, branch `feat/studio`):

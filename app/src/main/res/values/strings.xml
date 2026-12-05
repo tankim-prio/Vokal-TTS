@@ -532,7 +532,6 @@
     <string name="studio_importing">Adding the audio…</string>
     <string name="studio_problem_not_audio">This file is not playable audio. Choose the WAV file from Colab.</string>
     <string name="studio_problem_too_large">This file is larger than 300 MB.</string>
-    <string name="studio_privacy">The app sends nothing over the internet. You paste the text into Colab yourself; Colab downloads the free models from Hugging Face.</string>
     <string name="speech_tags_try_studio">Emotion and sound tags work in Studio mode.</string>
     <string name="tts_phone_description">Instant, offline speech with the voices installed on this phone.</string>
     <string name="generate_choice_description">How should the voice be made? Your text is kept when you switch.</string>
@@ -572,16 +571,34 @@
     <string name="studio_saved">Saved. Keep it in Downloads</string>
     <string name="studio_b_open">B. Open the Studio notebook</string>
     <string name="studio_c_colab">C. In Colab</string>
-    <string name="studio_colab_steps">1. Top menu: Runtime &gt; Run all.
-2. If asked, tap \"Run anyway\".
-3. Under step ③ tap \"Choose files\" and pick vokal-studio-file.json.
-4. Wait. The first time takes about 5–6 minutes; then the audio plays and downloads.</string>
     <string name="studio_copy_instead">Or copy the text to paste in Colab</string>
     <string name="studio_have_audio">I have the audio</string>
     <string name="studio_import_title">Bring the audio back</string>
     <string name="studio_import_hint">Choose the file Colab downloaded (vokal-studio-….wav, usually in Downloads).</string>
     <string name="studio_import_done">Added to History.</string>
     <string name="studio_make_another">Make another</string>
+    <string name="studio_colab_step_1">Phone: tap the menu ☰ (top left) &gt; Runtime &gt; Run all. Computer: Runtime &gt; Run all.</string>
+    <string name="studio_colab_step_2">If Colab warns about GitHub, tap \"Run anyway\".</string>
+    <string name="studio_colab_step_3">Under step ③ tap \"Choose files\" and pick vokal-studio-file.json (the newest one).</string>
+    <string name="studio_colab_step_4">Wait. The first time takes about 5–6 minutes. The audio then plays and downloads.</string>
+    <string name="studio_help_toggle">Problems in Colab? Tap for help</string>
+    <string name="studio_help_hide">Hide help</string>
+    <string name="studio_help_github_title">\"Notebook not found\" or \"rate limit exceeded\"</string>
+    <string name="studio_help_github_body">Colab loads the notebook from GitHub, which sometimes refuses busy mobile networks. Tap \"Authorize with GitHub\" in Colab, or open the notebook copy that comes with this app (no GitHub needed):</string>
+    <string name="studio_save_notebook">Save notebook file</string>
+    <string name="studio_notebook_saved">Notebook saved</string>
+    <string name="studio_upload_step_1">Save the notebook file in Downloads.</string>
+    <string name="studio_upload_step_2">Open Colab and tap \"Upload notebook\" (computer: File &gt; Upload notebook), then choose Vokal_Studio.ipynb.</string>
+    <string name="studio_upload_step_3">Then ☰ &gt; Runtime &gt; Run all, as above.</string>
+    <string name="studio_open_colab_home">Open Colab</string>
+    <string name="studio_help_gpu_title">\"No GPU\" or \"usage limit\"</string>
+    <string name="studio_help_gpu_body">Colab\'s free GPU time is limited each day. Wait a few hours and try again. If it says no GPU: ☰ &gt; Runtime &gt; Change runtime type &gt; T4 GPU &gt; Save.</string>
+    <string name="studio_help_choose_title">\"Choose files\" is not shown</string>
+    <string name="studio_help_choose_body">Scroll down to step ③. If it stopped, tap ▶ next to step ③ to run it again.</string>
+    <string name="studio_help_download_title">The audio did not download</string>
+    <string name="studio_help_download_body">In Colab tap ⋮ on the audio player and choose Download. Or tick SAVE_TO_GOOGLE_DRIVE in step ① and import from Google Drive &gt; Vokal Studio.</string>
+    <string name="studio_privacy">The app sends nothing over the internet. It only saves the files you choose; you open them in your own Colab session, which downloads the free models from Hugging Face.</string>
+    <string name="studio_open_history">See all audio in History</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d word</item>
         <item quantity="other">%1$d words</item>

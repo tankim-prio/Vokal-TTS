@@ -525,7 +525,6 @@
     <string name="studio_importing">অডিও যোগ হচ্ছে…</string>
     <string name="studio_problem_not_audio">এই ফাইলটি চালানো যায় এমন অডিও নয়। Colab থেকে আসা WAV ফাইলটি বাছুন।</string>
     <string name="studio_problem_too_large">ফাইলটি ৩০০ MB-এর চেয়ে বড়।</string>
-    <string name="studio_privacy">অ্যাপ ইন্টারনেটে কিছুই পাঠায় না। লেখাটি আপনি নিজে Colab-এ পেস্ট করেন; Colab বিনামূল্যের মডেলগুলো Hugging Face থেকে নামায়।</string>
     <string name="speech_tags_try_studio">আবেগ ও শব্দের ট্যাগ স্টুডিও মোডে কাজ করে।</string>
     <string name="tts_phone_description">এই ফোনে থাকা কণ্ঠ দিয়ে সঙ্গে সঙ্গে, ইন্টারনেট ছাড়া কথা।</string>
     <string name="generate_choice_description">কণ্ঠ কীভাবে তৈরি হবে? বদলালেও আপনার লেখা থেকে যাবে।</string>
@@ -565,16 +564,34 @@
     <string name="studio_saved">সেভ হয়েছে। Downloads-এ রাখুন</string>
     <string name="studio_b_open">খ. স্টুডিও নোটবুক খুলুন</string>
     <string name="studio_c_colab">গ. Colab-এ</string>
-    <string name="studio_colab_steps">১. উপরের মেনু: Runtime &gt; Run all।
-২. জিজ্ঞেস করলে \"Run anyway\" চাপুন।
-৩. ③ ধাপের নিচে \"Choose files\" চেপে vokal-studio-file.json বেছে নিন।
-৪. অপেক্ষা করুন। প্রথমবার প্রায় ৫–৬ মিনিট লাগে; তারপর অডিও বাজবে ও ডাউনলোড হবে।</string>
     <string name="studio_copy_instead">অথবা Colab-এ পেস্ট করতে লেখা কপি করুন</string>
     <string name="studio_have_audio">অডিও পেয়েছি</string>
     <string name="studio_import_title">অডিও অ্যাপে আনুন</string>
     <string name="studio_import_hint">Colab যে ফাইলটি ডাউনলোড করেছে সেটি বাছুন (vokal-studio-….wav, সাধারণত Downloads-এ)।</string>
     <string name="studio_import_done">History-তে যোগ হয়েছে।</string>
     <string name="studio_make_another">আরেকটি তৈরি করুন</string>
+    <string name="studio_colab_step_1">ফোনে: মেনু ☰ (উপরে বাঁয়ে) &gt; Runtime &gt; Run all। কম্পিউটারে: Runtime &gt; Run all।</string>
+    <string name="studio_colab_step_2">GitHub নিয়ে সতর্কবার্তা এলে \"Run anyway\" চাপুন।</string>
+    <string name="studio_colab_step_3">③ ধাপের নিচে \"Choose files\" চেপে vokal-studio-file.json বেছে নিন (সবচেয়ে নতুনটি)।</string>
+    <string name="studio_colab_step_4">অপেক্ষা করুন। প্রথমবার প্রায় ৫–৬ মিনিট লাগে। তারপর অডিও বাজবে ও ডাউনলোড হবে।</string>
+    <string name="studio_help_toggle">Colab-এ সমস্যা? সাহায্যের জন্য চাপুন</string>
+    <string name="studio_help_hide">সাহায্য লুকান</string>
+    <string name="studio_help_github_title">\"Notebook not found\" বা \"rate limit exceeded\"</string>
+    <string name="studio_help_github_body">Colab নোটবুকটি GitHub থেকে আনে, যা ব্যস্ত মোবাইল নেটওয়ার্ক কখনো কখনো আটকে দেয়। Colab-এ \"Authorize with GitHub\" চাপুন, অথবা এই অ্যাপের সঙ্গে থাকা নোটবুকের কপিটি খুলুন (GitHub লাগবে না):</string>
+    <string name="studio_save_notebook">নোটবুক ফাইল সেভ করুন</string>
+    <string name="studio_notebook_saved">নোটবুক সেভ হয়েছে</string>
+    <string name="studio_upload_step_1">নোটবুক ফাইলটি Downloads-এ সেভ করুন।</string>
+    <string name="studio_upload_step_2">Colab খুলে \"Upload notebook\" চাপুন (কম্পিউটারে: File &gt; Upload notebook), তারপর Vokal_Studio.ipynb বেছে নিন।</string>
+    <string name="studio_upload_step_3">তারপর উপরের মতো ☰ &gt; Runtime &gt; Run all।</string>
+    <string name="studio_open_colab_home">Colab খুলুন</string>
+    <string name="studio_help_gpu_title">\"No GPU\" বা \"usage limit\"</string>
+    <string name="studio_help_gpu_body">Colab-এর বিনামূল্যের GPU সময় প্রতিদিন সীমিত। কয়েক ঘণ্টা পর আবার চেষ্টা করুন। GPU না পেলে: ☰ &gt; Runtime &gt; Change runtime type &gt; T4 GPU &gt; Save।</string>
+    <string name="studio_help_choose_title">\"Choose files\" দেখা যাচ্ছে না</string>
+    <string name="studio_help_choose_body">নিচে ③ ধাপে যান। থেমে গেলে ③ ধাপের পাশের ▶ চেপে আবার চালান।</string>
+    <string name="studio_help_download_title">অডিও ডাউনলোড হয়নি</string>
+    <string name="studio_help_download_body">Colab-এ অডিও প্লেয়ারের ⋮ চেপে Download বাছুন। অথবা ধাপ ①-এ SAVE_TO_GOOGLE_DRIVE টিক দিয়ে Google Drive &gt; Vokal Studio থেকে আনুন।</string>
+    <string name="studio_privacy">অ্যাপ ইন্টারনেটে কিছুই পাঠায় না। এটি শুধু আপনার বাছাই করা ফাইল সেভ করে; আপনি সেগুলো নিজের Colab সেশনে খোলেন, যা Hugging Face থেকে বিনামূল্যের মডেল নামায়।</string>
+    <string name="studio_open_history">History-তে সব অডিও দেখুন</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d শব্দ</item>
         <item quantity="other">%1$d শব্দ</item>
