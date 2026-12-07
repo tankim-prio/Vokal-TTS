@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-07_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -19,6 +19,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Automatic Studio on Kaggle (no clicks), Kaggle account setup | Partially implemented | Engine tested in Colab; Kaggle API calls need the owner's phone test |
 | Studio mode: expressive speech on free Google Colab (svara-TTS Bangla/Indian English, Chatterbox-Turbo US English), emotion and sound tags, import into History | Tested (notebook) · Partially implemented (app) | Notebook tested in the owner's Colab on a T4 (see below). App side built in run 47559711293; phone test pending |
 | Own-voice sample for US English (reference-based copy in Colab) | Partially implemented | In the notebook; not yet tested with a real sample |
+| Studio Bangla engine v3: IndicF5 with emotional samples, same-voice sounds, svara backup | Partially implemented | Code and 34 Studio tests done (stand-in engines). Needs the owner's one-time setup (`studio/Vokal_Bangla_Voice_Setup.ipynb`), then a GPU test, then the APK with the copy's name |
 | Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
@@ -112,6 +113,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
     393 s including the one-time install of the English voice.
   - The Kaggle API calls themselves are not tested yet: they need the owner's Kaggle account and key on the phone.
 - 2026-12-06 — run 47577438535 (0.9.0, automatic Kaggle Studio, final): ✅ success — 93 domain tests, app tests, 23 Studio tests, signed APKs, lint.
+
+- 2026-12-07 — pull requests #6 and #5 merged into `main` with the owner's approval; main build run 47871961761 ✅.
+- 2026-12-07 — Bangla engine v3 (pull request #7): 93 domain tests and 34 Studio tests pass locally. Not yet run on a GPU.
+  Owner action: run the one-time Bangla voice setup notebook and send the copy's name.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
