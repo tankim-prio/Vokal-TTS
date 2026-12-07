@@ -130,6 +130,9 @@ fun ConnectKaggleScreen(startAtKey: Boolean, onFinished: (continueStudio: Boolea
                 Hint(stringResource(R.string.kg_s3_note))
             }
             else -> CurrentStep(AccountKind.KAGGLE, stringResource(R.string.kg_s4_title), stringResource(R.string.kg_s4_text)) {
+                SecondaryButton(stringResource(R.string.kg_s3_button), {
+                    problemOpening = !openPage(context, KaggleStudio.API_TOKENS_URL)
+                }, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
                 var username by rememberSaveable { mutableStateOf(model.account.value?.username.orEmpty()) }
                 var key by remember { mutableStateOf("") }
                 OutlinedTextField(
@@ -266,6 +269,10 @@ fun ConnectHuggingFaceScreen(onOpen: (String) -> Unit, onFinished: () -> Unit) {
             }
         } else {
             CurrentStep(AccountKind.HUGGING_FACE, stringResource(R.string.hf_t2_title), stringResource(R.string.kg_s4_text)) {
+                // Straight to the token page from here too, so the token is one tap away.
+                SecondaryButton(stringResource(R.string.hf_t1_button), {
+                    problemOpening = !openPage(context, HuggingFace.NEW_TOKEN_URL)
+                }, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
                 var token by remember { mutableStateOf("") }
                 SecretField(
                     value = token,
