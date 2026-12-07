@@ -124,6 +124,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   (arm64 11.7 MB), lint 0 errors. Not yet tested on the phone or on a GPU.
   Owner actions: connect Hugging Face (token for now), Settings → Set up Bangla voice, then send the copy's name;
   optionally create the Hugging Face OAuth app (docs/ACCOUNTS.md) and send its public client id.
+- 2026-12-08 — 0.10.1 (pull request #7): Home shows only the accounts card; the Home tab fix; "Open the token
+  page" on the Hugging Face paste step; half-finished connections show "In progress · Step X of N" with Continue
+  and Start over. Run 47903740024 ✅ — 103 domain tests, app tests, 39 Studio tests, signed APKs (arm64 11.7 MB),
+  lint passed. The first attempt (run 47900727919) did not start because of a GitHub Actions outage.
+  Not yet tested on the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
