@@ -10,11 +10,16 @@ enum class StudioVoice(val key: String, val language: VoiceLanguage, val label: 
     ENGLISH_INDIAN_MALE("en_in_male", VoiceLanguage.ENGLISH, "English (Indian) male"),
     ;
 
-    /** US English uses Chatterbox-Turbo; the others use svara-TTS. */
-    val usesSoundTags: Boolean get() = this == ENGLISH_US || this == ENGLISH_US_MINE
+    /** US English uses Chatterbox-Turbo; Bangla uses IndicF5 (sounds in the same voice); Indian English svara-TTS. */
+    val usesSoundTags: Boolean get() = this != ENGLISH_INDIAN_FEMALE && this != ENGLISH_INDIAN_MALE
 
     /** Tags this voice can perform, from [StudioTags]. */
-    val supportedTags: List<String> get() = if (usesSoundTags) StudioTags.ENGLISH else StudioTags.BANGLA
+    val supportedTags: List<String>
+        get() = when (this) {
+            ENGLISH_US, ENGLISH_US_MINE -> StudioTags.ENGLISH
+            BANGLA_FEMALE, BANGLA_MALE -> StudioTags.BANGLA
+            ENGLISH_INDIAN_FEMALE, ENGLISH_INDIAN_MALE -> StudioTags.SVARA
+        }
 
     companion object {
         fun fromKey(key: String?): StudioVoice? = entries.firstOrNull { it.key == key }

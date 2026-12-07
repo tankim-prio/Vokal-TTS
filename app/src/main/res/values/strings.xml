@@ -544,7 +544,7 @@
     <string name="studio_voice_en_us_mine">English (US) · My voice sample</string>
     <string name="studio_voice_en_in_female">English (Indian) · Female</string>
     <string name="studio_voice_en_in_male">English (Indian) · Male</string>
-    <string name="studio_voice_detail_bangla">Emotions: happy, sad, angry, afraid, surprised.</string>
+    <string name="studio_voice_detail_bangla">Most natural Bangla. All emotions, plus laugh, sigh and crying in the same voice.</string>
     <string name="studio_voice_detail_en_us">American. Laugh, sigh, gasp, whisper and some emotions.</string>
     <string name="studio_voice_detail_en_us_mine">Copies the sound of your own 10–20 s recording (not training).</string>
     <string name="studio_voice_detail_en_in">Indian accent, with emotions.</string>
@@ -622,7 +622,7 @@
     <string name="kaggle_stage_making">Making and checking the speech</string>
     <string name="kaggle_stage_download">Bringing the audio back</string>
     <string name="kaggle_stage_done">Done</string>
-    <string name="kaggle_elapsed">Time: %1$s · usually 5–12 minutes</string>
+    <string name="kaggle_elapsed">Time: %1$s · usually 6–15 minutes</string>
     <string name="kaggle_offline">No internet. Waiting…</string>
     <string name="kaggle_leave_ok">You can leave this screen. The audio will be here when you come back.</string>
     <string name="kaggle_stop">Stop waiting</string>
@@ -640,6 +640,9 @@
     <string name="kaggle_problem_other">Kaggle reported a problem.</string>
     <string name="studio_tag_hmm">🤔 Hmm</string>
     <string name="studio_tag_breath">Breath</string>
+    <string name="studio_tag_crying">😭 Crying</string>
+    <string name="studio_tag_narration">📖 Story</string>
+    <string name="studio_tag_disgust">🤢 Disgust</string>
     <string name="kaggle_problem_busy">Kaggle is busy right now. Try again in a few minutes.</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d word</item>

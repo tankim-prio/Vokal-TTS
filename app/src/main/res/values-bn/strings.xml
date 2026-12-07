@@ -537,7 +537,7 @@
     <string name="studio_voice_en_us_mine">ইংরেজি (US) · আমার কণ্ঠের নমুনা</string>
     <string name="studio_voice_en_in_female">ইংরেজি (ভারতীয়) · নারী</string>
     <string name="studio_voice_en_in_male">ইংরেজি (ভারতীয়) · পুরুষ</string>
-    <string name="studio_voice_detail_bangla">আবেগ: খুশি, দুঃখী, রাগী, ভীত, অবাক।</string>
+    <string name="studio_voice_detail_bangla">সবচেয়ে স্বাভাবিক বাংলা। সব আবেগ, সাথে একই কণ্ঠে হাসি, দীর্ঘশ্বাস ও কান্না।</string>
     <string name="studio_voice_detail_en_us">আমেরিকান। হাসি, দীর্ঘশ্বাস, হাঁপানো, ফিসফিস ও কিছু আবেগ।</string>
     <string name="studio_voice_detail_en_us_mine">আপনার নিজের ১০–২০ সেকেন্ডের রেকর্ডিংয়ের আওয়াজ নকল করে (প্রশিক্ষণ নয়)।</string>
     <string name="studio_voice_detail_en_in">ভারতীয় উচ্চারণ, আবেগসহ।</string>
@@ -615,7 +615,7 @@
     <string name="kaggle_stage_making">কথা তৈরি ও যাচাই হচ্ছে</string>
     <string name="kaggle_stage_download">অডিও আনা হচ্ছে</string>
     <string name="kaggle_stage_done">সম্পন্ন</string>
-    <string name="kaggle_elapsed">সময়: %1$s · সাধারণত ৫–১২ মিনিট</string>
+    <string name="kaggle_elapsed">সময়: %1$s · সাধারণত ৬–১৫ মিনিট</string>
     <string name="kaggle_offline">ইন্টারনেট নেই। অপেক্ষা…</string>
     <string name="kaggle_leave_ok">এই পাতা ছেড়ে যেতে পারেন। ফিরে এলে অডিও এখানে থাকবে।</string>
     <string name="kaggle_stop">অপেক্ষা বন্ধ করুন</string>
@@ -633,6 +633,9 @@
     <string name="kaggle_problem_other">Kaggle একটি সমস্যা জানিয়েছে।</string>
     <string name="studio_tag_hmm">🤔 উম</string>
     <string name="studio_tag_breath">শ্বাস</string>
+    <string name="studio_tag_crying">😭 কান্না</string>
+    <string name="studio_tag_narration">📖 গল্প বলা</string>
+    <string name="studio_tag_disgust">🤢 বিরক্তি</string>
     <string name="kaggle_problem_busy">Kaggle এখন ব্যস্ত। কয়েক মিনিট পর আবার চেষ্টা করুন।</string>
     <plurals name="tts_word_count">
         <item quantity="one">%1$d শব্দ</item>

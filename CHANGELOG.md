@@ -3,6 +3,25 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.0] — 2026-12-07
+### Added
+- **New Studio Bangla voice (engine v3):** IndicF5 by AI4Bharat, the most natural free Bangla model, speaks
+  each part by copying the tone of an emotional sample of the same voice: calm, happy, sad, angry, scared,
+  surprised, disgusted, whisper and storytelling.
+- **Sounds in Bangla:** `[laugh]`, `[chuckle]`, `[sigh]`, `[gasp]`, `[crying]`, `[sniff]`, `[cough]` and more
+  are made in the same voice and placed where you put the tag. New tag buttons: Whisper, Laugh, Crying, Sigh,
+  Gasp, Story.
+- One-time owner setup notebook (`studio/Vokal_Bangla_Voice_Setup.ipynb`) that keeps a public copy of the
+  model and its samples, so app users never need a Hugging Face account.
+
+### Changed
+- Bangla speech flows across sentences (sentences in one mood are made together) and `[hmm]` reads as a natural "হুম…".
+- If the new Bangla voice cannot be used, svara-TTS takes over by itself. English voices are unchanged.
+
+### Fixed
+- The listening check no longer ignores Bangla vowel signs, so it now notices mispronounced words when it
+  chooses the clearest take.
+
 ## [0.9.0] — 2026-12-06
 ### Added
 - **Automatic Studio on Kaggle:** choose "Kaggle · automatic", tap Start, and the app sends the job to your
