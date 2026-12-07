@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.2] — 2026-12-08
+### Changed
+- **Settings:** interface language and appearance now share one small card, each a single row of three
+  choices (English | বাংলা | Phone, Light | Dark | Phone), with Larger text below.
+- **Set up Bangla voice:** each "Agree" row now shows four short steps underneath (open the page, log in,
+  tap "Agree and access repository", come back). They hide once the row turns green Done.
+
 ## [0.10.1] — 2026-12-08
 ### Added
 - **Half-finished connections:** if you stop part-way through connecting Kaggle, Hugging Face or Colab, the

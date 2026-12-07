@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +32,6 @@ import io.github.tankimprio.voicestudio.data.AppSettings
 import io.github.tankimprio.voicestudio.data.ThemePreference
 import io.github.tankimprio.voicestudio.data.UserPreferencesRepository
 import io.github.tankimprio.voicestudio.ui.components.LinkRow
-import io.github.tankimprio.voicestudio.ui.components.OptionCard
 import io.github.tankimprio.voicestudio.ui.components.SectionLabel
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
@@ -84,44 +87,29 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
         title = stringResource(R.string.nav_settings),
         description = stringResource(R.string.settings_description),
     ) {
-        VokalCard(title = stringResource(R.string.settings_language)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OptionCard(
-                    title = stringResource(R.string.language_english),
-                    subtitle = stringResource(R.string.welcome_english_subtitle),
-                    selected = language == AppLanguage.ENGLISH,
-                    onSelect = { viewModel.setLanguage(AppLanguage.ENGLISH) },
-                )
-                OptionCard(
-                    title = stringResource(R.string.language_bangla),
-                    subtitle = stringResource(R.string.welcome_bangla_subtitle),
-                    selected = language == AppLanguage.BANGLA,
-                    onSelect = { viewModel.setLanguage(AppLanguage.BANGLA) },
-                )
-                OptionCard(
-                    title = stringResource(R.string.language_system),
-                    subtitle = stringResource(R.string.language_system_subtitle),
-                    selected = language == AppLanguage.SYSTEM,
-                    onSelect = { viewModel.setLanguage(AppLanguage.SYSTEM) },
-                )
-            }
-        }
-
-        VokalCard(title = stringResource(R.string.settings_theme)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    Triple(ThemePreference.LIGHT, R.string.theme_light, R.string.theme_light_subtitle),
-                    Triple(ThemePreference.DARK, R.string.theme_dark, R.string.theme_dark_subtitle),
-                    Triple(ThemePreference.SYSTEM, R.string.theme_system, R.string.theme_system_subtitle),
-                ).forEach { (option, title, subtitle) ->
-                    OptionCard(
-                        title = stringResource(title),
-                        subtitle = stringResource(subtitle),
-                        selected = settings.theme == option,
-                        onSelect = { viewModel.setTheme(option) },
-                    )
-                }
-            }
+        // Language and appearance in one small card: one row of three choices each.
+        VokalCard(title = stringResource(R.string.settings_look_title)) {
+            val phone = stringResource(R.string.choice_phone)
+            ChoiceRow(
+                label = stringResource(R.string.settings_language),
+                options = listOf(
+                    AppLanguage.ENGLISH to stringResource(R.string.language_english),
+                    AppLanguage.BANGLA to stringResource(R.string.language_bangla),
+                    AppLanguage.SYSTEM to phone,
+                ),
+                selected = language,
+                onSelect = viewModel::setLanguage,
+            )
+            ChoiceRow(
+                label = stringResource(R.string.settings_theme),
+                options = listOf(
+                    ThemePreference.LIGHT to stringResource(R.string.theme_light),
+                    ThemePreference.DARK to stringResource(R.string.theme_dark),
+                    ThemePreference.SYSTEM to phone,
+                ),
+                selected = settings.theme,
+                onSelect = viewModel::setTheme,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -164,6 +152,27 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** A label and one row of choices (for example English | বাংলা | Phone); the chosen one has a check. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.titleSmall)
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (value, text) ->
+                SegmentedButton(
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(text, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

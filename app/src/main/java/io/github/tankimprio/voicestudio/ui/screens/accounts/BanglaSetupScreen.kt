@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledIconButton
@@ -153,9 +154,12 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                 }
                 listOf(HuggingFace.VOICE_MODEL to R.string.bs_agree_voice, HuggingFace.SAMPLE_MODEL to R.string.bs_agree_sampler)
                     .forEach { (repo, label) ->
-                        Need(stringResource(label), access[repo] == true) {
+                        val agreed = access[repo] == true
+                        Need(stringResource(label), agreed) {
                             SecondaryButton(stringResource(R.string.bs_agree_button), { openPage(context, HuggingFace.modelPage(repo)) })
                         }
+                        // What to do on the page, in small text; hidden once it is done.
+                        if (!agreed) AgreeHowTo()
                     }
             }
             val ready = kaggle != null && huggingFace != null && access.values.none { it == false }
@@ -227,6 +231,30 @@ private fun Numbered(number: Int, title: Int, detail: Int) {
         Column {
             Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The four short steps for an "Agree" page, shown under its row. */
+@Composable
+private fun AgreeHowTo() {
+    Column(
+        modifier = Modifier.padding(start = 30.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        listOf(R.string.bs_how_1, R.string.bs_how_2, R.string.bs_how_3, R.string.bs_how_4).forEachIndexed { index, line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "${index + 1}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(line),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
