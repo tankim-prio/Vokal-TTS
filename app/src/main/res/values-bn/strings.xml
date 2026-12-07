@@ -58,17 +58,8 @@
     <string name="home_eyebrow">আপনার অডিও ওয়ার্কস্পেস</string>
     <string name="home_title">আপনার কণ্ঠে তৈরি করুন।</string>
     <string name="home_description">ন্যারেশন তৈরি করুন, নতুন কণ্ঠ ডিজাইন করুন, অথবা নিজের ব্যক্তিগত এআই কণ্ঠ বানান।</string>
-    <string name="home_hero_eyebrow">লেখা থেকে কণ্ঠ</string>
-    <string name="home_hero_title">লেখা থেকে স্বাভাবিক কণ্ঠ।</string>
-    <string name="home_hero_body">স্ক্রিপ্ট লিখুন, কণ্ঠ বাছাই করুন এবং পরবর্তী ন্যারেশন প্রস্তুত করুন।</string>
     <string name="home_hero_action">ন্যারেশন তৈরি করুন</string>
-    <string name="home_my_voice_title">আমার কণ্ঠ তৈরি করুন</string>
-    <string name="home_my_voice_subtitle">নির্দেশিত ৫–৪৫ মিনিটের রেকর্ডিং</string>
-    <string name="home_my_voice_action">ভয়েস সেটআপ শুরু করুন</string>
-    <string name="home_designer_subtitle">একটি মৌলিক আমেরিকান ইংরেজি কণ্ঠ ডিজাইন করুন</string>
     <string name="home_designer_action">কণ্ঠ ডিজাইন করুন</string>
-    <string name="home_workspace_title">আপনার ওয়ার্কস্পেস</string>
-    <string name="home_engine_note">এখনো কোনো কণ্ঠ যোগ করা হয়নি। একবার একটি ভয়েস ফাইল যোগ করলেই এই ফোনে ইন্টারনেট ছাড়া কথা তৈরি করা যাবে।</string>
     <string name="tts_script_title">আপনার স্ক্রিপ্ট</string>
     <string name="tts_script_placeholder">এখানে আপনার স্ক্রিপ্ট লিখুন বা পেস্ট করুন…</string>
     <string name="tts_estimated_duration">প্রায় %1$d মিনিট %2$d সেকেন্ডের অডিও</string>
@@ -635,6 +626,9 @@
     <string name="account_not_connected">সংযুক্ত নয়</string>
     <string name="account_connect">সংযুক্ত করুন</string>
     <string name="account_edit">এডিট</string>
+    <string name="account_in_progress">চলছে · ধাপ %1$d/%2$d</string>
+    <string name="account_continue">চালিয়ে যান</string>
+    <string name="account_start_over">আবার শুরু</string>
     <string name="account_as">@%1$s</string>
     <string name="account_detail_kaggle">স্টুডিওর জন্য ফ্রি GPU</string>
     <string name="account_detail_hf">এক চাপে, কপি ছাড়া</string>

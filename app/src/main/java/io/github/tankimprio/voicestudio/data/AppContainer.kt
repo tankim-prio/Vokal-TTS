@@ -6,6 +6,7 @@ import io.github.tankimprio.voicestudio.VokalConfig
 import io.github.tankimprio.voicestudio.ai.BanglaSetupRunner
 import io.github.tankimprio.voicestudio.ai.BanglaVoiceStore
 import io.github.tankimprio.voicestudio.ai.ColabAccountStore
+import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceAccountStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceClient
 import io.github.tankimprio.voicestudio.ai.HuggingFaceSignIn
@@ -75,6 +76,7 @@ class AppContainer(context: Context) {
 
     /** Colab has no key: only "the user signed in with Google" is remembered. */
     val colabAccount: ColabAccountStore by lazy { ColabAccountStore(appContext) }
+    val connectProgress: ConnectProgressStore by lazy { ConnectProgressStore(appContext) }
 
     /** Which copy of the Bangla studio voice Studio jobs use, and the setup's test clips. */
     val banglaVoice: BanglaVoiceStore by lazy { BanglaVoiceStore(appContext) }

@@ -3,6 +3,20 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.1] — 2026-12-08
+### Added
+- **Half-finished connections:** if you stop part-way through connecting Kaggle, Hugging Face or Colab, the
+  account shows an amber **In progress · Step X of N** label with **Continue** (opens at the saved step) and
+  **Start over**. It turns green **Connected** when finished. Only step numbers are saved, never a key.
+- **Open the token page** button on the Hugging Face paste step, so the token is one tap away.
+
+### Changed
+- **Home** now shows only **Connect your accounts** (Kaggle, Hugging Face, Colab). Generate, My Voices,
+  Projects, Studio and History stay in the bottom bar and the ☰ menu.
+
+### Fixed
+- Tapping **Home** in the bottom bar after visiting another tab (Generate, My Voices…) now always opens Home.
+
 ## [0.10.0] — 2026-12-07
 ### Added
 - **New Studio Bangla voice (engine v3):** IndicF5 by AI4Bharat, the most natural free Bangla model, speaks

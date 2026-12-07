@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceProblem
 import io.github.tankimprio.voicestudio.ai.SignInState
+import io.github.tankimprio.voicestudio.domain.accounts.ConnectProgress
 import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
 import io.github.tankimprio.voicestudio.domain.tts.KaggleStudio
 import io.github.tankimprio.voicestudio.ui.appContainer
@@ -73,16 +75,25 @@ fun ConnectKaggleScreen(startAtKey: Boolean, onFinished: (continueStudio: Boolea
     val model = vokalViewModel { KaggleSetupViewModel(it.kaggleAccounts, it.kaggleClient, it.kaggleRunner) }
     val check by model.check.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val progress = appContainer().connectProgress
     val steps = listOf(
         stringResource(R.string.kg_s1),
         stringResource(R.string.kg_s2),
         stringResource(R.string.kg_s3),
         stringResource(R.string.kg_s4),
     )
-    var step by rememberSaveable { mutableIntStateOf(if (startAtKey) 3 else 0) }
+    // A half-finished connection continues at its saved step; "change key only" goes straight to the key.
+    var step by rememberSaveable {
+        mutableIntStateOf(if (startAtKey) 3 else ConnectProgress.resumeStep(progress.get(ConnectProgressStore.KAGGLE), total = 4))
+    }
     var problemOpening by remember { mutableStateOf(false) }
     val markOpened = rememberAutoAdvance(step, last = 3) { step++ }
     val name = stringResource(R.string.account_kaggle)
+    fun saveProgress() {
+        if (!startAtKey) progress.save(ConnectProgressStore.KAGGLE, ConnectProgress(step, total = 4))
+    }
+    LaunchedEffect(step) { if (step > 0) saveProgress() }
+    LaunchedEffect(check) { if (check is KaggleCheck.Connected) progress.clear(ConnectProgressStore.KAGGLE) }
 
     if (check is KaggleCheck.Connected) {
         val account by model.account.collectAsStateWithLifecycle()
@@ -114,7 +125,10 @@ fun ConnectKaggleScreen(startAtKey: Boolean, onFinished: (continueStudio: Boolea
         StepBar(steps.size, step)
         fun open(url: String) {
             problemOpening = !openPage(context, url)
-            if (!problemOpening) markOpened(step)
+            if (!problemOpening) {
+                saveProgress()
+                markOpened(step)
+            }
         }
         when (step) {
             0 -> CurrentStep(AccountKind.KAGGLE, stringResource(R.string.kg_s1_title), stringResource(R.string.kg_s1_text)) {
@@ -178,11 +192,24 @@ fun ConnectHuggingFaceScreen(onOpen: (String) -> Unit, onFinished: () -> Unit) {
     val state by signIn.state.collectAsStateWithLifecycle()
     val account by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var useToken by rememberSaveable { mutableStateOf(!signIn.available) }
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    val progress = container.connectProgress
+    val saved = progress.get(ConnectProgressStore.HUGGING_FACE)
+    var useToken by rememberSaveable { mutableStateOf(!signIn.available || saved?.tokenMode == true) }
+    // Continue a half-finished connection. The sign-in path's step 2 only makes sense while the
+    // sign-in page is still open, so otherwise it starts again at step 1.
+    var step by rememberSaveable {
+        val resume = ConnectProgress.resumeStep(saved, total = 2, tokenMode = useToken)
+        val signInOpen = state is SignInState.Waiting || state is SignInState.Checking
+        mutableIntStateOf(if (!useToken && !signInOpen) 0 else resume)
+    }
     var problemOpening by remember { mutableStateOf(false) }
     val markOpened = rememberAutoAdvance(step, last = 1) { step++ }
     val name = stringResource(R.string.account_hf)
+    fun saveProgress() = progress.save(ConnectProgressStore.HUGGING_FACE, ConnectProgress(step, total = 2, tokenMode = useToken))
+    LaunchedEffect(step, useToken) { if (step > 0) saveProgress() }
+    LaunchedEffect(state, account) {
+        if (state is SignInState.Done && account != null) progress.clear(ConnectProgressStore.HUGGING_FACE)
+    }
 
     // A fresh visit starts clean (a sign-in still in progress is kept).
     LaunchedEffect(Unit) {
@@ -226,7 +253,10 @@ fun ConnectHuggingFaceScreen(onOpen: (String) -> Unit, onFinished: () -> Unit) {
                         {
                             val url = signIn.begin()
                             problemOpening = url == null || !openPage(context, url)
-                            if (!problemOpening) step = 1
+                            if (!problemOpening) {
+                                saveProgress()
+                                step = 1
+                            }
                         },
                         icon = VokalIcons.ArrowRight,
                         modifier = Modifier.fillMaxWidth(),
@@ -263,7 +293,10 @@ fun ConnectHuggingFaceScreen(onOpen: (String) -> Unit, onFinished: () -> Unit) {
             CurrentStep(AccountKind.HUGGING_FACE, stringResource(R.string.hf_t1_title), stringResource(R.string.hf_t1_text)) {
                 PrimaryButton(stringResource(R.string.hf_t1_button), {
                     problemOpening = !openPage(context, HuggingFace.NEW_TOKEN_URL)
-                    if (!problemOpening) markOpened(0)
+                    if (!problemOpening) {
+                        saveProgress()
+                        markOpened(0)
+                    }
                 }, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
                 Hint(stringResource(R.string.connect_come_back))
             }
@@ -321,6 +354,7 @@ fun HuggingFaceProblem.messageRes(): Int = when (this) {
 @Composable
 fun ConnectColabScreen(onFinished: () -> Unit) {
     val colab = appContainer().colabAccount
+    val progress = appContainer().connectProgress
     val ready by colab.ready.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var finished by rememberSaveable { mutableStateOf(false) }
@@ -348,9 +382,11 @@ fun ConnectColabScreen(onFinished: () -> Unit) {
         CurrentStep(AccountKind.COLAB, stringResource(R.string.co_s1_title), stringResource(R.string.co_s1_text)) {
             PrimaryButton(stringResource(R.string.co_s1_button), {
                 problemOpening = !openPage(context, COLAB_URL)
+                if (!problemOpening) progress.save(ConnectProgressStore.COLAB, ConnectProgress(0, total = 1))
             }, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
             SecondaryButton(stringResource(R.string.co_confirm), {
                 colab.setReady(true)
+                progress.clear(ConnectProgressStore.COLAB)
                 finished = true
             }, icon = VokalIcons.Check, modifier = Modifier.fillMaxWidth())
             Hint(stringResource(R.string.co_s1_note))

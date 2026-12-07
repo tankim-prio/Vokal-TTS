@@ -2,6 +2,7 @@ package io.github.tankimprio.voicestudio.ai
 
 import android.content.Context
 import io.github.tankimprio.voicestudio.VokalConfig
+import io.github.tankimprio.voicestudio.domain.accounts.ConnectProgress
 import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,5 +52,39 @@ class BanglaVoiceStore(context: Context) {
 
     private companion object {
         const val REPO = "repo"
+    }
+}
+
+/**
+ * Remembers half-finished account connections ("In progress · Step 2 of 4") so the user can
+ * continue later. Only step numbers are kept: never a key, token or username.
+ */
+class ConnectProgressStore(context: Context) {
+    private val prefs = context.getSharedPreferences("connect_progress", Context.MODE_PRIVATE)
+    private val _progress = MutableStateFlow(read())
+    val progress: StateFlow<Map<String, ConnectProgress>> = _progress.asStateFlow()
+
+    fun get(service: String): ConnectProgress? = _progress.value[service]
+
+    fun save(service: String, progress: ConnectProgress) {
+        if (_progress.value[service] == progress) return
+        prefs.edit().putString(service, progress.encode()).apply()
+        _progress.value = _progress.value + (service to progress)
+    }
+
+    fun clear(service: String) {
+        if (service !in _progress.value) return
+        prefs.edit().remove(service).apply()
+        _progress.value = _progress.value - service
+    }
+
+    private fun read(): Map<String, ConnectProgress> =
+        SERVICES.mapNotNull { service -> ConnectProgress.decode(prefs.getString(service, null))?.let { service to it } }.toMap()
+
+    companion object {
+        const val KAGGLE = "kaggle"
+        const val HUGGING_FACE = "huggingface"
+        const val COLAB = "colab"
+        private val SERVICES = listOf(KAGGLE, HUGGING_FACE, COLAB)
     }
 }

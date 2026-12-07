@@ -65,17 +65,8 @@
     <string name="home_eyebrow">Your audio workspace</string>
     <string name="home_title">Create with your voice.</string>
     <string name="home_description">Generate narration, design a new voice, or create your own personal AI voice.</string>
-    <string name="home_hero_eyebrow">Text to Speech</string>
-    <string name="home_hero_title">Words into natural speech.</string>
-    <string name="home_hero_body">Write a script, choose a voice and prepare your next narration.</string>
     <string name="home_hero_action">Create narration</string>
-    <string name="home_my_voice_title">Create My Voice</string>
-    <string name="home_my_voice_subtitle">Guided 5–45 minute recording</string>
-    <string name="home_my_voice_action">Start voice setup</string>
-    <string name="home_designer_subtitle">Design an original American English voice</string>
     <string name="home_designer_action">Design a voice</string>
-    <string name="home_workspace_title">Your workspace</string>
-    <string name="home_engine_note">No voice added yet. Add a voice file once to generate speech offline on this phone.</string>
     <string name="tts_script_title">Your script</string>
     <string name="tts_script_placeholder">Type or paste your script here…</string>
     <string name="tts_estimated_duration">about %1$d min %2$d s of audio</string>
@@ -642,6 +633,9 @@
     <string name="account_not_connected">Not connected</string>
     <string name="account_connect">Connect</string>
     <string name="account_edit">Edit</string>
+    <string name="account_in_progress">In progress · Step %1$d of %2$d</string>
+    <string name="account_continue">Continue</string>
+    <string name="account_start_over">Start over</string>
     <string name="account_as">@%1$s</string>
     <string name="account_detail_kaggle">Free GPU for Studio</string>
     <string name="account_detail_hf">One tap, no copying</string>

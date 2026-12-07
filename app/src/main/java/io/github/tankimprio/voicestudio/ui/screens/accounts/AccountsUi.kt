@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
+import io.github.tankimprio.voicestudio.domain.accounts.ConnectProgress
 import io.github.tankimprio.voicestudio.ui.appContainer
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.DangerButton
@@ -58,15 +60,16 @@ import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 
-enum class AccountKind(val label: Int, val letters: String) {
-    KAGGLE(R.string.account_kaggle, "K"),
-    HUGGING_FACE(R.string.account_hf, "HF"),
-    COLAB(R.string.account_colab, "Co"),
+enum class AccountKind(val label: Int, val letters: String, val progressKey: String) {
+    KAGGLE(R.string.account_kaggle, "K", ConnectProgressStore.KAGGLE),
+    HUGGING_FACE(R.string.account_hf, "HF", ConnectProgressStore.HUGGING_FACE),
+    COLAB(R.string.account_colab, "Co", ConnectProgressStore.COLAB),
 }
 
 /**
  * The accounts card used on Home and in Settings: one row per service, green with "Connected" and
- * an Edit button when connected, a Connect button when not.
+ * an Edit button when connected, amber "In progress" with Continue and Start over when a connection
+ * was left half-way, and a Connect button otherwise.
  */
 @Composable
 fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
@@ -74,6 +77,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
     val kaggle by container.kaggleAccounts.account.collectAsStateWithLifecycle()
     val huggingFace by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
     val colab by container.colabAccount.ready.collectAsStateWithLifecycle()
+    val progress by container.connectProgress.progress.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<AccountKind?>(null) }
     val connected = listOf(kaggle != null, huggingFace != null, colab).count { it }
 
@@ -99,6 +103,8 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             detail = kaggle?.let { stringResource(R.string.account_as, it.username) } ?: stringResource(R.string.account_detail_kaggle),
             onConnect = { onOpen(Routes.CONNECT_KAGGLE) },
             onEdit = { editing = AccountKind.KAGGLE },
+            progress = progress[ConnectProgressStore.KAGGLE],
+            onStartOver = { container.connectProgress.clear(ConnectProgressStore.KAGGLE) },
         )
         AccountRow(
             kind = AccountKind.HUGGING_FACE,
@@ -107,6 +113,11 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
                 ?: stringResource(if (container.huggingFaceSignIn.available) R.string.account_detail_hf else R.string.account_detail_hf_token),
             onConnect = { onOpen(Routes.CONNECT_HUGGING_FACE) },
             onEdit = { editing = AccountKind.HUGGING_FACE },
+            progress = progress[ConnectProgressStore.HUGGING_FACE],
+            onStartOver = {
+                container.huggingFaceSignIn.reset()
+                container.connectProgress.clear(ConnectProgressStore.HUGGING_FACE)
+            },
         )
         AccountRow(
             kind = AccountKind.COLAB,
@@ -114,6 +125,8 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             detail = stringResource(if (colab) R.string.account_detail_colab_ready else R.string.account_detail_colab),
             onConnect = { onOpen(Routes.CONNECT_COLAB) },
             onEdit = { editing = AccountKind.COLAB },
+            progress = progress[ConnectProgressStore.COLAB],
+            onStartOver = { container.connectProgress.clear(ConnectProgressStore.COLAB) },
             readyOnly = true,
         )
     }
@@ -129,6 +142,9 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             onDismiss = { editing = null },
             onAnother = {
                 editing = null
+                // Another account starts from step 1.
+                container.connectProgress.clear(kind.progressKey)
+                if (kind == AccountKind.HUGGING_FACE) container.huggingFaceSignIn.reset()
                 onOpen(kind.connectRoute())
             },
             onKeyOnly = if (kind == AccountKind.KAGGLE) {
@@ -141,6 +157,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             },
             onDisconnect = {
                 editing = null
+                container.connectProgress.clear(kind.progressKey)
                 when (kind) {
                     AccountKind.KAGGLE -> container.kaggleAccounts.remove()
                     AccountKind.HUGGING_FACE -> container.huggingFaceAccounts.remove()
@@ -164,21 +181,30 @@ private fun AccountRow(
     detail: String,
     onConnect: () -> Unit,
     onEdit: () -> Unit,
+    progress: ConnectProgress?,
+    onStartOver: () -> Unit,
     readyOnly: Boolean = false,
 ) {
     val success = VokalTheme.extraColors.success
+    val warning = VokalTheme.extraColors.warning
+    // A connected account wins over any old half-finished attempt.
+    val inProgress = if (connected) null else progress
     val name = stringResource(kind.label)
-    val status = stringResource(
-        when {
-            !connected -> R.string.account_not_connected
-            readyOnly -> R.string.account_ready
-            else -> R.string.account_connected
-        },
-    )
+    val status = when {
+        inProgress != null -> stringResource(R.string.account_in_progress, inProgress.shownStep, inProgress.total)
+        !connected -> stringResource(R.string.account_not_connected)
+        readyOnly -> stringResource(R.string.account_ready)
+        else -> stringResource(R.string.account_connected)
+    }
+    val accent = when {
+        connected -> success
+        inProgress != null -> warning
+        else -> null
+    }
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = if (connected) success.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (connected) success.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant),
+        color = accent?.copy(alpha = 0.10f) ?: MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, accent?.copy(alpha = 0.45f) ?: MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -189,13 +215,16 @@ private fun AccountRow(
             ServiceTile(kind)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(name, style = MaterialTheme.typography.titleSmall)
-                Pill(status, good = connected)
+                Pill(status, good = connected, inProgress = inProgress != null)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (connected) {
-                SecondaryButton(stringResource(R.string.account_edit), onEdit)
-            } else {
-                PrimaryButton(stringResource(R.string.account_connect), onConnect)
+            when {
+                connected -> SecondaryButton(stringResource(R.string.account_edit), onEdit)
+                inProgress != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    PrimaryButton(stringResource(R.string.account_continue), onConnect)
+                    LinkButton(stringResource(R.string.account_start_over), onStartOver)
+                }
+                else -> PrimaryButton(stringResource(R.string.account_connect), onConnect)
             }
         }
     }
@@ -219,15 +248,27 @@ fun ServiceTile(kind: AccountKind) {
     }
 }
 
-/** Small rounded status label; "good" is green with a check, so the state is never shown by colour alone. */
+/**
+ * Small rounded status label; "good" is green with a check, "in progress" amber with a clock, so the
+ * state is never shown by colour alone.
+ */
 @Composable
-fun Pill(text: String, good: Boolean, modifier: Modifier = Modifier) {
+fun Pill(text: String, good: Boolean, modifier: Modifier = Modifier, inProgress: Boolean = false) {
     val success = VokalTheme.extraColors.success
+    val warning = VokalTheme.extraColors.warning
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = if (good) success.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (good) success else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = when {
+            good -> success.copy(alpha = 0.16f)
+            inProgress -> warning.copy(alpha = 0.18f)
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        },
+        contentColor = when {
+            good -> success
+            inProgress -> warning
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
@@ -235,6 +276,7 @@ fun Pill(text: String, good: Boolean, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (good) Icon(VokalIcons.Check, contentDescription = null, modifier = Modifier.size(14.dp))
+            if (inProgress && !good) Icon(VokalIcons.Clock, contentDescription = null, modifier = Modifier.size(14.dp))
             Text(text, style = MaterialTheme.typography.labelMedium)
         }
     }
