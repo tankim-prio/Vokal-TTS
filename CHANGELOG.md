@@ -11,12 +11,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Sounds in Bangla:** `[laugh]`, `[chuckle]`, `[sigh]`, `[gasp]`, `[crying]`, `[sniff]`, `[cough]` and more
   are made in the same voice and placed where you put the tag. New tag buttons: Whisper, Laugh, Crying, Sigh,
   Gasp, Story.
-- One-time owner setup notebook (`studio/Vokal_Bangla_Voice_Setup.ipynb`) that keeps a public copy of the
-  model and its samples, so app users never need a Hugging Face account.
+- **Accounts** on Home and in Settings → Manage: Kaggle, Hugging Face and Google Colab, each green with
+  **Connected** and **Edit** (use another account, change the key, disconnect), or **Connect**.
+- **Step-by-step connect screens**: one step at a time with a progress bar and the list of steps; the next
+  step opens by itself when you come back from the page. Kaggle in 4 steps with a **Paste** button;
+  **Sign in with Hugging Face** (nothing to copy) or a pasted token; Colab with Google sign-in.
+- **Set up Bangla voice** (owner, once) from Settings: runs on your Kaggle, ticks the two Agree pages by
+  itself, and plays four test clips at the end. Studio uses the new voice at once.
+- The same setup as a Colab notebook (`studio/Vokal_Bangla_Voice_Setup.ipynb`), as a fallback.
 
 ### Changed
 - Bangla speech flows across sentences (sentences in one mood are made together) and `[hmm]` reads as a natural "হুম…".
 - If the new Bangla voice cannot be used, svara-TTS takes over by itself. English voices are unchanged.
+
+### Security
+- Hugging Face sign-in uses OAuth with PKCE and a checked random state; no secret is in the app.
+- Every key and token is encrypted with its own Android Keystore key; the Kaggle key is sent only to Kaggle
+  (redirects are followed by hand) and only over HTTPS.
+- The Bangla setup's private Kaggle script, which holds the Hugging Face token, is deleted when it ends.
 
 ### Fixed
 - The listening check no longer ignores Bangla vowel signs, so it now notices mispronounced words when it

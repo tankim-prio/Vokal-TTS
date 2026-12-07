@@ -2,15 +2,25 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.9.0)
-- No account, no analytics, no ads.
-- Internet (0.9.0) is used for one thing only: Studio on the user's own Kaggle account, after the user
-  connected it. The app then sends the script, the chosen voice and quality to `api.kaggle.com` as a private
-  notebook in that account, and downloads the finished audio and a small report. Nothing else is sent, and
-  nothing is sent to the developer or any other service.
-- The Kaggle username and API key are stored only on the phone; the key is encrypted with an Android Keystore
-  key (AES-GCM) that never leaves the device. "Kaggle account → Remove" deletes both. App data is excluded
-  from backups.
+## Current version (0.10.0)
+- No app account, no analytics, no ads. The app never sees a password: every sign-in happens on the
+  service's own page (Kaggle, Hugging Face, Google) in a browser tab.
+- Internet is used only for the user's own accounts, after the user connected them, always over HTTPS:
+  - **Kaggle** (`api.kaggle.com`): Studio sends the script, the chosen voice, the quality and the name of the
+    Bangla voice copy as a private notebook in the user's account, and downloads the finished audio and a small
+    report. Downloads follow redirects by hand so the Kaggle key is sent only to Kaggle's own hosts.
+  - **Hugging Face** (`huggingface.co`): only to connect the account (sign-in, or checking a pasted token), to
+    check whether the user agreed to the two AI4Bharat model pages, and for the owner's one-time Bangla voice
+    setup. Sign-in uses OAuth with PKCE and a random state value; the app asks only for: username, reading the
+    gated models the user agreed to, and creating the one repository the app makes (`contribute-repos`).
+  - **Colab**: nothing is sent by the app; Colab gives apps no key. The app only remembers "signed in".
+  - Nothing is sent to the developer or any other service.
+- Keys and tokens (Kaggle key, Hugging Face token) are stored only on the phone, each encrypted with its own
+  Android Keystore key (AES-GCM) that never leaves the device. Settings → Accounts → Edit → Disconnect deletes
+  them. App data is excluded from backups and device transfer.
+- The owner's Bangla voice setup puts the Hugging Face token into a **private** script on the owner's own
+  Kaggle account (the script needs it to save the voice copy). The script never prints or reports the token,
+  and the app deletes the script from Kaggle as soon as the setup finishes, fails or is stopped.
 - Microphone (`RECORD_AUDIO`) is requested only when the user starts recording, after an explanation.
   Recording stops if the app is hidden; nothing records in the background.
 - Personal voice data is stored only in private app storage:

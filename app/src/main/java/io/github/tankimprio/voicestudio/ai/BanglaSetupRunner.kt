@@ -83,11 +83,13 @@ class BanglaSetupRunner(
         }
     }
 
-    /** Stops waiting. A run already started on Kaggle finishes there and uses only its own time. */
+    /** Stops the setup and deletes its private script from Kaggle (which also stops a run there). */
     fun stop() {
         job?.cancel()
+        val sent = prefs.getBoolean(SENT, false)
         prefs.edit().clear().apply()
         _state.value = BanglaSetupRun.Idle
+        if (sent) removeScript()
     }
 
     fun dismiss() {
@@ -156,20 +158,32 @@ class BanglaSetupRunner(
             File(voice.testsDir, file.name).also { client.download(account, file, it, MAX_TEST_BYTES) }
         }
         voice.save(repo)
-        // The script held the Hugging Face token; delete it from Kaggle now that it is done.
-        try {
-            client.delete(account, BanglaSetup.KERNEL_SLUG)
-        } catch (e: Exception) {
-            // Best effort: the notebook is private either way.
-        }
         prefs.edit().clear().apply()
+        removeScript()
         _state.value = BanglaSetupRun.Done(repo, tests.sortedBy { BanglaSetup.TESTS.indexOf(it.name.removePrefix(BanglaSetup.TEST_PREFIX).removeSuffix(".wav")) })
         return true
     }
 
     private fun fail(problem: KaggleProblem, detail: String) {
+        val sent = prefs.getBoolean(SENT, false)
         prefs.edit().clear().apply()
         _state.value = BanglaSetupRun.Failed(problem, detail)
+        if (sent) removeScript()
+    }
+
+    /**
+     * The setup script carries the Hugging Face token, so it is deleted from Kaggle as soon as it is
+     * finished, failed or stopped. Best effort: the script is private to the owner either way.
+     */
+    private fun removeScript() {
+        val account = kaggle.account.value ?: return
+        scope.launch {
+            try {
+                client.delete(account, BanglaSetup.KERNEL_SLUG)
+            } catch (e: Exception) {
+                // Nothing more to do: the notebook stays private.
+            }
+        }
     }
 
     private companion object {
