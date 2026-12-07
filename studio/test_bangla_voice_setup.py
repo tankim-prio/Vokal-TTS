@@ -48,8 +48,27 @@ def test_model_card_credits_ai4bharat_and_keeps_their_terms():
 def test_workers_compile_and_the_notebook_is_current():
     ast.parse(setup.SAMPLER_WORKER)
     ast.parse(setup.VOICE_WORKER)
+    import base64
+    import re
+    import zlib
+
+    def unpacked(notebook):
+        # The packed engine differs between zlib versions, so compare what it unpacks to.
+        cells = []
+        for cell in notebook["cells"]:
+            source = "".join(cell["source"])
+            match = re.match(r'SOURCE = "([^"]+)"\n', source)
+            if match:
+                source = zlib.decompress(base64.b64decode(match.group(1))).decode("utf-8") + source[match.end():]
+            cells.append((cell["cell_type"], source))
+        return cells
+
     with open(builder.TARGET, encoding="utf-8") as handle:
-        assert handle.read() == builder.text(), "run: python studio/build_bangla_setup.py"
-    for cell in json.loads(builder.text())["cells"]:
-        if cell["cell_type"] == "code":
-            ast.parse("".join(cell["source"]))
+        saved = unpacked(json.load(handle))
+    built = unpacked(builder.build())
+    assert saved == built, "run: python studio/build_bangla_setup.py"
+    with open(os.path.join(os.path.dirname(__file__), builder.SOURCE), encoding="utf-8") as handle:
+        assert handle.read() in built[2][1]
+    for kind, source in built:
+        if kind == "code":
+            ast.parse(source)
