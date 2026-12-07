@@ -215,6 +215,18 @@ def parse_job(data: bytes) -> Tuple[str, Voice, bool]:
     return text, voice, job.get("own_voice_confirmed") is True
 
 
+REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}/[A-Za-z0-9][A-Za-z0-9._-]{0,95}")
+
+
+def job_bangla_repo(data: bytes) -> Optional[str]:
+    """The owner's copy of the Bangla voice named in the Studio file, if it has the safe shape."""
+    try:
+        repo = json.loads(data.decode("utf-8-sig")).get("bangla_repo")
+    except (UnicodeDecodeError, ValueError, AttributeError):
+        return None
+    return repo if isinstance(repo, str) and REPO_RE.fullmatch(repo) else None
+
+
 def job_quality(data: bytes) -> str:
     """"best" (checked takes, slower) or "fast"."""
     try:
@@ -1044,8 +1056,9 @@ class BanglaEngine:
     env = f"{WORK_DIR}/bangla-env"
     rate = SAMPLE_RATE
 
-    def __init__(self, gender: str) -> None:
+    def __init__(self, gender: str, repo: Optional[str] = None) -> None:
         self.gender = gender
+        self.repo = repo or BANGLA_REPO
         self.model_dir: Optional[str] = None
         self.texts: Dict[str, str] = {}
         self.seed = int(time.time()) % 100_000
@@ -1053,12 +1066,12 @@ class BanglaEngine:
     def load(self) -> None:
         if self.model_dir is not None:
             return
-        if not BANGLA_REPO:
+        if not self.repo or not REPO_RE.fullmatch(self.repo):
             raise RuntimeError("the Bangla voice copy is not set up yet")
         from huggingface_hub import snapshot_download
 
         say("Loading the Bangla studio voice (IndicF5, about 1.4 GB the first time)...")
-        model_dir = snapshot_download(BANGLA_REPO)
+        model_dir = snapshot_download(self.repo)
         with open(f"{model_dir}/vokal/samples.json", encoding="utf-8") as handle:
             self.texts = json.load(handle)["samples"][self.gender]
         marker = f"{self.env}/.vokal-ready"
@@ -1204,7 +1217,7 @@ def make_sounds(plan: Plan, indices: Sequence[int], reference: Optional[str], ra
 
 
 def run(text: str, voice_label: str, reference: Optional[str] = None, quality: str = "best",
-        out_dir: str = "/content/vokal-output") -> Tuple[str, Dict[str, object]]:
+        out_dir: str = "/content/vokal-output", bangla_repo: Optional[str] = None) -> Tuple[str, Dict[str, object]]:
     """Makes one WAV file from the script. Returns its path and a report."""
     voice = VOICES[voice_label]
     script = parse_script(text)
@@ -1216,7 +1229,8 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
 
     engine: object
     if voice.engine == "bangla":
-        engine = _cached("bangla-" + str(voice.speaker), lambda: BanglaEngine(str(voice.speaker)))
+        repo = bangla_repo if bangla_repo and REPO_RE.fullmatch(bangla_repo) else BANGLA_REPO
+        engine = _cached(f"bangla-{voice.speaker}-{repo}", lambda: BanglaEngine(str(voice.speaker), repo))
         try:
             engine.load()
         except Exception as error:
@@ -1311,7 +1325,8 @@ def kaggle_main() -> None:
         text, voice, _ = parse_job(JOB_BYTES)
         if voice.key == "en_us_mine":
             raise ValueError("Your own voice sample works only in Colab.")
-        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out")
+        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out",
+                           bangla_repo=job_bangla_repo(JOB_BYTES))
         name = os.path.basename(path)
         shutil.move(path, os.path.join(KAGGLE_OUT, name))
         status = {"ok": True, "file": name, **report}

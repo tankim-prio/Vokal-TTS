@@ -334,9 +334,10 @@ def _run_with_fakes(tmp_path, monkeypatch, fail_load=False):
     monkeypatch.setattr(vs, "remove_rumble", lambda audio, rate=vs.SAMPLE_RATE: audio)
     bangla, turbo, svara = _FakeBangla("female"), _FakeTurbo(), _FakeSvara()
     bangla.fail_load = fail_load
-    monkeypatch.setattr(vs, "_CACHE", {"bangla-female": bangla, "turbo": turbo, "svara": svara})
+    monkeypatch.setattr(vs, "_CACHE", {"bangla-female-me/vokal-bangla": bangla, "turbo": turbo, "svara": svara})
     path, report = vs.run("[happy] আজ খুব ভালো দিন! [laugh] সত্যি বলছি। [crying] আমি দুঃখিত।",
-                          "Bangla - Female", quality="fast", out_dir=str(tmp_path / "out"))
+                          "Bangla - Female", quality="fast", out_dir=str(tmp_path / "out"),
+                          bangla_repo="me/vokal-bangla")
     return path, report, bangla, turbo, svara
 
 
@@ -355,3 +356,12 @@ def test_run_falls_back_to_svara_when_the_copy_is_missing(tmp_path, monkeypatch)
     _, report, _, _, svara = _run_with_fakes(tmp_path, monkeypatch, fail_load=True)
     assert report["engine"] == "svara"
     assert svara.spoken[0] == "Bengali (Female): আজ খুব ভালো দিন! <happy>"
+
+
+def test_studio_file_names_the_bangla_copy_only_in_a_safe_shape():
+    assert vs.job_bangla_repo(b'{"bangla_repo":"me/vokal-bangla"}') == "me/vokal-bangla"
+    assert vs.job_bangla_repo(b'{"bangla_repo":"me/../x"}') is None
+    assert vs.job_bangla_repo(b'{"bangla_repo":"https://evil/x"}') is None
+    assert vs.job_bangla_repo(b'{}') is None
+    assert vs.job_bangla_repo(b'not json') is None
+    assert vs.BanglaEngine("female", "me/vokal-bangla").repo == "me/vokal-bangla"

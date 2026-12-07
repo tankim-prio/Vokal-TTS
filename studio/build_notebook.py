@@ -99,8 +99,10 @@ if TEXT_SOURCE.startswith("Studio file"):
         raise SystemExit(str(problem))
     voice_label = voice.label
     QUALITY = job_quality(job_bytes)
+    bangla_repo = job_bangla_repo(job_bytes)
 else:
     text, voice_label, own_voice_ok = TEXT, VOICE, I_CONFIRM_THE_SAMPLE_IS_MY_OWN_VOICE
+    bangla_repo = None
 
 reference = None
 if voice_label == "English (US) - My voice sample":
@@ -112,7 +114,7 @@ if voice_label == "English (US) - My voice sample":
         raise SystemExit("No voice sample was chosen.")
     reference = prepare_reference("/content/" + list(sample.keys())[0])
 
-audio_path, studio_report = run(text, voice_label, reference, QUALITY)
+audio_path, studio_report = run(text, voice_label, reference, QUALITY, bangla_repo=bangla_repo)
 display(Audio(audio_path))
 
 if SAVE_TO_GOOGLE_DRIVE:
@@ -191,7 +193,8 @@ def kaggle_main() -> None:
         text, voice, _ = parse_job(JOB_BYTES)
         if voice.key == "en_us_mine":
             raise ValueError("Your own voice sample works only in Colab.")
-        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out")
+        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out",
+                           bangla_repo=job_bangla_repo(JOB_BYTES))
         name = os.path.basename(path)
         shutil.move(path, os.path.join(KAGGLE_OUT, name))
         status = {"ok": True, "file": name, **report}

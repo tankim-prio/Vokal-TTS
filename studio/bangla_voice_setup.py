@@ -354,6 +354,34 @@ def try_voice(setup: Setup) -> List[str]:
     return [item["path"] for item in items]
 
 
+def whisper_listener():
+    """Whisper large-v3-turbo (MIT) as a Bangla listener. Returns (heard_fn, release_fn)."""
+    import librosa
+    import torch
+    from transformers import pipeline
+
+    say("Loading the listening check (Whisper)...")
+    pipe = pipeline("automatic-speech-recognition", model="openai/whisper-large-v3-turbo", device=0,
+                    torch_dtype=torch.float16)
+
+    def heard(audio) -> str:
+        sample = librosa.resample(audio, orig_sr=RATE, target_sr=16000)
+        return pipe({"raw": sample, "sampling_rate": 16000},
+                    generate_kwargs={"language": "bengali", "task": "transcribe"})["text"]
+
+    def release() -> None:
+        nonlocal pipe
+        pipe = None
+        torch.cuda.empty_cache()
+
+    return heard, release
+
+
+def scrub(message: str, secret: str) -> str:
+    """Error text without the token, in case a library repeats it."""
+    return message.replace(secret, "***") if secret else message
+
+
 def upload(setup: Setup) -> str:
     from huggingface_hub import HfApi
 

@@ -1,5 +1,7 @@
 package io.github.tankimprio.voicestudio.domain.tts
 
+import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
+
 /** The voices of the Colab Studio notebook. Keys must match `VOICES` in studio/vokal_studio.py. */
 enum class StudioVoice(val key: String, val language: VoiceLanguage, val label: String) {
     BANGLA_FEMALE("bn_female", VoiceLanguage.BANGLA, "Bangla female"),
@@ -49,6 +51,7 @@ object StudioJob {
         ownVoiceConfirmed: Boolean = false,
         quality: String? = null,
         jobId: String? = null,
+        banglaRepo: String? = null,
     ): String =
         buildString {
             append("{\"app\":\"vokal-tts\",\"version\":").append(VERSION)
@@ -56,6 +59,10 @@ object StudioJob {
             append(",\"own_voice_confirmed\":").append(ownVoiceConfirmed && voice == StudioVoice.ENGLISH_US_MINE)
             if (quality != null) append(",\"quality\":").append(quote(quality))
             if (jobId != null) append(",\"job_id\":").append(quote(jobId))
+            // The owner's copy of the Bangla voice, only for the Bangla voices and only in the safe shape.
+            if (voice.language == VoiceLanguage.BANGLA && HuggingFace.isRepoId(banglaRepo)) {
+                append(",\"bangla_repo\":").append(quote(banglaRepo!!))
+            }
             append(",\"text\":").append(quote(text))
             append("}")
         }

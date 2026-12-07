@@ -58,21 +58,33 @@ object KaggleStudio {
         return template.replace(PLACEHOLDER, encoded)
     }
 
-    fun saveKernelBody(username: String, script: String): String = buildString {
-        append("{\"slug\":").append(StudioJob.quote("${username.trim()}/$KERNEL_SLUG"))
-        append(",\"newTitle\":").append(StudioJob.quote(KERNEL_TITLE))
-        append(",\"text\":").append(StudioJob.quote(script))
-        append(",\"language\":\"python\",\"kernelType\":\"script\"")
-        append(",\"isPrivate\":true,\"enableGpu\":true,\"enableInternet\":true")
-        append(",\"datasetDataSources\":[],\"kernelDataSources\":[],\"competitionDataSources\":[]")
-        append(",\"modelDataSources\":[],\"categoryIds\":[]}")
+    fun saveKernelBody(username: String, script: String, slug: String = KERNEL_SLUG, title: String = KERNEL_TITLE): String =
+        buildString {
+            append("{\"slug\":").append(StudioJob.quote("${username.trim()}/$slug"))
+            append(",\"newTitle\":").append(StudioJob.quote(title))
+            append(",\"text\":").append(StudioJob.quote(script))
+            append(",\"language\":\"python\",\"kernelType\":\"script\"")
+            append(",\"isPrivate\":true,\"enableGpu\":true,\"enableInternet\":true")
+            append(",\"datasetDataSources\":[],\"kernelDataSources\":[],\"competitionDataSources\":[]")
+            append(",\"modelDataSources\":[],\"categoryIds\":[]}")
+        }
+
+    fun kernelBody(username: String, slug: String = KERNEL_SLUG): String =
+        "{\"userName\":${StudioJob.quote(username.trim())},\"kernelSlug\":${StudioJob.quote(slug)}}"
+
+    fun outputBody(username: String, slug: String = KERNEL_SLUG): String =
+        "{\"userName\":${StudioJob.quote(username.trim())},\"kernelSlug\":${StudioJob.quote(slug)},\"pageSize\":50}"
+
+    /** Deletes a finished private script (the Bangla setup removes its own, which held a token). */
+    fun deleteBody(username: String, slug: String): String = kernelBody(username, slug)
+
+    /** Output files must come over HTTPS; Kaggle's own hosts get the key, other hosts (signed links) never do. */
+    fun isSafeDownload(url: String): Boolean = url.startsWith("https://")
+
+    fun sendsKey(url: String): Boolean {
+        val host = url.removePrefix("https://").substringBefore('/').substringBefore(':').lowercase()
+        return host == "kaggle.com" || host.endsWith(".kaggle.com")
     }
-
-    fun kernelBody(username: String): String =
-        "{\"userName\":${StudioJob.quote(username.trim())},\"kernelSlug\":\"$KERNEL_SLUG\"}"
-
-    fun outputBody(username: String): String =
-        "{\"userName\":${StudioJob.quote(username.trim())},\"kernelSlug\":\"$KERNEL_SLUG\",\"pageSize\":50}"
 
     fun checkBody(username: String): String = "{\"user\":${StudioJob.quote(username.trim())},\"pageSize\":1}"
 }
