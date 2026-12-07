@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
 
 /** Why a Studio audio file could not be added. */
@@ -35,9 +36,28 @@ class StudioImporter(
         val extension = StudioFile.extensionOf(displayName)
             ?: StudioFile.extensionForMime(resolver.getType(uri))
             ?: throw StudioImportException(StudioImportProblem.NOT_AUDIO)
+        store(displayName, extension, script) { resolver.openInputStream(uri) }
+    }
+
+    /** Audio already downloaded by the app (Kaggle Studio). The file is moved into History. */
+    suspend fun importFile(file: File, displayName: String, script: String): GeneratedSpeech = withContext(Dispatchers.IO) {
+        val extension = StudioFile.extensionOf(displayName) ?: throw StudioImportException(StudioImportProblem.NOT_AUDIO)
+        try {
+            store(displayName, extension, script) { file.inputStream() }
+        } finally {
+            file.delete()
+        }
+    }
+
+    private suspend fun store(
+        displayName: String?,
+        extension: String,
+        script: String,
+        open: () -> InputStream?,
+    ): GeneratedSpeech {
         val temp = File(cacheDir, "studio-${UUID.randomUUID()}.$extension")
         try {
-            val input = resolver.openInputStream(uri) ?: throw StudioImportException(StudioImportProblem.STORAGE)
+            val input = open() ?: throw StudioImportException(StudioImportProblem.STORAGE)
             input.use { source ->
                 temp.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
@@ -71,7 +91,7 @@ class StudioImporter(
                 createdAt = now(),
             )
             val id = dao.insertGeneration(generation)
-            GeneratedSpeech(generation.copy(id = id), target)
+            return GeneratedSpeech(generation.copy(id = id), target)
         } catch (e: IOException) {
             temp.delete()
             throw StudioImportException(StudioImportProblem.STORAGE)

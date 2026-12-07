@@ -1,15 +1,11 @@
 package io.github.tankimprio.voicestudio.ui.screens.generate
 
-import android.content.ContentResolver
-import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.ai.EngineException
 import io.github.tankimprio.voicestudio.ai.GeneratedSpeech
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
-import io.github.tankimprio.voicestudio.ai.StudioImportException
-import io.github.tankimprio.voicestudio.ai.StudioImportProblem
-import io.github.tankimprio.voicestudio.ai.StudioImporter
 import io.github.tankimprio.voicestudio.ai.VoiceItem
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
 import io.github.tankimprio.voicestudio.audio.AudioPlayer
@@ -24,13 +20,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
 /** Why generation stopped without a result. */
-enum class GenerationProblem { NO_TEXT, ENGINE, STORAGE, NOT_AUDIO, TOO_LARGE }
+enum class GenerationProblem { NO_TEXT, ENGINE, STORAGE }
 
 sealed interface GenerationState {
     data object Idle : GenerationState
@@ -50,8 +45,8 @@ data class VoiceChoiceUi(
 class GenerationViewModel(
     private val voicePacks: VoicePackStore,
     private val speech: SpeechGenerator,
-    private val studio: StudioImporter,
     private val preferences: UserPreferencesRepository,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
 
     val choice: StateFlow<VoiceChoiceUi> =
@@ -74,12 +69,16 @@ class GenerationViewModel(
     private var job: Job? = null
 
     init {
-        // Show the most recent audio again after the app was closed in the background.
-        viewModelScope.launch {
-            val latest = speech.observeHistory().first().firstOrNull() ?: return@launch
-            val file = speech.fileOf(latest)
-            if (_state.value == GenerationState.Idle && file.isFile) {
-                _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
+        // A new visit starts clean (older audio is in History). Audio made in this visit comes back
+        // after the app was closed in the background.
+        val lastId = saved.get<Long>(KEY_LAST_GENERATION)
+        if (lastId != null) {
+            viewModelScope.launch {
+                val latest = speech.find(lastId) ?: return@launch
+                val file = speech.fileOf(latest)
+                if (_state.value == GenerationState.Idle && file.isFile) {
+                    _state.value = GenerationState.Done(GeneratedSpeech(latest, file))
+                }
             }
         }
     }
@@ -139,35 +138,12 @@ class GenerationViewModel(
                 val result = speech.generate(pack, text, _speaker.value, c.speed, c.expressiveness) { done, total ->
                     _state.value = GenerationState.Working(done, total)
                 }
+                saved[KEY_LAST_GENERATION] = result.generation.id
                 GenerationState.Done(result)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: EngineException) {
                 GenerationState.Failed(GenerationProblem.ENGINE)
-            } catch (e: Exception) {
-                GenerationState.Failed(GenerationProblem.STORAGE)
-            }
-        }
-    }
-
-    /** Adds audio made in the Colab Studio to the History and shows it as the latest result. */
-    fun importStudioAudio(resolver: ContentResolver, uri: Uri, script: String) {
-        if (_state.value is GenerationState.Working) return
-        player.stop()
-        job = viewModelScope.launch {
-            _state.value = GenerationState.Working(0, 1)
-            _state.value = try {
-                GenerationState.Done(studio.import(resolver, uri, script))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: StudioImportException) {
-                GenerationState.Failed(
-                    when (e.problem) {
-                        StudioImportProblem.NOT_AUDIO -> GenerationProblem.NOT_AUDIO
-                        StudioImportProblem.TOO_LARGE -> GenerationProblem.TOO_LARGE
-                        StudioImportProblem.STORAGE -> GenerationProblem.STORAGE
-                    },
-                )
             } catch (e: Exception) {
                 GenerationState.Failed(GenerationProblem.STORAGE)
             }
@@ -184,5 +160,9 @@ class GenerationViewModel(
 
     override fun onCleared() {
         player.stop()
+    }
+
+    private companion object {
+        const val KEY_LAST_GENERATION = "last_generation"
     }
 }

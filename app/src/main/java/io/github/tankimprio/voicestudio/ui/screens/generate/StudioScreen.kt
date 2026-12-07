@@ -1,14 +1,13 @@
 package io.github.tankimprio.voicestudio.ui.screens.generate
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.domain.tts.DeliveryScript
@@ -59,6 +59,8 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.appContainer
+import io.github.tankimprio.voicestudio.ui.vokalSavedViewModel
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,22 +76,16 @@ const val COLAB_HOME_URL = "https://colab.research.google.com/"
 
 /** The notebook copy inside the APK (written by studio/build_notebook.py). */
 private const val NOTEBOOK_ASSET = "studio/Vokal_Studio.ipynb"
-private const val NOTEBOOK_FILE_NAME = "Vokal_Studio.ipynb"
-private const val NOTEBOOK_MIME = "application/x-ipynb+json"
 
 private const val STEPS = 4
 
 /** Generate: the user first picks how the voice is made, then gets that mode's own screen. */
 @Composable
 fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
-    VokalPage(
-        title = stringResource(R.string.screen_tts_title),
-        description = stringResource(R.string.generate_choice_description),
-    ) {
+    VokalPage(title = stringResource(R.string.screen_tts_title)) {
         ChoiceCard(
             title = stringResource(R.string.engine_phone),
             detail = stringResource(R.string.engine_phone_detail),
-            points = listOf(R.string.choice_phone_point_1, R.string.choice_phone_point_2, R.string.choice_phone_point_3),
             button = stringResource(R.string.choice_phone_open),
             primary = false,
             onClick = { onOpen(Routes.GENERATE_PHONE) },
@@ -97,7 +93,6 @@ fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
         ChoiceCard(
             title = stringResource(R.string.engine_studio),
             detail = stringResource(R.string.engine_studio_detail),
-            points = listOf(R.string.choice_studio_point_1, R.string.choice_studio_point_2, R.string.choice_studio_point_3),
             button = stringResource(R.string.choice_studio_open),
             primary = true,
             onClick = { onOpen(Routes.GENERATE_STUDIO) },
@@ -106,10 +101,9 @@ fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun ChoiceCard(title: String, detail: String, points: List<Int>, button: String, primary: Boolean, onClick: () -> Unit) {
+private fun ChoiceCard(title: String, detail: String, button: String, primary: Boolean, onClick: () -> Unit) {
     VokalCard(title = title) {
         Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        points.forEach { Text("✓  " + stringResource(it), style = MaterialTheme.typography.bodyMedium) }
         if (primary) {
             PrimaryButton(button, onClick, icon = VokalIcons.Sparkle, modifier = Modifier.fillMaxWidth())
         } else {
@@ -119,18 +113,24 @@ private fun ChoiceCard(title: String, detail: String, points: List<Int>, button:
 }
 
 /**
- * Studio in four steps: write, choose a voice, make the audio in the user's own free Colab session
- * (the app saves a small Studio file the notebook reads), and import the result. The app itself sends
- * nothing over the internet.
+ * Studio in three steps: write, choose a voice, make the audio. Step 3 saves the Studio file into
+ * Downloads, opens the user's own free Colab in an in-app browser tab, and picks up the audio Colab
+ * downloads when the user comes back. The app itself sends nothing over the internet.
  */
 @Composable
 fun StudioScreen(onOpen: (String) -> Unit) {
-    val scriptModel = vokalViewModel(key = "studio_script") { TextToSpeechViewModel(it.userPreferences, it.database.projectDao()) }
+    val scriptModel = vokalSavedViewModel(key = "studio_script") { app, saved ->
+        TextToSpeechViewModel(app.userPreferences, app.database.projectDao(), saved, studio = true)
+    }
     val script by scriptModel.state.collectAsStateWithLifecycle()
     var step by rememberSaveable { mutableIntStateOf(1) }
     var voiceKey by rememberSaveable { mutableStateOf<String?>(null) }
     var ownVoiceConfirmed by rememberSaveable { mutableStateOf(false) }
+    var useKaggle by rememberSaveable { mutableStateOf(true) }
+    var quality by rememberSaveable { mutableStateOf(StudioJob.QUALITY_BEST) }
     val snackbar = remember { SnackbarHostState() }
+    val container = appContainer()
+    val account by container.kaggleAccounts.account.collectAsStateWithLifecycle()
 
     val language = TextLanguage.detect(DeliveryScript.plainText(script.script))
     val voice = StudioVoice.fromKey(voiceKey) ?: StudioVoice.suggestedFor(language)
@@ -148,16 +148,13 @@ fun StudioScreen(onOpen: (String) -> Unit) {
         when (step) {
             1 -> R.string.studio_step1_name
             2 -> R.string.studio_step2_name
-            3 -> R.string.studio_step3_name
-            else -> R.string.studio_step4_name
+            3 -> R.string.studio_step_where_name
+            else -> R.string.studio_step3_name
         },
     )
+    val progressLabel = stringResource(R.string.studio_step_of, step, STEPS, stepName)
     Box(Modifier.fillMaxSize()) {
-        VokalPage(
-            title = stringResource(R.string.engine_studio),
-            description = stringResource(R.string.studio_step_of, step, STEPS, stepName),
-        ) {
-            val progressLabel = stringResource(R.string.studio_step_of, step, STEPS, stepName)
+        VokalPage(title = stringResource(R.string.engine_studio), description = progressLabel) {
             LinearProgressIndicator(
                 progress = { step / STEPS.toFloat() },
                 modifier = Modifier
@@ -165,7 +162,16 @@ fun StudioScreen(onOpen: (String) -> Unit) {
                     .semantics { contentDescription = progressLabel },
             )
             when (step) {
-                1 -> WriteStep(scriptModel, script, language, onNext = { step = 2 })
+                1 -> {
+                    ScriptEditorSection(scriptModel, script, studioTags = StudioTags.buttonsFor(language))
+                    PrimaryButton(
+                        text = stringResource(R.string.action_continue),
+                        onClick = { step = 2 },
+                        icon = VokalIcons.ArrowRight,
+                        enabled = script.script.any { it.isLetterOrDigit() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 2 -> VoiceStep(
                     script = script.script,
                     language = language,
@@ -179,30 +185,45 @@ fun StudioScreen(onOpen: (String) -> Unit) {
                     onBack = { step = 1 },
                     onNext = { step = 3 },
                 )
-                3 -> ColabStep(script.script, voice, ownVoiceConfirmed, onBack = { step = 2 }, onNext = { step = 4 })
-                else -> ImportStep(script.script, onBack = { step = 3 }, onAgain = { step = 1 }, onOpen = onOpen)
+                3 -> WhereStep(
+                    voice = voice,
+                    useKaggle = useKaggle && voice != StudioVoice.ENGLISH_US_MINE,
+                    quality = quality,
+                    connected = account != null,
+                    onKaggle = { useKaggle = it },
+                    onQuality = { quality = it },
+                    onBack = { step = 2 },
+                    onStart = {
+                        if (useKaggle && voice != StudioVoice.ENGLISH_US_MINE) {
+                            val runner = container.kaggleRunner
+                            runner.prepare(script.script, voice, quality)
+                            if (account == null) {
+                                onOpen(Routes.GENERATE_KAGGLE_SETUP)
+                            } else {
+                                runner.startPrepared()
+                                onOpen(Routes.GENERATE_KAGGLE_RUN)
+                            }
+                        } else {
+                            step = 4
+                        }
+                    },
+                )
+                else -> MakeStep(
+                    script = script.script,
+                    voice = voice,
+                    ownVoiceConfirmed = ownVoiceConfirmed,
+                    quality = quality,
+                    onBack = { step = 3 },
+                    onAgain = {
+                        scriptModel.clear()
+                        step = 1
+                    },
+                    onOpen = onOpen,
+                )
             }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
-}
-
-@Composable
-private fun WriteStep(
-    model: TextToSpeechViewModel,
-    state: TextToSpeechState,
-    language: VoiceLanguage,
-    onNext: () -> Unit,
-) {
-    InfoNote(stringResource(R.string.studio_step1_hint))
-    ScriptEditorSection(model, state, studioTags = StudioTags.buttonsFor(language))
-    PrimaryButton(
-        text = stringResource(R.string.action_continue),
-        onClick = onNext,
-        icon = VokalIcons.ArrowRight,
-        enabled = state.script.any { it.isLetterOrDigit() },
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable
@@ -257,68 +278,123 @@ private fun VoiceStep(
 }
 
 @Composable
-private fun ColabStep(script: String, voice: StudioVoice, ownVoiceConfirmed: Boolean, onBack: () -> Unit, onNext: () -> Unit) {
+private fun WhereStep(
+    voice: StudioVoice,
+    useKaggle: Boolean,
+    quality: String,
+    connected: Boolean,
+    onKaggle: (Boolean) -> Unit,
+    onQuality: (String) -> Unit,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+) {
+    val kaggleAllowed = voice != StudioVoice.ENGLISH_US_MINE
+    VokalCard(title = stringResource(R.string.studio_where_title)) {
+        OptionCard(
+            title = stringResource(R.string.studio_where_kaggle),
+            subtitle = stringResource(if (connected) R.string.studio_where_kaggle_detail else R.string.studio_where_kaggle_setup),
+            selected = useKaggle,
+            onSelect = { onKaggle(true) },
+            enabled = kaggleAllowed,
+        )
+        OptionCard(
+            title = stringResource(R.string.studio_where_colab),
+            subtitle = stringResource(R.string.studio_where_colab_detail),
+            selected = !useKaggle,
+            onSelect = { onKaggle(false) },
+        )
+        if (!kaggleAllowed) InfoNote(stringResource(R.string.studio_where_own_voice_colab))
+    }
+    VokalCard(title = stringResource(R.string.studio_quality_title)) {
+        OptionCard(
+            title = stringResource(R.string.studio_quality_best),
+            subtitle = stringResource(R.string.studio_quality_best_detail),
+            selected = quality == StudioJob.QUALITY_BEST,
+            onSelect = { onQuality(StudioJob.QUALITY_BEST) },
+        )
+        OptionCard(
+            title = stringResource(R.string.studio_quality_fast),
+            subtitle = stringResource(R.string.studio_quality_fast_detail),
+            selected = quality == StudioJob.QUALITY_FAST,
+            onSelect = { onQuality(StudioJob.QUALITY_FAST) },
+        )
+    }
+    ButtonPair(
+        secondaryText = stringResource(R.string.action_back),
+        onSecondary = onBack,
+        primaryText = stringResource(R.string.studio_start_short),
+        onPrimary = onStart,
+        primaryIcon = VokalIcons.Sparkle,
+    )
+}
+
+@Composable
+private fun MakeStep(
+    script: String,
+    voice: StudioVoice,
+    ownVoiceConfirmed: Boolean,
+    quality: String,
+    onBack: () -> Unit,
+    onAgain: () -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    val model = vokalViewModel(key = "studio") { StudioViewModel(it.studioExchange, it.studio) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val playing by model.player.playing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var saved by rememberSaveable { mutableStateOf(false) }
-    var saveFailed by rememberSaveable { mutableStateOf(false) }
-    var openFailed by rememberSaveable { mutableStateOf(false) }
-    var copied by rememberSaveable { mutableStateOf(false) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
-    var notebookSaved by rememberSaveable { mutableStateOf(false) }
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(StudioJob.MIME)) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val ok = writeBytes(context, uri, StudioJob.toJson(script, voice, ownVoiceConfirmed).toByteArray(Charsets.UTF_8))
-                saved = ok
-                saveFailed = !ok
-            }
-        }
-    }
-    val notebookSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(NOTEBOOK_MIME)) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    try {
-                        context.assets.open(NOTEBOOK_ASSET).use { it.readBytes() }
-                    } catch (e: IOException) {
-                        null
-                    }
-                }
-                val ok = bytes != null && writeBytes(context, uri, bytes)
-                notebookSaved = ok
-                saveFailed = !ok
-            }
-        }
+    var canFind by remember { mutableStateOf(model.canFindAudio()) }
+    val json = StudioJob.toJson(script, voice, ownVoiceConfirmed, quality = quality)
+
+    fun openColab(url: String) {
+        if (!openInApp(context, url)) model.report(StudioProblem.OPEN_FAILED)
     }
 
-    VokalCard(title = stringResource(R.string.studio_colab_title)) {
-        Text(stringResource(R.string.studio_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.studio_a_save), style = MaterialTheme.typography.titleSmall)
+    // Android 8–9: no direct save into Downloads, so the system picker saves the Studio file.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(StudioJob.MIME)) { uri ->
+        if (uri != null) {
+            scope.launch {
+                if (writeBytes(context, uri, json.toByteArray(Charsets.UTF_8))) {
+                    model.startedWithPicker()
+                    openColab(STUDIO_NOTEBOOK_URL)
+                } else {
+                    model.report(StudioProblem.SAVE_FAILED)
+                }
+            }
+        }
+    }
+    val chooseAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.importUri(context.contentResolver, uri, script)
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canFind = granted
+        if (granted) model.findAudio(context.contentResolver, script, quiet = false) else chooseAudio.launch(StudioFile.PICKER_TYPES)
+    }
+
+    // Coming back from Colab: look for the downloaded audio by itself.
+    LifecycleResumeEffect(state.started, state.result) {
+        canFind = model.canFindAudio()
+        if (state.started && state.result == null && canFind) model.findAudio(context.contentResolver, script, quiet = true)
+        onPauseOrDispose { }
+    }
+
+    VokalCard(title = stringResource(R.string.studio_make_title)) {
+        NumberedSteps(listOf(R.string.studio_colab_step_1, R.string.studio_colab_step_2, R.string.studio_colab_step_3))
         PrimaryButton(
-            text = stringResource(if (saved) R.string.studio_saved else R.string.studio_save_file),
-            icon = if (saved) VokalIcons.Check else VokalIcons.Download,
-            onClick = { saver.launch(StudioJob.FILE_NAME) },
+            text = stringResource(R.string.studio_start),
+            icon = VokalIcons.Sparkle,
+            enabled = !state.busy,
+            onClick = {
+                if (model.canSaveToDownloads) {
+                    model.start(json) { openColab(STUDIO_NOTEBOOK_URL) }
+                } else {
+                    picker.launch(StudioJob.FILE_NAME)
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
-        if (saveFailed) InfoNote(stringResource(R.string.problem_storage_full), tone = NoteTone.Warning)
-        Text(stringResource(R.string.studio_b_open), style = MaterialTheme.typography.titleSmall)
-        SecondaryButton(
-            text = stringResource(R.string.studio_open),
-            icon = VokalIcons.ArrowRight,
-            onClick = { openFailed = !openLink(context, STUDIO_NOTEBOOK_URL) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (openFailed) InfoNote(stringResource(R.string.studio_open_failed, STUDIO_NOTEBOOK_URL), tone = NoteTone.Warning)
-        Text(stringResource(R.string.studio_c_colab), style = MaterialTheme.typography.titleSmall)
-        NumberedSteps(
-            listOf(
-                R.string.studio_colab_step_1,
-                R.string.studio_colab_step_2,
-                R.string.studio_colab_step_3,
-                R.string.studio_colab_step_4,
-            ),
-        )
+        if (state.started) InfoNote(stringResource(R.string.studio_file_ready))
         LinkButton(
             text = stringResource(if (showHelp) R.string.studio_help_hide else R.string.studio_help_toggle),
             onClick = { showHelp = !showHelp },
@@ -326,33 +402,86 @@ private fun ColabStep(script: String, voice: StudioVoice, ownVoiceConfirmed: Boo
         if (showHelp) {
             HelpItem(R.string.studio_help_github_title, R.string.studio_help_github_body)
             SecondaryButton(
-                text = stringResource(if (notebookSaved) R.string.studio_notebook_saved else R.string.studio_save_notebook),
-                icon = if (notebookSaved) VokalIcons.Check else VokalIcons.Download,
-                onClick = { notebookSaver.launch(NOTEBOOK_FILE_NAME) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            NumberedSteps(listOf(R.string.studio_upload_step_1, R.string.studio_upload_step_2, R.string.studio_upload_step_3))
-            SecondaryButton(
-                text = stringResource(R.string.studio_open_colab_home),
-                icon = VokalIcons.ArrowRight,
-                onClick = { openFailed = !openLink(context, COLAB_HOME_URL) },
+                text = stringResource(if (state.notebookSaved) R.string.studio_notebook_saved else R.string.studio_save_notebook),
+                icon = if (state.notebookSaved) VokalIcons.Check else VokalIcons.Download,
+                onClick = {
+                    scope.launch {
+                        val bytes = withContext(Dispatchers.IO) {
+                            try {
+                                context.assets.open(NOTEBOOK_ASSET).use { it.readBytes() }
+                            } catch (e: IOException) {
+                                null
+                            }
+                        }
+                        model.saveNotebook(bytes)
+                        if (bytes != null) openColab(COLAB_HOME_URL)
+                    }
+                },
+                enabled = model.canSaveToDownloads,
                 modifier = Modifier.fillMaxWidth(),
             )
             HelpItem(R.string.studio_help_gpu_title, R.string.studio_help_gpu_body)
-            HelpItem(R.string.studio_help_choose_title, R.string.studio_help_choose_body)
             HelpItem(R.string.studio_help_download_title, R.string.studio_help_download_body)
-            LinkButton(
-                text = stringResource(if (copied) R.string.studio_copied else R.string.studio_copy_instead),
-                onClick = { copied = copyText(context, script) },
-            )
+            Text(stringResource(R.string.studio_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        InfoNote(stringResource(R.string.studio_privacy))
+    }
+
+    VokalCard(title = stringResource(R.string.studio_result_title)) {
+        val result = state.result
+        when {
+            state.busy -> {
+                val label = stringResource(R.string.studio_importing)
+                Text(label, style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = label })
+            }
+            result != null -> {
+                InfoNote(stringResource(R.string.studio_import_done))
+                LinkButton(stringResource(R.string.studio_open_history), { onOpen(Routes.HISTORY) })
+            }
+            else -> {
+                Text(
+                    stringResource(if (state.started) R.string.studio_waiting else R.string.studio_not_started),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (canFind) {
+                    SecondaryButton(
+                        text = stringResource(R.string.studio_check_again),
+                        icon = VokalIcons.Retake,
+                        onClick = { model.findAudio(context.contentResolver, script, quiet = false) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    SecondaryButton(
+                        text = stringResource(R.string.studio_find_auto),
+                        icon = VokalIcons.Download,
+                        onClick = { permission.launch(model.audioPermission) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                LinkButton(stringResource(R.string.studio_choose_myself), { chooseAudio.launch(StudioFile.PICKER_TYPES) })
+            }
+        }
+        state.problem?.let { InfoNote(stringResource(it.messageRes()), tone = NoteTone.Warning) }
+    }
+
+    state.result?.let { done ->
+        GeneratedAudioCard(
+            file = done.file,
+            durationMillis = done.generation.durationMs,
+            createdAt = done.generation.createdAt,
+            playing = playing == done.file,
+            onPlay = { model.togglePlayback(done.file) },
+        )
     }
     ButtonPair(
         secondaryText = stringResource(R.string.action_back),
         onSecondary = onBack,
-        primaryText = stringResource(R.string.studio_have_audio),
-        onPrimary = onNext,
+        primaryText = stringResource(R.string.studio_make_another),
+        onPrimary = {
+            model.reset()
+            onAgain()
+        },
     )
 }
 
@@ -360,11 +489,7 @@ private fun ColabStep(script: String, voice: StudioVoice, ownVoiceConfirmed: Boo
 private fun NumberedSteps(steps: List<Int>) {
     steps.forEachIndexed { index, step ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                "${index + 1}.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Text("${index + 1}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         }
     }
@@ -374,59 +499,6 @@ private fun NumberedSteps(steps: List<Int>) {
 private fun HelpItem(title: Int, body: Int) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun ImportStep(script: String, onBack: () -> Unit, onAgain: () -> Unit, onOpen: (String) -> Unit) {
-    val viewModel = generationViewModel()
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val playing by viewModel.player.playing.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var imported by rememberSaveable { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            imported = true
-            viewModel.importStudioAudio(context.contentResolver, uri, script)
-        }
-    }
-
-    VokalCard(title = stringResource(R.string.studio_import_title)) {
-        Text(stringResource(R.string.studio_import_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val working = state is GenerationState.Working
-        PrimaryButton(
-            text = stringResource(R.string.studio_import),
-            icon = VokalIcons.Download,
-            onClick = { picker.launch(StudioFile.PICKER_TYPES) },
-            enabled = !working,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (working) {
-            val label = stringResource(R.string.studio_importing)
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = label })
-        }
-        (state as? GenerationState.Failed)?.let {
-            if (imported) InfoNote(stringResource(it.problem.messageRes()), tone = NoteTone.Warning)
-        }
-    }
-
-    (state as? GenerationState.Done)?.takeIf { imported }?.let { done ->
-        InfoNote(stringResource(R.string.studio_import_done))
-        LinkButton(stringResource(R.string.studio_open_history), { onOpen(Routes.HISTORY) })
-        GeneratedAudioCard(
-            file = done.speech.file,
-            durationMillis = done.speech.generation.durationMs,
-            createdAt = done.speech.generation.createdAt,
-            playing = playing == done.speech.file,
-            onPlay = { viewModel.togglePlayback(done.speech.file) },
-        )
-    }
-    ButtonPair(
-        secondaryText = stringResource(R.string.action_back),
-        onSecondary = onBack,
-        primaryText = stringResource(R.string.studio_make_another),
-        onPrimary = onAgain,
-    )
 }
 
 private fun StudioVoice.labelRes(): Int = when (this) {
@@ -457,23 +529,33 @@ private suspend fun writeBytes(context: Context, uri: Uri, bytes: ByteArray): Bo
     }
 }
 
-private fun copyText(context: Context, text: String): Boolean {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-    clipboard.setPrimaryClip(ClipData.newPlainText("Vokal TTS", text))
-    return true
-}
-
-private fun openLink(context: Context, url: String): Boolean = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    true
-} catch (e: ActivityNotFoundException) {
-    false
+/** Opens [url] in an in-app browser tab (Chrome Custom Tabs), or any browser as a fallback. */
+private fun openInApp(context: Context, url: String): Boolean {
+    val uri = Uri.parse(url)
+    return try {
+        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
+        true
+    } catch (e: ActivityNotFoundException) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
 }
 
 fun GenerationProblem.messageRes(): Int = when (this) {
     GenerationProblem.NO_TEXT -> R.string.speech_problem_no_text
     GenerationProblem.ENGINE -> R.string.speech_problem_engine
     GenerationProblem.STORAGE -> R.string.problem_storage_full
-    GenerationProblem.NOT_AUDIO -> R.string.studio_problem_not_audio
-    GenerationProblem.TOO_LARGE -> R.string.studio_problem_too_large
+}
+
+private fun StudioProblem.messageRes(): Int = when (this) {
+    StudioProblem.SAVE_FAILED -> R.string.problem_storage_full
+    StudioProblem.OPEN_FAILED -> R.string.studio_open_failed
+    StudioProblem.NOT_FOUND -> R.string.studio_not_found
+    StudioProblem.NOT_AUDIO -> R.string.studio_problem_not_audio
+    StudioProblem.TOO_LARGE -> R.string.studio_problem_too_large
+    StudioProblem.STORAGE -> R.string.problem_storage_full
 }

@@ -36,6 +36,8 @@ class SpeechGenerator(
 
     fun fileOf(generation: GenerationEntity) = File(outputDir, generation.fileName)
 
+    suspend fun find(id: Long): GenerationEntity? = dao.generation(id)
+
     /**
      * @param onProgress pieces finished and total pieces.
      * @throws EngineException when the voice cannot be used.

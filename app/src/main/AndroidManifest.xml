@@ -4,6 +4,13 @@
 
     <!-- Microphone: requested only when the user starts personal voice recording. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Only for Studio on the user's own Kaggle account (sends the text, brings the audio back). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only to find the audio that Colab downloaded (vokal-studio-*.wav), asked for in Studio. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- Recording is optional, so phones and tablets without a microphone can still install the app. -->
     <uses-feature
         android:name="android.hardware.microphone"

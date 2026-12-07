@@ -11,6 +11,9 @@ object Routes {
     const val GENERATE = "generate"
     const val GENERATE_PHONE = "generate/phone"
     const val GENERATE_STUDIO = "generate/studio"
+    const val GENERATE_KAGGLE_SETUP = "generate/kaggle-setup"
+    const val GENERATE_KAGGLE_RUN = "generate/kaggle-run"
+    const val KAGGLE_ACCOUNT = "kaggle_account"
     const val MY_VOICES = "my_voices"
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"
@@ -97,6 +100,7 @@ val WorkspaceItems = listOf(
 
 /** "Manage" group for the menu, Settings and the tablet side bar. */
 val ManageItems = listOf(
+    NavItem(Routes.KAGGLE_ACCOUNT, R.string.kaggle_account_title, VokalIcons.Chip, R.string.menu_kaggle_subtitle),
     NavItem(Routes.MODEL_MANAGER, R.string.screen_models_title, VokalIcons.Chip, R.string.menu_models_subtitle),
     NavItem(Routes.STORAGE, R.string.screen_storage_title, VokalIcons.Storage, R.string.menu_storage_subtitle),
     NavItem(Routes.PRIVACY, R.string.screen_privacy_title, VokalIcons.Shield, R.string.menu_privacy_subtitle),

@@ -2,6 +2,7 @@ package io.github.tankimprio.voicestudio.ui.screens.generate
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.data.UserPreferencesRepository
@@ -10,8 +11,6 @@ import io.github.tankimprio.voicestudio.data.db.ProjectEntity
 import io.github.tankimprio.voicestudio.domain.text.InputRules
 import io.github.tankimprio.voicestudio.domain.text.ScriptStats
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,17 +36,30 @@ data class TextToSpeechState(
 class TextToSpeechViewModel(
     private val preferences: UserPreferencesRepository,
     private val projects: ProjectDao,
+    /** Keeps the text while the app is in the background; a new visit starts empty. */
+    private val saved: SavedStateHandle,
+    /** Studio receives its own text from projects. */
+    private val studio: Boolean = false,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TextToSpeechState())
     val state: StateFlow<TextToSpeechState> = _state.asStateFlow()
-    private var saveJob: Job? = null
 
     init {
         viewModelScope.launch {
-            val draft = preferences.scriptDraft.first()
-            _state.update { it.copy(script = draft, stats = ScriptStats.of(draft), loaded = true) }
+            // Text sent from a project is handed over once; otherwise the screen starts clean.
+            val text = saved.get<String>(KEY_SCRIPT) ?: takeHandOver()
+            saved[KEY_SCRIPT] = text
+            _state.update { it.copy(script = text, stats = ScriptStats.of(text), loaded = true) }
         }
+    }
+
+    private suspend fun takeHandOver(): String {
+        val text = (if (studio) preferences.studioDraft else preferences.scriptDraft).first()
+        if (text.isNotEmpty()) {
+            if (studio) preferences.setStudioDraft("") else preferences.setScriptDraft("")
+        }
+        return text
     }
 
     fun onScriptChange(text: String) {
@@ -56,12 +68,7 @@ class TextToSpeechViewModel(
             return
         }
         _state.update { it.copy(script = text, stats = ScriptStats.of(text)) }
-        // Save the draft shortly after typing stops, so work survives closing the app.
-        saveJob?.cancel()
-        saveJob = viewModelScope.launch {
-            delay(DRAFT_SAVE_DELAY_MS)
-            preferences.setScriptDraft(text)
-        }
+        saved[KEY_SCRIPT] = text
     }
 
     fun clear() = onScriptChange("")
@@ -139,7 +146,7 @@ class TextToSpeechViewModel(
     }
 
     private companion object {
-        const val DRAFT_SAVE_DELAY_MS = 600L
+        const val KEY_SCRIPT = "script"
         const val BYTE_ORDER_MARK = 0xFEFF
     }
 }

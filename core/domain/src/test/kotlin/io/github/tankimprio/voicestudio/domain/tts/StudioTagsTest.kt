@@ -47,8 +47,9 @@ class StudioTagsTest {
         assertEquals(tuple("EMOTIONS"), StudioTags.EMOTIONS)
         assertEquals(tuple("STYLES"), StudioTags.STYLES)
         assertEquals(tuple("SOUNDS"), StudioTags.SOUNDS)
-        assertEquals(keys("SVARA_TAGS"), StudioTags.BANGLA.toSet())
-        assertEquals(keys("TURBO_TAGS"), StudioTags.ENGLISH.toSet())
+        assertEquals(tuple("FILLERS"), StudioTags.FILLERS)
+        assertEquals(keys("SVARA_TAGS") + StudioTags.FILLERS, StudioTags.BANGLA.toSet())
+        assertEquals(keys("TURBO_TAGS") + StudioTags.FILLERS, StudioTags.ENGLISH.toSet())
         val aliases = keys("ALIASES") - "neutral"
         aliases.forEach { assertTrue(it, StudioTags.isStudioTag(it)) }
     }
@@ -73,6 +74,12 @@ class StudioFileTest {
         assertEquals("Studio · English (US), my voice sample", StudioFile.voiceName("vokal-studio-1-en_us_mine.wav"))
         assertEquals("Studio · English (US)", StudioFile.voiceName("vokal-studio-1-en_us.wav"))
         assertEquals("Studio", StudioFile.voiceName("recording.m4a"))
+    }
+
+    @Test
+    fun `output prefix matches the notebook file names`() {
+        val python = File("../../studio/vokal_studio.py").readText()
+        assertTrue(python.contains("strftime(\"${StudioFile.OUTPUT_PREFIX}%Y%m%d-%H%M%S\")"))
     }
 
     @Test
@@ -115,5 +122,48 @@ class StudioJobTest {
         assertNull(StudioVoice.fromKey("x"))
         assertEquals(listOf("[laugh]"), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_INDIAN_FEMALE))
         assertEquals(emptyList<String>(), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_US))
+    }
+}
+
+class KaggleStudioTest {
+    @Test
+    fun `status names with or without prefix`() {
+        assertEquals(KaggleStudio.Status.RUNNING, KaggleStudio.status("RUNNING"))
+        assertEquals(KaggleStudio.Status.COMPLETE, KaggleStudio.status("KERNEL_WORKER_STATUS_COMPLETE"))
+        assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status("queued"))
+        assertEquals(KaggleStudio.Status.CANCELLED, KaggleStudio.status("CANCEL_ACKNOWLEDGED"))
+        assertEquals(KaggleStudio.Status.UNKNOWN, KaggleStudio.status(null))
+    }
+
+    @Test
+    fun `new tokens use Bearer and old keys use Basic`() {
+        assertEquals("Bearer KGAT_abc", KaggleStudio.authorization("me", " KGAT_abc "))
+        assertEquals("Basic bWU6a2V5", KaggleStudio.authorization("me", "key"))
+        assertTrue(KaggleStudio.looksValid("tankim-prio", "0123456789abcdef0123456789abcdef"))
+        assertFalse(KaggleStudio.looksValid("a b", "short"))
+    }
+
+    @Test
+    fun `the script carries the Studio file in Base64`() {
+        val job = StudioJob.toJson("আজ [happy] \"ok\"", StudioVoice.BANGLA_FEMALE, quality = "best", jobId = "j1")
+        val script = KaggleStudio.script("A = \"__VOKAL_JOB__\"", job)
+        val encoded = script.substringAfter("\"").substringBefore("\"")
+        assertEquals(job, String(java.util.Base64.getDecoder().decode(encoded), Charsets.UTF_8))
+        assertTrue(job.contains("\"quality\":\"best\"") && job.contains("\"job_id\":\"j1\""))
+    }
+
+    @Test
+    fun `the shipped runner has exactly one placeholder`() {
+        val runner = File("../../app/src/main/assets/studio/kaggle_runner.py").readText()
+        assertEquals(2, runner.split(KaggleStudio.PLACEHOLDER).size)
+        assertTrue(runner.contains("\"" + KaggleStudio.REPORT_FILE + "\""))
+    }
+
+    @Test
+    fun `save request asks for a private GPU script with internet`() {
+        val body = KaggleStudio.saveKernelBody("me", "print(1)\n")
+        assertTrue(body.contains("\"slug\":\"me/vokal-studio\""))
+        assertTrue(body.contains("\"enableGpu\":true") && body.contains("\"isPrivate\":true"))
+        assertTrue(body.contains("\"text\":\"print(1)\\n\""))
     }
 }
