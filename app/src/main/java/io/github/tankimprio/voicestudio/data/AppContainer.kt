@@ -2,16 +2,24 @@ package io.github.tankimprio.voicestudio.data
 
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
-import io.github.tankimprio.voicestudio.ai.SpeechEngine
+import io.github.tankimprio.voicestudio.VokalConfig
+import io.github.tankimprio.voicestudio.ai.BanglaSetupRunner
+import io.github.tankimprio.voicestudio.ai.BanglaVoiceStore
+import io.github.tankimprio.voicestudio.ai.ColabAccountStore
+import io.github.tankimprio.voicestudio.ai.HuggingFaceAccountStore
+import io.github.tankimprio.voicestudio.ai.HuggingFaceClient
+import io.github.tankimprio.voicestudio.ai.HuggingFaceSignIn
 import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
 import io.github.tankimprio.voicestudio.ai.KaggleClient
 import io.github.tankimprio.voicestudio.ai.KaggleRunner
+import io.github.tankimprio.voicestudio.ai.SpeechEngine
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
 import io.github.tankimprio.voicestudio.ai.StudioExchange
 import io.github.tankimprio.voicestudio.ai.StudioImporter
 import io.github.tankimprio.voicestudio.ai.VoicePackStore
 import io.github.tankimprio.voicestudio.audio.WavRecorder
 import io.github.tankimprio.voicestudio.data.db.VokalDatabase
+
 
 private val Context.userPreferencesDataStore by preferencesDataStore(name = "user_preferences")
 
@@ -53,7 +61,28 @@ class AppContainer(context: Context) {
     val kaggleClient: KaggleClient by lazy { KaggleClient() }
 
     /** Runs automatic Studio jobs on the user's Kaggle account; lives as long as the app. */
-    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio) }
+    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio, { banglaVoice.repo }) }
+
+    /** The Hugging Face account (signed in or a pasted token), encrypted on this phone. */
+    val huggingFaceAccounts: HuggingFaceAccountStore by lazy { HuggingFaceAccountStore(appContext) }
+
+    val huggingFaceClient: HuggingFaceClient by lazy { HuggingFaceClient() }
+
+    /** "Sign in with Hugging Face" (PKCE); finished by OAuthRedirectActivity. */
+    val huggingFaceSignIn: HuggingFaceSignIn by lazy {
+        HuggingFaceSignIn(appContext, huggingFaceAccounts, huggingFaceClient, VokalConfig.HF_CLIENT_ID)
+    }
+
+    /** Colab has no key: only "the user signed in with Google" is remembered. */
+    val colabAccount: ColabAccountStore by lazy { ColabAccountStore(appContext) }
+
+    /** Which copy of the Bangla studio voice Studio jobs use, and the setup's test clips. */
+    val banglaVoice: BanglaVoiceStore by lazy { BanglaVoiceStore(appContext) }
+
+    /** The owner's one-time Bangla voice setup on Kaggle. */
+    val banglaSetup: BanglaSetupRunner by lazy {
+        BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice)
+    }
 
     /** Adds audio made in the free Colab Studio to the History. */
     val studio: StudioImporter by lazy { StudioImporter(appContext.filesDir, appContext.cacheDir, database.speechDao()) }

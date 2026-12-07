@@ -1,34 +1,22 @@
 package io.github.tankimprio.voicestudio.ui.screens.generate
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +35,6 @@ import io.github.tankimprio.voicestudio.audio.AudioPlayer
 import io.github.tankimprio.voicestudio.domain.tts.KaggleStudio
 import io.github.tankimprio.voicestudio.ui.components.ButtonPair
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
-import io.github.tankimprio.voicestudio.ui.components.LinkButton
 import io.github.tankimprio.voicestudio.ui.components.NoteTone
 import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
@@ -57,17 +44,18 @@ import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
 import io.github.tankimprio.voicestudio.ui.screens.record.minutesSeconds
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 sealed interface KaggleCheck {
     data object Idle : KaggleCheck
     data object Checking : KaggleCheck
+    data object Connected : KaggleCheck
     data class Failed(val problem: KaggleProblem) : KaggleCheck
 }
 
@@ -93,7 +81,7 @@ class KaggleSetupViewModel(
             _check.value = try {
                 client.check(account)
                 accounts.save(account)
-                KaggleCheck.Idle
+                KaggleCheck.Connected
             } catch (e: CancellationException) {
                 throw e
             } catch (e: KaggleException) {
@@ -107,97 +95,6 @@ class KaggleSetupViewModel(
     fun remove() = accounts.remove()
 
     fun startWaitingJob() = runner.startPrepared()
-}
-
-/** First-time Kaggle set-up (from Studio), and the account page in Settings. */
-@Composable
-fun KaggleSetupScreen(onOpen: (String) -> Unit, onContinue: () -> Unit) {
-    val model = vokalViewModel { KaggleSetupViewModel(it.kaggleAccounts, it.kaggleClient, it.kaggleRunner) }
-    val account by model.account.collectAsStateWithLifecycle()
-    val check by model.check.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var username by rememberSaveable { mutableStateOf("") }
-    var key by remember { mutableStateOf("") }
-
-    VokalPage(
-        title = stringResource(R.string.kaggle_account_title),
-        description = stringResource(R.string.kaggle_setup_description),
-    ) {
-        val current = account
-        if (current != null && !editing) {
-            VokalCard(title = stringResource(R.string.kaggle_connected_title)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(VokalIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text(stringResource(R.string.kaggle_connected_as, current.username), style = MaterialTheme.typography.bodyLarge)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    SecondaryButton(stringResource(R.string.kaggle_change), { editing = true }, modifier = Modifier.weight(1f))
-                    SecondaryButton(stringResource(R.string.kaggle_remove), { model.remove() }, modifier = Modifier.weight(1f))
-                }
-            }
-            if (model.hasWaitingJob) {
-                PrimaryButton(
-                    text = stringResource(R.string.action_continue),
-                    icon = VokalIcons.ArrowRight,
-                    onClick = {
-                        model.startWaitingJob()
-                        onContinue()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        } else {
-            VokalCard(title = stringResource(R.string.kaggle_steps_title)) {
-                SetupStep(1, R.string.kaggle_step_account, R.string.kaggle_open_signup) { openTab(context, KaggleStudio.SIGN_UP_URL) }
-                SetupStep(2, R.string.kaggle_step_phone, R.string.kaggle_open_settings) { openTab(context, KaggleStudio.SETTINGS_URL) }
-                SetupStep(3, R.string.kaggle_step_key, R.string.kaggle_open_key) { openTab(context, KaggleStudio.API_TOKENS_URL) }
-            }
-            VokalCard(title = stringResource(R.string.kaggle_details_title)) {
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it.trim() },
-                    label = { Text(stringResource(R.string.kaggle_username)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { key = it.trim() },
-                    label = { Text(stringResource(R.string.kaggle_key)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                val checking = check is KaggleCheck.Checking
-                PrimaryButton(
-                    text = stringResource(if (checking) R.string.kaggle_checking else R.string.kaggle_connect),
-                    icon = VokalIcons.Check,
-                    enabled = !checking && username.isNotBlank() && key.isNotBlank(),
-                    onClick = {
-                        editing = false
-                        model.connect(username, key)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                (check as? KaggleCheck.Failed)?.let {
-                    InfoNote(stringResource(it.problem.messageRes()), tone = NoteTone.Warning)
-                }
-                if (current != null) LinkButton(stringResource(R.string.action_cancel), { editing = false })
-            }
-            InfoNote(stringResource(R.string.kaggle_privacy))
-        }
-    }
-}
-
-@Composable
-private fun SetupStep(number: Int, text: Int, button: Int, onClick: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("$number.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-    }
-    SecondaryButton(stringResource(button), onClick, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
 }
 
 class KaggleRunViewModel(val runner: KaggleRunner) : ViewModel() {
@@ -258,7 +155,7 @@ fun KaggleRunScreen(onOpen: (String) -> Unit, onAnother: () -> Unit) {
                         Text(state.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (state.problem == KaggleProblem.WRONG_KEY || state.problem == KaggleProblem.NOT_VERIFIED) {
-                        SecondaryButton(stringResource(R.string.kaggle_account_title), { onOpen(Routes.KAGGLE_ACCOUNT) }, modifier = Modifier.fillMaxWidth())
+                        SecondaryButton(stringResource(R.string.kaggle_account_title), { onOpen(Routes.CONNECT_KAGGLE) }, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 ButtonPair(
@@ -353,17 +250,4 @@ fun KaggleProblem.messageRes(): Int = when (this) {
     KaggleProblem.QUOTA -> R.string.kaggle_problem_quota
     KaggleProblem.BUSY -> R.string.kaggle_problem_busy
     KaggleProblem.KAGGLE_ERROR -> R.string.kaggle_problem_other
-}
-
-private fun openTab(context: Context, url: String) {
-    val uri = Uri.parse(url)
-    try {
-        CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
-    } catch (e: ActivityNotFoundException) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (ignored: ActivityNotFoundException) {
-            // No browser: nothing to open.
-        }
-    }
 }

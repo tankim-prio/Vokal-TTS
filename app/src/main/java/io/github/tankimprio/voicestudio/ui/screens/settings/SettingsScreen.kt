@@ -33,6 +33,9 @@ import io.github.tankimprio.voicestudio.ui.components.SectionLabel
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.navigation.ManageItems
+import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.accounts.AccountsCard
+import io.github.tankimprio.voicestudio.ui.screens.accounts.BanglaSetupCard
 import io.github.tankimprio.voicestudio.ui.appVersionName
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -143,7 +146,9 @@ fun SettingsScreen(onOpen: (String) -> Unit) {
         }
 
         SectionLabel(stringResource(R.string.menu_group_manage))
-        ManageItems.forEach { item ->
+        AccountsCard(onOpen, home = false)
+        BanglaSetupCard(onOpen)
+        ManageItems.filter { it.route != Routes.ACCOUNTS }.forEach { item ->
             LinkRow(
                 icon = item.icon,
                 title = stringResource(item.label),

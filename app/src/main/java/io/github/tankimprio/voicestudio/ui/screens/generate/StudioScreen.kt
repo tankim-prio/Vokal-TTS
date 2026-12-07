@@ -345,7 +345,8 @@ private fun MakeStep(
     val scope = rememberCoroutineScope()
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var canFind by remember { mutableStateOf(model.canFindAudio()) }
-    val json = StudioJob.toJson(script, voice, ownVoiceConfirmed, quality = quality)
+    val banglaRepo = appContainer().banglaVoice.repo
+    val json = StudioJob.toJson(script, voice, ownVoiceConfirmed, quality = quality, banglaRepo = banglaRepo)
 
     fun openColab(url: String) {
         if (!openInApp(context, url)) model.report(StudioProblem.OPEN_FAILED)

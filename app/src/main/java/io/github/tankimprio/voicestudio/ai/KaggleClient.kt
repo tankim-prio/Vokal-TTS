@@ -1,13 +1,13 @@
 package io.github.tankimprio.voicestudio.ai
 
 import io.github.tankimprio.voicestudio.domain.tts.KaggleStudio
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /** Why a Kaggle call failed, in words the app can explain. */
 enum class KaggleProblem { NO_INTERNET, WRONG_KEY, NOT_VERIFIED, QUOTA, BUSY, KAGGLE_ERROR }
@@ -25,20 +25,25 @@ class KaggleClient {
         call(account, "ListKernels", KaggleStudio.checkBody(account.username))
     }
 
-    /** Saves the script as a new version of the private "vokal-studio" notebook and starts it. */
-    suspend fun push(account: KaggleAccount, script: String) {
-        val response = call(account, "SaveKernel", KaggleStudio.saveKernelBody(account.username, script))
+    /** Saves the script as a new version of a private notebook ("vokal-studio" by default) and starts it. */
+    suspend fun push(
+        account: KaggleAccount,
+        script: String,
+        slug: String = KaggleStudio.KERNEL_SLUG,
+        title: String = KaggleStudio.KERNEL_TITLE,
+    ) {
+        val response = call(account, "SaveKernel", KaggleStudio.saveKernelBody(account.username, script, slug, title))
         val error = response.optString("error")
         if (error.isNotBlank()) throw KaggleException(classify(error), error.take(300))
     }
 
-    suspend fun status(account: KaggleAccount): Pair<KaggleStudio.Status, String> {
-        val response = call(account, "GetKernelSessionStatus", KaggleStudio.kernelBody(account.username))
+    suspend fun status(account: KaggleAccount, slug: String = KaggleStudio.KERNEL_SLUG): Pair<KaggleStudio.Status, String> {
+        val response = call(account, "GetKernelSessionStatus", KaggleStudio.kernelBody(account.username, slug))
         return KaggleStudio.status(response.optString("status")) to response.optString("failureMessage")
     }
 
-    suspend fun outputs(account: KaggleAccount): List<KaggleOutputFile> {
-        val files = call(account, "ListKernelSessionOutput", KaggleStudio.outputBody(account.username)).optJSONArray("files")
+    suspend fun outputs(account: KaggleAccount, slug: String = KaggleStudio.KERNEL_SLUG): List<KaggleOutputFile> {
+        val files = call(account, "ListKernelSessionOutput", KaggleStudio.outputBody(account.username, slug)).optJSONArray("files")
             ?: return emptyList()
         return (0 until files.length()).mapNotNull { i ->
             val file = files.optJSONObject(i) ?: return@mapNotNull null
@@ -48,32 +53,52 @@ class KaggleClient {
         }
     }
 
+    /** Deletes a private notebook. Best effort: used to remove the Bangla setup script, which held a token. */
+    suspend fun delete(account: KaggleAccount, slug: String) {
+        call(account, "DeleteKernel", KaggleStudio.deleteBody(account.username, slug))
+    }
+
     suspend fun download(account: KaggleAccount, file: KaggleOutputFile, target: File, maxBytes: Long) =
         withContext(Dispatchers.IO) {
-            val connection = open(file.url)
-            if (URL(file.url).host.endsWith("kaggle.com")) {
-                connection.setRequestProperty("Authorization", KaggleStudio.authorization(account.username, account.key))
-            }
-            try {
-                val code = connection.responseCode
-                if (code !in 200..299) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "Download failed ($code)")
-                connection.inputStream.use { input ->
-                    target.outputStream().use { out ->
-                        val buffer = ByteArray(64 * 1024)
-                        var total = 0L
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            if (total > maxBytes) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "File too large")
-                            out.write(buffer, 0, read)
+            var url = file.url
+            var hops = 0
+            while (true) {
+                if (!KaggleStudio.isSafeDownload(url)) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "Unsafe download address")
+                val connection = open(url)
+                // Redirects are followed by hand, so the key goes only to Kaggle itself and never to the
+                // file store a signed link points to.
+                connection.instanceFollowRedirects = false
+                if (KaggleStudio.sendsKey(url)) {
+                    connection.setRequestProperty("Authorization", KaggleStudio.authorization(account.username, account.key))
+                }
+                try {
+                    val code = connection.responseCode
+                    if (code in 300..399) {
+                        val next = connection.getHeaderField("Location")
+                        if (next.isNullOrBlank() || ++hops > 5) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "Download failed ($code)")
+                        url = URL(URL(url), next).toString()
+                        continue
+                    }
+                    if (code !in 200..299) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "Download failed ($code)")
+                    connection.inputStream.use { input ->
+                        target.outputStream().use { out ->
+                            val buffer = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                total += read
+                                if (total > maxBytes) throw KaggleException(KaggleProblem.KAGGLE_ERROR, "File too large")
+                                out.write(buffer, 0, read)
+                            }
                         }
                     }
+                    return@withContext
+                } catch (e: IOException) {
+                    throw KaggleException(KaggleProblem.NO_INTERNET)
+                } finally {
+                    connection.disconnect()
                 }
-            } catch (e: IOException) {
-                throw KaggleException(KaggleProblem.NO_INTERNET)
-            } finally {
-                connection.disconnect()
             }
         }
 

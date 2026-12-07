@@ -4,7 +4,7 @@
 
     <!-- Microphone: requested only when the user starts personal voice recording. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Only for Studio on the user's own Kaggle account (sends the text, brings the audio back). -->
+    <!-- Only for Studio and account sign-in: the user's own Kaggle and Hugging Face accounts (HTTPS only). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only to find the audio that Colab downloaded (vokal-studio-*.wav), asked for in Studio. -->
     <uses-permission
@@ -37,6 +37,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Sign in with Hugging Face" returns here (io.github.tankimprio.voicestudio:/oauth/huggingface).
+             It shows nothing; a return without the sign-in's own random state value is ignored. -->
+        <activity
+            android:name=".OAuthRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.tankimprio.voicestudio" />
             </intent-filter>
         </activity>
 

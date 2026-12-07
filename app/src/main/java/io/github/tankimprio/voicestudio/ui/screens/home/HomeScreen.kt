@@ -32,6 +32,7 @@ import io.github.tankimprio.voicestudio.ui.components.SectionLabel
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.accounts.AccountsCard
 import io.github.tankimprio.voicestudio.ui.screens.generate.rememberHasVoices
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 
@@ -43,6 +44,8 @@ fun HomeScreen(onOpen: (String) -> Unit) {
         title = stringResource(R.string.home_title),
         description = stringResource(R.string.home_description),
     ) {
+        AccountsCard(onOpen, home = true)
+
         HeroCard(onCreateNarration = { onOpen(Routes.GENERATE) })
 
         FeatureCard(

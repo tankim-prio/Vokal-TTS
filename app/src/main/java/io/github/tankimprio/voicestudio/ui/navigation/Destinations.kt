@@ -13,7 +13,12 @@ object Routes {
     const val GENERATE_STUDIO = "generate/studio"
     const val GENERATE_KAGGLE_SETUP = "generate/kaggle-setup"
     const val GENERATE_KAGGLE_RUN = "generate/kaggle-run"
-    const val KAGGLE_ACCOUNT = "kaggle_account"
+    const val ACCOUNTS = "accounts"
+    const val CONNECT_KAGGLE = "accounts/kaggle"
+    const val CONNECT_KAGGLE_KEY = "accounts/kaggle-key"
+    const val CONNECT_HUGGING_FACE = "accounts/huggingface"
+    const val CONNECT_COLAB = "accounts/colab"
+    const val BANGLA_SETUP = "accounts/bangla-setup"
     const val MY_VOICES = "my_voices"
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"
@@ -60,6 +65,7 @@ object Routes {
     fun sectionOf(route: String?): String? = when {
         route == null -> null
         route.startsWith("generate/") -> GENERATE
+        route == ACCOUNTS || route.startsWith("accounts/") -> SETTINGS
         isVoiceRoute(route) -> MY_VOICES
         else -> route
     }
@@ -100,7 +106,7 @@ val WorkspaceItems = listOf(
 
 /** "Manage" group for the menu, Settings and the tablet side bar. */
 val ManageItems = listOf(
-    NavItem(Routes.KAGGLE_ACCOUNT, R.string.kaggle_account_title, VokalIcons.Chip, R.string.menu_kaggle_subtitle),
+    NavItem(Routes.ACCOUNTS, R.string.accounts_title, VokalIcons.Shield, R.string.menu_accounts_subtitle),
     NavItem(Routes.MODEL_MANAGER, R.string.screen_models_title, VokalIcons.Chip, R.string.menu_models_subtitle),
     NavItem(Routes.STORAGE, R.string.screen_storage_title, VokalIcons.Storage, R.string.menu_storage_subtitle),
     NavItem(Routes.PRIVACY, R.string.screen_privacy_title, VokalIcons.Shield, R.string.menu_privacy_subtitle),
