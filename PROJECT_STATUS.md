@@ -129,6 +129,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   and Start over. Run 47903740024 ✅ — 103 domain tests, app tests, 39 Studio tests, signed APKs (arm64 11.7 MB),
   lint passed. The first attempt (run 47900727919) did not start because of a GitHub Actions outage.
   Not yet tested on the phone.
+- 2026-12-08 — the owner confirmed 0.10.1 installs as an update. 0.10.2: compact Settings language and appearance
+  card; four short steps under each "Agree" row of the Bangla voice setup. Run 47911152523 ✅. Not yet tested on the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
