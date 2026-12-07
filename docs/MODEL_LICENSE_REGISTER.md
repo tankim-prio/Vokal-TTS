@@ -26,6 +26,14 @@ Every row must be completed and verified **before** integration (spec section 33
 | Whisper large-v3-turbo (`openai/whisper-large-v3-turbo`) | Listening check in Studio "best" quality (picks the clearest take) | huggingface.co/openai/whisper-large-v3-turbo | MIT | MIT | Yes | 99 languages incl. Bengali | 0.8 B params, 1.6 GB | Colab / Kaggle GPU | Tested in Colab 2026-12-06 |
 | Chatterbox-Turbo (`ResembleAI/chatterbox-turbo`, code commit `ab55923`) | Expressive US English, sound tags, reference-based voice copy | github.com/resemble-ai/chatterbox | MIT | MIT | Yes (output carries an inaudible PerTh watermark) | English | 350 M params | Colab T4 GPU | Tested in Colab 2026-12-06 |
 
+### Bangla emotion test (`studio/Vokal_Bangla_Emotion_Test.ipynb`, listening test only — not in the app yet)
+| Model | Purpose in the test | Source | Code licence | Weights licence | Commercial OK? | Access | Status |
+|---|---|---|---|---|---|---|---|
+| Indic Parler-TTS (`ai4bharat/indic-parler-tts`) | Bangla emotion described in words (Bengali has official emotion support) | huggingface.co/ai4bharat/indic-parler-tts | Apache-2.0 | Apache-2.0 | Yes | Gated: free Hugging Face token + accept terms | In the test, not yet run on a GPU |
+| IndicF5 (`ai4bharat/IndicF5`) | Copies the tone of an emotional Bangla sample | huggingface.co/ai4bharat/IndicF5 | MIT (listed) | MIT listed; see the candidate row below | **Uncertain** — personal use OK | Gated: same token | In the test, not yet run on a GPU |
+| OmniVoice (`k2-fsa/OmniVoice`) | Copies the tone of a sample; `[laughter]` `[sigh]` symbols; Bengali listed (≈272 h) | github.com/k2-fsa/OmniVoice | Apache-2.0 | **CC-BY-NC** | **No** — personal testing only | Open | In the test, not yet run on a GPU |
+| Chatterbox-Turbo (same commit as above) | Laugh, sigh, crying and other sounds in the Bangla speaker's voice (sound layer) | see above | MIT | MIT | Yes | Open | In the test, not yet run on a GPU |
+
 ## Candidate models
 "Commercial OK" must be confirmed from the official model card AND the weights' training-data terms.
 
