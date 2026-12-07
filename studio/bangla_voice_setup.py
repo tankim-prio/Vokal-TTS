@@ -1,0 +1,366 @@
+"""One-time setup of the Studio Bangla voice (the owner runs it once; app users never see it).
+
+Why: the best free Bangla model, IndicF5 (AI4Bharat, MIT), sits behind a Hugging Face sign-in. The
+licence allows copies, so this notebook puts one public copy under the owner's Hugging Face account.
+The automatic Kaggle job (and the Colab notebook) then download that copy without any account.
+
+IndicF5 speaks by copying the tone of a short sample. So this notebook also makes one emotional sample
+per voice and emotion with Indic Parler-TTS (AI4Bharat, Apache-2.0), where Bengali emotions are
+officially supported. Each sample is made three times and the clearest is kept: a Whisper listening
+check makes sure the sample says exactly its text, which IndicF5 needs.
+
+Steps: download -> point the copy at its new home -> make the emotion samples -> try IndicF5 from the
+copy -> upload. ``build_bangla_setup.py`` copies this file into ``Vokal_Bangla_Voice_Setup.ipynb``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+
+SOURCE_MODEL = "ai4bharat/IndicF5"
+SOURCE_SAMPLER = "ai4bharat/indic-parler-tts"
+COPY_NAME = "vokal-bangla"
+RATE = 24_000
+SETUP_VERSION = "1.0.0"
+
+# The two built-in Bangla voices: Indic Parler-TTS speakers its model card recommends for Bengali.
+SPEAKERS = {"female": "Aditi", "male": "Arjun"}
+
+# One sample per emotion. Two sentences each (about 5-9 s), in the same mood, everyday Bangladeshi Bangla.
+SAMPLE_TEXTS: Dict[str, str] = {
+    "calm": "আমি প্রতিদিন সকালে একটু হাঁটতে বের হই। তারপর বাসায় ফিরে চা খেতে খেতে পত্রিকা পড়ি।",
+    "happy": "আজকের দিনটা সত্যিই অসাধারণ! আমি এত খুশি যে কাউকে বলে বোঝাতে পারব না।",
+    "sad": "আমার মনটা আজ খুব খারাপ। কিছুই আর ভালো লাগছে না, শুধু ওর কথা মনে পড়ছে।",
+    "angry": "এটা একদম ঠিক হয়নি! আমি ভীষণ রেগে আছি, এখন আমার সাথে কথা বলবে না!",
+    "fear": "আমার খুব ভয় করছে। অন্ধকারে কিছু একটা নড়ছে, তুমি কি শুনতে পাচ্ছ?",
+    "surprised": "সত্যি বলছ? এটা তো আমি স্বপ্নেও ভাবতে পারিনি! কীভাবে সম্ভব হলো?",
+    "disgust": "ছি, কী বাজে গন্ধ! এই নষ্ট জিনিসটা এখনই এখান থেকে সরাও।",
+    "whisper": "চুপ, আস্তে কথা বলো। কেউ যেন শুনতে না পায়, আমি তোমাকে একটা গোপন কথা বলব।",
+    "story": "অনেক দিন আগে এক ছোট্ট গ্রামে এক বুড়ি থাকত। তার ছিল একটা লাল বিড়াল আর একটা সুন্দর বাগান।",
+}
+
+CLEAR = "The recording is very clear audio with no background noise."
+DESCRIPTIONS: Dict[str, str] = {
+    "calm": "{s} speaks in a calm, warm and natural conversational tone at a moderate pace with a moderate pitch.",
+    "happy": "{s} speaks in a happy, cheerful, expressive and animated tone at a slightly fast pace.",
+    "sad": "{s} speaks in a sad, low and emotional tone at a slow pace with a low pitch.",
+    "angry": "{s} speaks in an angry, loud and intense tone at a fast pace.",
+    "fear": "{s} speaks in a fearful, anxious and trembling tone at a slightly fast pace.",
+    "surprised": "{s} speaks in a surprised, astonished and expressive tone with a high pitch.",
+    "disgust": "{s} speaks in a disgusted, annoyed tone at a moderate pace.",
+    "whisper": "{s} whispers very softly and quietly, very close to the microphone, at a slow pace.",
+    "story": "{s} narrates a story in an engaging, warm and expressive tone at a moderate pace.",
+}
+
+TRIES = 3  # samples made per voice and emotion; the clearest is kept
+
+
+def description(gender: str, emotion: str) -> str:
+    return DESCRIPTIONS[emotion].format(s=SPEAKERS[gender]) + " " + CLEAR
+
+
+def sample_name(gender: str, emotion: str) -> str:
+    return f"{gender}-{emotion}"
+
+
+# ============================================================================================
+# Choosing the clearest sample (plain Python, unit-tested)
+# ============================================================================================
+
+def plain(text: str) -> str:
+    text = re.sub(r"[^\w\s]", " ", text)
+    return re.sub(r"\s+", "", text).lower()
+
+
+def edit_distance(a: str, b: str) -> int:
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def sample_score(heard: str, text: str, seconds: float) -> float:
+    """Lower is better: letters heard wrongly, plus a penalty outside 3.5-12 seconds."""
+    target = plain(text)
+    error = min(1.0, edit_distance(plain(heard), target) / max(len(target), 1))
+    if seconds < 3.5:
+        error += (3.5 - seconds) * 0.3
+    elif seconds > 12:
+        error += (seconds - 12) * 0.2
+    return error
+
+
+def choose(candidates: Sequence[Tuple[str, float]]) -> int:
+    """Index of the best (score, ...) candidate; ties keep the first."""
+    return min(range(len(candidates)), key=lambda i: candidates[i][1])
+
+
+def patch_repo_id(folder: str, old: str, new: str) -> List[str]:
+    """Points the copy's own code and settings at its new home. Returns the files changed."""
+    changed = []
+    for root, _, files in os.walk(folder):
+        if "/.cache" in root or "/.git" in root:
+            continue
+        for name in files:
+            if not name.endswith((".py", ".json", ".yaml", ".yml", ".txt")) or name == "vocab.txt":
+                continue
+            path = os.path.join(root, name)
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    content = handle.read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            if old in content:
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(content.replace(old, new))
+                changed.append(os.path.relpath(path, folder))
+    return sorted(changed)
+
+
+def model_card(repo: str) -> str:
+    return f"""---
+license: mit
+language:
+- bn
+pipeline_tag: text-to-speech
+tags:
+- text-to-speech
+- bangla
+---
+
+# Vokal Bangla voice (copy of IndicF5)
+
+An unchanged copy of [ai4bharat/IndicF5](https://huggingface.co/{SOURCE_MODEL}) (MIT licence, by AI4Bharat),
+made so the free **Vokal TTS** app can download it without a Hugging Face sign-in. All credit for the model
+goes to AI4Bharat. Only the repository name inside its code was changed to `{repo}`.
+
+The folder `vokal/` holds short emotional voice samples (calm, happy, sad, angry, scared, surprised,
+disgusted, whisper, storytelling) for two voices. They were made with
+[ai4bharat/indic-parler-tts](https://huggingface.co/{SOURCE_SAMPLER}) (Apache-2.0); no real person's voice
+is used. IndicF5 copies the tone of these samples.
+
+**Terms of use from AI4Bharat:** only clone voices for which you have explicit permission. Unauthorized
+voice cloning is not allowed.
+
+Original model card: see `ORIGINAL_README.md`.
+"""
+
+
+# ============================================================================================
+# Workers (each in its own environment, so library versions never clash)
+# ============================================================================================
+
+SAMPLER_WORKER = r'''
+import json, sys
+import soundfile as sf
+import torch
+from parler_tts import ParlerTTSForConditionalGeneration
+from transformers import AutoTokenizer
+job = json.load(open(sys.argv[1]))
+repo = job["repo"]
+model = ParlerTTSForConditionalGeneration.from_pretrained(repo).to("cuda").eval()
+prompt_tokenizer = AutoTokenizer.from_pretrained(repo)
+description_tokenizer = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+for item in job["items"]:
+    torch.manual_seed(item["seed"])
+    d = description_tokenizer(item["description"], return_tensors="pt").to("cuda")
+    p = prompt_tokenizer(item["text"], return_tensors="pt").to("cuda")
+    with torch.inference_mode():
+        out = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
+                             prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask)
+    sf.write(item["path"], out.float().cpu().numpy().squeeze(), model.config.sampling_rate)
+    print("  made", item["name"], flush=True)
+'''
+
+VOICE_WORKER = r'''
+import json, sys
+import numpy as np
+import soundfile as sf
+import torch
+from transformers import AutoModel
+job = json.load(open(sys.argv[1]))
+model = AutoModel.from_pretrained(job["model"], trust_remote_code=True)
+if torch.cuda.is_available():
+    try:
+        model = model.to("cuda")
+    except Exception as error:
+        print("  (the voice model stays on the CPU:", error, ")", flush=True)
+for item in job["items"]:
+    audio = np.asarray(model(item["text"], ref_audio_path=item["ref_audio"], ref_text=item["ref_text"]))
+    if audio.dtype == np.int16:
+        audio = audio.astype(np.float32) / 32768.0
+    sf.write(item["path"], audio.astype(np.float32).squeeze(), 24000)
+    print("  made", item["path"].rsplit("/", 1)[-1], flush=True)
+'''
+
+VOICE_PACKAGES = ("git+https://github.com/ai4bharat/IndicF5.git", "transformers==4.50.0")
+SAMPLER_PACKAGES = ("git+https://github.com/huggingface/parler-tts.git",)
+
+
+def say(message: str) -> None:
+    print(message, flush=True)
+
+
+def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
+    env = f"{work}/env-{name}"
+    python = f"{env}/bin/python"
+    if os.path.exists(f"{env}/.ready"):
+        return python
+    say(f"Installing {name} (once, a few minutes)...")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    subprocess.run(["uv", "venv", "-q", "--system-site-packages", "--python", sys.executable, env], check=True)
+    if subprocess.run(["uv", "pip", "install", "-q", "--python", python, *packages]).returncode != 0:
+        raise SystemExit(f"Could not install {name}. Run the notebook again in a few minutes.")
+    open(f"{env}/.ready", "w").close()
+    return python
+
+
+def run_worker(work: str, name: str, source: str, packages: Sequence[str], job: Dict[str, object],
+               token: str) -> None:
+    python = ensure_env(work, name, packages)
+    script, job_path = f"{work}/{name}_worker.py", f"{work}/{name}_job.json"
+    with open(script, "w") as handle:
+        handle.write(source)
+    with open(job_path, "w") as handle:
+        json.dump(job, handle, ensure_ascii=False)
+    env = dict(os.environ, HF_TOKEN=token)
+    if subprocess.run([python, script, job_path], env=env).returncode != 0:
+        raise SystemExit(f"{name} stopped with an error (see above).")
+
+
+# ============================================================================================
+# The setup
+# ============================================================================================
+
+@dataclasses.dataclass
+class Setup:
+    token: str
+    work: str = "/content/vokal-setup"
+    username: str = ""
+
+    @property
+    def repo(self) -> str:
+        return f"{self.username}/{COPY_NAME}"
+
+    @property
+    def model_dir(self) -> str:
+        return f"{self.work}/model"
+
+    @property
+    def samples_dir(self) -> str:
+        return f"{self.model_dir}/vokal"
+
+
+def check_token(setup: Setup) -> None:
+    from huggingface_hub import HfApi
+
+    try:
+        info = HfApi(token=setup.token).whoami()
+    except Exception:
+        raise SystemExit("This token does not work. Create a new token with the 'Write' role and try again.")
+    setup.username = info["name"]
+    say(f"Hugging Face account: {setup.username}")
+    for repo in (SOURCE_MODEL, SOURCE_SAMPLER):
+        try:
+            HfApi(token=setup.token).model_info(repo, files_metadata=False)
+            HfApi(token=setup.token).list_repo_files(repo)
+        except Exception:
+            raise SystemExit(
+                f"No access to {repo} yet. Open https://huggingface.co/{repo}, tap 'Agree and access "
+                "repository', then run this notebook again."
+            )
+
+
+def download(setup: Setup) -> None:
+    from huggingface_hub import snapshot_download
+
+    say("Downloading IndicF5 (about 1.4 GB)...")
+    shutil.rmtree(setup.model_dir, ignore_errors=True)
+    snapshot_download(SOURCE_MODEL, local_dir=setup.model_dir, token=setup.token)
+    changed = patch_repo_id(setup.model_dir, SOURCE_MODEL, setup.repo)
+    say("Pointed at the copy: " + (", ".join(changed) if changed else "nothing needed"))
+    readme = f"{setup.model_dir}/README.md"
+    if os.path.exists(readme):
+        os.replace(readme, f"{setup.model_dir}/ORIGINAL_README.md")
+    with open(readme, "w", encoding="utf-8") as handle:
+        handle.write(model_card(setup.repo))
+
+
+def make_samples(setup: Setup, heard_fn) -> Dict[str, Dict[str, str]]:
+    """Makes TRIES samples per voice and emotion and keeps the clearest one."""
+    raw = f"{setup.work}/samples-raw"
+    shutil.rmtree(raw, ignore_errors=True)
+    os.makedirs(raw)
+    os.makedirs(setup.samples_dir, exist_ok=True)
+    items = []
+    for gender in SPEAKERS:
+        for emotion, text in SAMPLE_TEXTS.items():
+            for attempt in range(TRIES):
+                name = sample_name(gender, emotion)
+                items.append({"name": f"{name} ({attempt + 1})", "text": text, "seed": 11 + attempt * 101,
+                              "description": description(gender, emotion), "path": f"{raw}/{name}-{attempt}.wav"})
+    say(f"Making {len(items)} emotional samples with Indic Parler-TTS...")
+    run_worker(setup.work, "sampler", SAMPLER_WORKER, SAMPLER_PACKAGES, {"repo": SOURCE_SAMPLER, "items": items},
+               setup.token)
+
+    import librosa
+    import soundfile as sf
+
+    index: Dict[str, Dict[str, str]] = {}
+    for gender in SPEAKERS:
+        for emotion, text in SAMPLE_TEXTS.items():
+            name = sample_name(gender, emotion)
+            scored = []
+            for attempt in range(TRIES):
+                audio, _ = librosa.load(f"{raw}/{name}-{attempt}.wav", sr=RATE, mono=True)
+                audio, _ = librosa.effects.trim(audio, top_db=35)
+                scored.append((audio, sample_score(heard_fn(audio), text, audio.size / RATE)))
+            best = choose([(str(i), s) for i, (_, s) in enumerate(scored)])
+            audio = scored[best][0]
+            audio = audio / max(float(np.max(np.abs(audio))), 1e-6) * 0.9
+            sf.write(f"{setup.samples_dir}/{name}.wav", audio.astype(np.float32), RATE)
+            index.setdefault(gender, {})[emotion] = text
+            say(f"  {name}: kept try {best + 1} (score {scored[best][1]:.2f})")
+    with open(f"{setup.samples_dir}/samples.json", "w", encoding="utf-8") as handle:
+        json.dump({"version": SETUP_VERSION, "rate": RATE, "samples": index}, handle, ensure_ascii=False, indent=1)
+    return index
+
+
+def try_voice(setup: Setup) -> List[str]:
+    """IndicF5 from the local copy speaks two new lines per voice: proof the copy works."""
+    out = f"{setup.work}/try"
+    os.makedirs(out, exist_ok=True)
+    lines = {"happy": "কী দারুণ খবর! আমি পরীক্ষায় প্রথম হয়েছি।", "sad": "সে আর কখনো ফিরে আসবে না।"}
+    items = []
+    for gender in SPEAKERS:
+        for emotion, text in lines.items():
+            items.append({"text": text, "ref_audio": f"{setup.samples_dir}/{sample_name(gender, emotion)}.wav",
+                          "ref_text": SAMPLE_TEXTS[emotion], "path": f"{out}/{gender}-{emotion}.wav"})
+    say("Trying the Bangla voice from the copy...")
+    run_worker(setup.work, "voice", VOICE_WORKER, VOICE_PACKAGES, {"model": setup.model_dir, "items": items},
+               setup.token)
+    return [item["path"] for item in items]
+
+
+def upload(setup: Setup) -> str:
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=setup.token)
+    api.create_repo(setup.repo, repo_type="model", private=False, exist_ok=True)
+    say(f"Uploading the copy to https://huggingface.co/{setup.repo} ...")
+    api.upload_folder(repo_id=setup.repo, folder_path=setup.model_dir, repo_type="model",
+                      ignore_patterns=[".cache/*", ".cache/**"],
+                      commit_message="Vokal TTS: copy of ai4bharat/IndicF5 with emotional samples")
+    return setup.repo

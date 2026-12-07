@@ -6,8 +6,13 @@ and NumPy and are unit-tested in ``test_vokal_studio.py``; the model code only r
 
 Voices
 ------
-* Bangla and Indian English: svara-TTS v1 (kenpath/svara-tts-v1, Apache-2.0) with the SNAC 24 kHz
-  decoder (hubertsiuzdak/snac_24khz, MIT). Emotion and style tags are added at the end of each
+* Bangla (engine v3): IndicF5 (AI4Bharat, MIT), downloaded from the owner's public copy
+  (``BANGLA_REPO``, made once by ``Vokal_Bangla_Voice_Setup.ipynb``). It speaks each sentence by copying
+  the tone of a short emotional sample of the same voice (calm, happy, sad, angry, scared, surprised,
+  disgusted, whisper, storytelling). Laughs, sighs, crying and other sounds are made in the same voice by
+  Chatterbox-Turbo and placed where the tag is. If the copy cannot be used, svara-TTS takes over.
+* Indian English (and the Bangla backup): svara-TTS v1 (kenpath/svara-tts-v1, Apache-2.0) with the SNAC
+  24 kHz decoder (hubertsiuzdak/snac_24khz, MIT). Emotion and style tags are added at the end of each
   sentence, the way the svara-TTS authors describe.
 * American English: Chatterbox-Turbo (ResembleAI/chatterbox-turbo, MIT). Tags such as ``[laugh]``
   stay inline in the text. Chatterbox adds Resemble AI's inaudible PerTh watermark to every file.
@@ -30,12 +35,13 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 import wave
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-STUDIO_VERSION = "2.0.0"
+STUDIO_VERSION = "3.0.0"
 SAMPLE_RATE = 24_000
 
 # --- Delivery tags (the same rules as the phone engine, DeliveryScript.kt) ---------------------
@@ -126,20 +132,57 @@ TURBO_TAGS = {
 }
 
 
+# Bangla engine v3. The owner's public copy of IndicF5 with the emotional samples (see the module notes).
+BANGLA_REPO = ""  # "<owner>/vokal-bangla", filled in after the owner's one-time setup
+BANGLA_MOODS = ("calm", "happy", "sad", "angry", "fear", "surprised", "disgust", "whisper", "story")
+# Vokal tag -> the emotional sample IndicF5 copies. Tags missing here are skipped for Bangla.
+BANGLA_TAGS = {
+    "happy": "happy",
+    "sad": "sad",
+    "angry": "angry",
+    "fear": "fear",
+    "surprised": "surprised",
+    "disgust": "disgust",
+    "whisper": "whisper",
+    "clear": "calm",
+    "formal": "calm",
+    "chat": "calm",
+    "narration": "story",
+    "dramatic": "story",
+}
+# Sounds for the Bangla voices: Chatterbox-Turbo makes them in the same voice. The short vocal after the
+# tag is language-free and helps the model perform the sound.
+BANGLA_SOUNDS = {
+    "laugh": "[laugh] Ha ha ha!",
+    "chuckle": "[chuckle] Heh heh.",
+    "sigh": "[sigh] Haaah...",
+    "gasp": "[gasp] Ah!",
+    "cough": "[cough] Ahem.",
+    "groan": "[groan] Ugh...",
+    "sniff": "[sniff]",
+    "shush": "[shush] Shhh.",
+    "clear throat": "[clear throat] Ahem.",
+    "crying": "[crying] Huh... huh...",
+}
+BANGLA_MAX_CHARS = 180  # sentences in one mood are joined up to this length, so speech flows
+SOUND_VOLUME = 0.75
+
+
 @dataclasses.dataclass(frozen=True)
 class Voice:
     key: str
     label: str
-    engine: str  # "svara" or "turbo"
-    speaker: Optional[str]  # svara speaker id
+    engine: str  # "bangla", "svara" or "turbo"
+    speaker: Optional[str]  # svara speaker id, or "female"/"male" for the Bangla engine
     language: str  # "bn" or "en"
+    backup: Optional[str] = None  # svara speaker used when the Bangla engine cannot run
 
 
 VOICES: Dict[str, Voice] = {
     v.label: v
     for v in (
-        Voice("bn_female", "Bangla - Female", "svara", "Bengali (Female)", "bn"),
-        Voice("bn_male", "Bangla - Male", "svara", "Bengali (Male)", "bn"),
+        Voice("bn_female", "Bangla - Female", "bangla", "female", "bn", "Bengali (Female)"),
+        Voice("bn_male", "Bangla - Male", "bangla", "male", "bn", "Bengali (Male)"),
         Voice("en_us", "English (US) - Studio voice", "turbo", None, "en"),
         Voice("en_us_mine", "English (US) - My voice sample", "turbo", None, "en"),
         Voice("en_in_female", "English (Indian) - Female", "svara", "English (Female)", "en"),
@@ -343,7 +386,7 @@ PARAGRAPH_PAUSE_MS = 750
 BREATH_PAUSE_MS = 420
 SHORT_SENTENCE = 28
 MAX_CHARS = 220
-FILLER_WORD = {"bn": "উম...", "en": "Hmm..."}
+FILLER_WORD = {"bn": "হুম...", "en": "Hmm..."}
 
 
 @dataclasses.dataclass
@@ -355,6 +398,8 @@ class Utterance:
     speed: float = 1.0
     volume: float = 1.0
     pause_before_ms: int = 0
+    mood: str = ""  # Bangla engine: which emotional sample to copy
+    sound: str = ""  # a sound (laugh, sigh...) instead of words
 
 
 @dataclasses.dataclass
@@ -401,21 +446,41 @@ def pause_after(sentence: str) -> int:
 
 
 def plain_words(text: str) -> str:
-    """Words only: no tags, no speaker name, no punctuation (for quality checks)."""
+    """Words only: no tags, no speaker name, no punctuation (for quality checks).
+
+    Letters, digits and combining marks are kept. Bangla vowel signs (া ি ু ...) and the hasanta are
+    combining marks, which a plain ``\\w`` regex would throw away.
+    """
     text = TAG_RE.sub(" ", text)
     text = re.sub(r"<[a-z]+>", " ", text)
-    text = re.sub(r"[^\w\s]", " ", text)
+    text = "".join(ch if unicodedata.category(ch)[0] in "LMN" else " " for ch in text)
     return WHITESPACE_RE.sub(" ", text).strip().lower()
+
+
+def _merge(sentences: List[str], short: int, limit: int) -> List[str]:
+    """Joins very short sentences (and, for the Bangla engine, sentences up to [limit]) with the next."""
+    merged: List[str] = []
+    for sentence in sentences:
+        if merged and len(merged[-1]) < short and len(merged[-1]) + len(sentence) < limit:
+            merged[-1] = merged[-1] + " " + sentence
+        else:
+            merged.append(sentence)
+    return merged
+
+
+def svara_prompt(speaker: str, words: str, mood: Optional[str]) -> str:
+    """svara-TTS prompt; a Bangla-engine mood is translated to the nearest svara tag."""
+    tag = SVARA_TAGS.get({"story": "clear", "calm": "", "whisper": ""}.get(mood or "", mood or ""), "")
+    return f"{speaker}: {words}" + (" " + tag if tag else "")
 
 
 def plan_utterances(script: Script, voice: "Voice") -> Plan:
     """Turns the parsed script into takes for [voice], following each engine's tag rules."""
-    svara = voice.engine == "svara"
-    supported = SVARA_TAGS if svara else TURBO_TAGS
+    mode = voice.engine  # "bangla", "svara" or "turbo"
     used: List[str] = []
     skipped: List[str] = []
     utterances: List[Utterance] = []
-    style: Optional[str] = None  # svara: emotion for the following sentences
+    style: Optional[str] = None  # svara: emotion for the following sentences; bangla: the mood
     pending_pause = 0
     inline: List[str] = []  # turbo: tags waiting for the next words
     filler = False
@@ -432,13 +497,11 @@ def plan_utterances(script: Script, voice: "Voice") -> Plan:
             sentences: List[str] = []
             for sentence in split_sentences(paragraph):
                 sentences.extend(_split_long(sentence, MAX_CHARS))
-            # Very short sentences sound odd alone; join them with the next one.
-            merged: List[str] = []
-            for sentence in sentences:
-                if merged and len(merged[-1]) < SHORT_SENTENCE and len(merged[-1]) + len(sentence) < MAX_CHARS:
-                    merged[-1] = merged[-1] + " " + sentence
-                else:
-                    merged.append(sentence)
+            if mode == "bangla":
+                # IndicF5 keeps a natural flow across sentences: fewer cuts sound more human.
+                merged = _merge(sentences, BANGLA_MAX_CHARS, BANGLA_MAX_CHARS)
+            else:
+                merged = _merge(sentences, SHORT_SENTENCE, MAX_CHARS)
             for sentence in merged:
                 if not any(ch.isalnum() for ch in sentence):
                     continue
@@ -448,13 +511,16 @@ def plan_utterances(script: Script, voice: "Voice") -> Plan:
                     filler = False
                 if voice.language == "bn":
                     words = bangla_numbers_to_words(words)
-                if svara:
+                if mode == "bangla":
+                    prompt = words
+                elif mode == "svara":
                     tail = " " + SVARA_TAGS[style] if style else ""
                     prompt = f"{voice.speaker}: {words}{tail}"
                 else:
                     prompt = " ".join(inline + [words])
                     inline = []
-                utterances.append(Utterance(prompt, plain_words(words), segment.speed, segment.volume, pending_pause))
+                utterances.append(Utterance(prompt, plain_words(words), segment.speed, segment.volume, pending_pause,
+                                            mood=(style or "calm") if mode == "bangla" else ""))
                 pending_pause = pause_after(sentence)
 
     for segment in script.segments:
@@ -478,7 +544,21 @@ def plan_utterances(script: Script, voice: "Voice") -> Plan:
                 add_text(buffer, segment)
                 buffer, style = "", None
                 continue
-            if svara:
+            if mode == "bangla":
+                if value in BANGLA_TAGS:
+                    add_text(buffer, segment)
+                    buffer, style = "", BANGLA_TAGS[value]
+                    note(value, True)
+                elif value in BANGLA_SOUNDS:
+                    add_text(buffer, segment)
+                    buffer = ""
+                    utterances.append(Utterance(BANGLA_SOUNDS[value], "", 1.0, SOUND_VOLUME * segment.volume,
+                                                min(pending_pause, 250), sound=value))
+                    pending_pause = 180
+                    note(value, True)
+                else:
+                    note(value, False)
+            elif mode == "svara":
                 if value in SVARA_TAGS:
                     add_text(buffer, segment)
                     buffer, style = "", value
@@ -935,6 +1015,103 @@ class TurboEngine:
         return [np.load(f"{out}/{i:04d}.npy") for i in range(len(prompts))]
 
 
+BANGLA_PACKAGES = ("git+https://github.com/ai4bharat/IndicF5.git", "transformers==4.50.0")
+BANGLA_WORKER = r'''
+import json, sys
+import numpy as np
+import torch
+from transformers import AutoModel
+job = json.load(open(sys.argv[1]))
+model = AutoModel.from_pretrained(job["model"], trust_remote_code=True)
+try:
+    model = model.to("cuda")
+except Exception as error:
+    print("  (the Bangla voice stays on the CPU:", error, ")", flush=True)
+for index, item in enumerate(job["items"]):
+    torch.manual_seed(item["seed"])
+    np.random.seed(item["seed"] % (2 ** 32))
+    audio = np.asarray(model(item["text"], ref_audio_path=item["ref_audio"], ref_text=item["ref_text"]))
+    if audio.dtype == np.int16:
+        audio = audio.astype(np.float32) / 32768.0
+    np.save(f"{job['out']}/{index:04d}.npy", audio.astype(np.float32).squeeze())
+json.dump({"sample_rate": 24000}, open(f"{job['out']}/done.json", "w"))
+'''
+
+
+class BanglaEngine:
+    """IndicF5 from the owner's copy, in its own virtual environment (it pins transformers 4.50)."""
+
+    env = f"{WORK_DIR}/bangla-env"
+    rate = SAMPLE_RATE
+
+    def __init__(self, gender: str) -> None:
+        self.gender = gender
+        self.model_dir: Optional[str] = None
+        self.texts: Dict[str, str] = {}
+        self.seed = int(time.time()) % 100_000
+
+    def load(self) -> None:
+        if self.model_dir is not None:
+            return
+        if not BANGLA_REPO:
+            raise RuntimeError("the Bangla voice copy is not set up yet")
+        from huggingface_hub import snapshot_download
+
+        say("Loading the Bangla studio voice (IndicF5, about 1.4 GB the first time)...")
+        model_dir = snapshot_download(BANGLA_REPO)
+        with open(f"{model_dir}/vokal/samples.json", encoding="utf-8") as handle:
+            self.texts = json.load(handle)["samples"][self.gender]
+        marker = f"{self.env}/.vokal-ready"
+        if not os.path.exists(marker):
+            say("Preparing the Bangla studio voice (once per session, about 3 minutes)...")
+            os.makedirs(WORK_DIR, exist_ok=True)
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+            subprocess.run(["uv", "venv", "-q", "--system-site-packages", "--python", sys.executable, self.env],
+                           check=True)
+            result = subprocess.run(["uv", "pip", "install", "-q", "--python", f"{self.env}/bin/python",
+                                     *BANGLA_PACKAGES])
+            if result.returncode != 0:
+                raise RuntimeError("could not install the Bangla studio voice")
+            with open(f"{WORK_DIR}/bangla_worker.py", "w") as handle:
+                handle.write(BANGLA_WORKER)
+            open(marker, "w").close()
+        self.model_dir = model_dir
+
+    def sample(self, mood: str) -> Tuple[str, str]:
+        """The emotional sample to copy (falls back to calm) and its exact words."""
+        mood = mood if mood in self.texts else "calm"
+        return f"{self.model_dir}/vokal/{self.gender}-{mood}.wav", self.texts[mood]
+
+    def speak(self, utterances: Sequence[Utterance]) -> List[np.ndarray]:
+        out = f"{WORK_DIR}/bangla-{int(time.time() * 1000)}"
+        os.makedirs(out, exist_ok=True)
+        items = []
+        for utterance in utterances:
+            ref_audio, ref_text = self.sample(utterance.mood)
+            self.seed += 1
+            items.append({"text": utterance.prompt, "ref_audio": ref_audio, "ref_text": ref_text, "seed": self.seed})
+        job = f"{out}/job.json"
+        with open(job, "w", encoding="utf-8") as handle:
+            json.dump({"model": self.model_dir, "items": items, "out": out}, handle, ensure_ascii=False)
+        process = subprocess.run([f"{self.env}/bin/python", f"{WORK_DIR}/bangla_worker.py", job])
+        if process.returncode != 0 or not os.path.exists(f"{out}/done.json"):
+            raise RuntimeError("the Bangla studio voice stopped with an error (see above)")
+        return [np.load(f"{out}/{i:04d}.npy") for i in range(len(items))]
+
+    def reference(self) -> str:
+        """About 12 s of the calm and storytelling samples: the voice the sound layer copies."""
+        import librosa
+
+        parts = []
+        for mood in ("calm", "story"):
+            audio, _ = librosa.load(self.sample(mood)[0], sr=SAMPLE_RATE, mono=True)
+            parts.append(trim_silence(audio))
+        joined = np.concatenate([parts[0], silence(250), parts[1]])[: SAMPLE_RATE * 14]
+        path = f"{WORK_DIR}/bangla-{self.gender}-reference.wav"
+        write_wav(path, joined / max(float(np.max(np.abs(joined))), 1e-6) * 0.9)
+        return path
+
+
 _CACHE: Dict[str, object] = {}
 
 
@@ -969,6 +1146,63 @@ TAKES = {"best": 2, "fast": 1}
 RETRY_ABOVE = {"bn": 0.45, "en": 0.3}
 
 
+def _sound_reference(engine: object, speech: Sequence[np.ndarray], rate: int) -> Optional[str]:
+    """The voice the sound layer copies: this job's own best speech (so it matches), at least 6 s."""
+    parts, total = [], 0
+    for audio in speech:
+        piece = trim_silence(np.asarray(audio, dtype=np.float32), rate=rate)
+        if piece.size:
+            parts.append(piece)
+            total += piece.size
+        if total >= rate * 12:
+            break
+    if total < rate * 6 and isinstance(engine, BanglaEngine) and engine.model_dir:
+        try:
+            return engine.reference()
+        except Exception as error:  # short texts still get sounds, copied from the speech we have
+            say(f"  (using the speech itself as the voice for the sounds: {error})")
+    if not parts:
+        return None
+    joined = np.concatenate(parts)[: rate * 14]
+    if rate != SAMPLE_RATE:
+        import librosa
+
+        joined = librosa.resample(joined, orig_sr=rate, target_sr=SAMPLE_RATE)
+    path = f"{WORK_DIR}/sound-reference.wav"
+    os.makedirs(WORK_DIR, exist_ok=True)
+    write_wav(path, joined / max(float(np.max(np.abs(joined))), 1e-6) * 0.9)
+    return path
+
+
+def make_sounds(plan: Plan, indices: Sequence[int], reference: Optional[str], rate: int) -> Dict[int, np.ndarray]:
+    """Laughs, sighs and crying in the same voice (Chatterbox-Turbo). A failure only drops the sounds."""
+    if not indices:
+        return {}
+    turbo = _cached("turbo", TurboEngine)
+    try:
+        turbo.load()
+        turbo.reference = reference
+        audio = turbo.speak([plan.utterances[i].prompt for i in indices])
+    except (Exception, SystemExit) as error:  # the speech is still delivered
+        say(f"  The sounds could not be made ({error}); the speech is kept without them.")
+        for i in indices:
+            tag = plan.utterances[i].sound
+            if tag in plan.used_tags:
+                plan.used_tags.remove(tag)
+            if tag not in plan.skipped_tags:
+                plan.skipped_tags.append(tag)
+        return {}
+    sounds = {}
+    for i, take in zip(indices, audio):
+        take = np.asarray(take, dtype=np.float32)
+        if turbo.rate != rate:
+            import librosa
+
+            take = librosa.resample(take, orig_sr=turbo.rate, target_sr=rate)
+        sounds[i] = take
+    return sounds
+
+
 def run(text: str, voice_label: str, reference: Optional[str] = None, quality: str = "best",
         out_dir: str = "/content/vokal-output") -> Tuple[str, Dict[str, object]]:
     """Makes one WAV file from the script. Returns its path and a report."""
@@ -979,45 +1213,82 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
         raise SystemExit("The text is empty. Write your text in the app first.")
     require_gpu()
     started = time.time()
-    if voice.engine == "svara":
+
+    engine: object
+    if voice.engine == "bangla":
+        engine = _cached("bangla-" + str(voice.speaker), lambda: BanglaEngine(str(voice.speaker)))
+        try:
+            engine.load()
+        except Exception as error:
+            say(f"The new Bangla voice is not available ({error}). Using the backup Bangla voice (svara-TTS).")
+            engine = _cached("svara", SvaraEngine)
+            engine.load()
+    elif voice.engine == "svara":
         engine = _cached("svara", SvaraEngine)
+        engine.load()
     else:
         engine = _cached("turbo", TurboEngine)
         engine.reference = reference
-    engine.load()
+        engine.load()
     checker = _cached("whisper", QualityChecker) if quality == "best" else None
     if checker is not None:
         checker.load()
 
-    count = len(plan.utterances)
+    def speak(indices: Sequence[int]) -> List[np.ndarray]:
+        nonlocal engine
+        utterances = [plan.utterances[i] for i in indices]
+        if isinstance(engine, BanglaEngine):
+            try:
+                return engine.speak(utterances)
+            except RuntimeError as error:
+                say(f"  {error}. Switching to the backup Bangla voice (svara-TTS).")
+                engine = _cached("svara", SvaraEngine)
+                engine.load()
+        if voice.engine == "bangla":
+            return engine.speak([svara_prompt(str(voice.backup), u.prompt, u.mood) for u in utterances])
+        return engine.speak([u.prompt for u in utterances])
+
+    speech = [i for i, u in enumerate(plan.utterances) if not u.sound]
+    sound_indices = [i for i, u in enumerate(plan.utterances) if u.sound]
     takes_each = TAKES.get(quality, 1)
-    say(f"Voice: {voice.label} | {count} sentences | quality: {quality}")
-    prompts = [u.prompt for u in plan.utterances for _ in range(takes_each)]
-    audio = engine.speak(prompts)
-    takes_made = len(prompts)
-    candidates: List[List[Take]] = [
-        [score_take(audio[i * takes_each + k], engine.rate, u.target, voice.language, checker) for k in range(takes_each)]
-        for i, u in enumerate(plan.utterances)
-    ]
-    say(f"  Spoken {count} of {count} sentences")
+    say(f"Voice: {voice.label} | {len(speech)} parts | {len(sound_indices)} sounds | quality: {quality}")
+    order = [i for i in speech for _ in range(takes_each)]
+    audio = speak(order)
+    takes_made = len(order)
+    candidates: Dict[int, List[Take]] = {i: [] for i in speech}
+    for i, take in zip(order, audio):
+        u = plan.utterances[i]
+        candidates[i].append(score_take(take, engine.rate, u.target, voice.language, checker))
+    say(f"  Spoken {len(speech)} of {len(speech)} parts")
 
     # One more take where the best one still sounds wrong (or came out empty).
-    weak = [i for i, takes in enumerate(candidates) if pick_best(takes).score > RETRY_ABOVE[voice.language]]
-    retried = len(weak)
+    weak = [i for i in speech if pick_best(candidates[i]).score > RETRY_ABOVE[voice.language]]
     if weak:
-        say(f"  Making {len(weak)} sentence(s) again to sound clearer...")
-        extra = engine.speak([plan.utterances[i].prompt for i in weak])
+        say(f"  Making {len(weak)} part(s) again to sound clearer...")
+        extra = speak(weak)
         takes_made += len(weak)
         for i, take in zip(weak, extra):
-            candidates[i].append(score_take(take, engine.rate, plan.utterances[i].target, voice.language, checker))
+            u = plan.utterances[i]
+            candidates[i].append(score_take(take, engine.rate, u.target, voice.language, checker))
 
-    best = [pick_best(takes) for takes in candidates]
-    final = assemble([t.audio for t in best], plan.utterances, rate=engine.rate)
+    best = {i: pick_best(candidates[i]) for i in speech}
+    sounds: Dict[int, np.ndarray] = {}
+    if sound_indices:
+        say(f"  Making {len(sound_indices)} sound(s) in the same voice...")
+        sounds = make_sounds(plan, sound_indices, _sound_reference(engine, [best[i].audio for i in speech],
+                                                                   engine.rate), engine.rate)
+    pieces = [best[i].audio if i in best else sounds.get(i, np.zeros(0, dtype=np.float32))
+              for i in range(len(plan.utterances))]
+    final = assemble(pieces, plan.utterances, rate=engine.rate)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, time.strftime("vokal-studio-%Y%m%d-%H%M%S") + f"-{voice.key}.wav")
     write_wav(path, final, engine.rate)
-    report = build_report(voice, quality, plan, script.unknown_tags, best, takes_made, retried,
-                          time.time() - started, final.size / engine.rate)
+    report = build_report(voice, quality, plan, script.unknown_tags, [best[i] for i in speech], takes_made,
+                          len(weak), time.time() - started, final.size / engine.rate)
+    report["engine"] = next((name for kind, name in ((BanglaEngine, "indicf5"), (SvaraEngine, "svara"),
+                                                     (TurboEngine, "chatterbox-turbo")) if isinstance(engine, kind)),
+                            "unknown")
+    report["sounds"] = len(sounds)
     say(f"Done in {report['work_seconds']} s.")
     for line in report_lines(report):
         say(line)

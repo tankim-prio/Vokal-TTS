@@ -48,6 +48,8 @@ def test_tag_before_delivery_tag_is_kept():
 BN = vs.VOICES["Bangla - Female"]
 EN = vs.VOICES["English (US) - Studio voice"]
 EN_IN = vs.VOICES["English (Indian) - Female"]
+# The svara rules, as the Bangla backup voice uses them.
+BN_SVARA = vs.Voice("bn_svara", "Bangla svara (test)", "svara", "Bengali (Female)", "bn")
 
 
 def prompts(text, voice):
@@ -56,14 +58,14 @@ def prompts(text, voice):
 
 def test_svara_emotion_goes_at_each_sentence_end_and_persists_until_neutral():
     text = "আমি আজ খুব ক্লান্ত হয়ে আছি। [happy] আজ খুব সুন্দর একটা দিন। কাল আবার দেখা হবে বন্ধু। [slow] ধীরে ধীরে সব ঠিক হবে। [normal] এবার শেষ করছি সবাইকে।"
-    assert prompts(text, BN) == [
+    assert prompts(text, BN_SVARA) == [
         "Bengali (Female): আমি আজ খুব ক্লান্ত হয়ে আছি।",
         # A short sentence is joined with the next one, so it does not sound clipped.
         "Bengali (Female): আজ খুব সুন্দর একটা দিন। কাল আবার দেখা হবে বন্ধু। <happy>",
         "Bengali (Female): ধীরে ধীরে সব ঠিক হবে। <happy>",
         "Bengali (Female): এবার শেষ করছি সবাইকে।",
     ]
-    plan = vs.plan_utterances(vs.parse_script(text), BN)
+    plan = vs.plan_utterances(vs.parse_script(text), BN_SVARA)
     assert plan.used_tags == ["happy"]
     assert plan.utterances[2].speed == vs.SLOW
 
@@ -89,7 +91,7 @@ def test_hesitation_and_breath_tags_work_for_every_voice():
     assert utterances[1].prompt == "Hmm... Maybe it is seven."
     assert utterances[2].pause_before_ms == vs.BREATH_PAUSE_MS
     bangla = prompts("আমি জানি উত্তরটা কী। [confused] হয়তো এটা সাত হবে।", BN)
-    assert bangla[1] == "Bengali (Female): উম... হয়তো এটা সাত হবে।"
+    assert bangla[1] == "হুম... হয়তো এটা সাত হবে।"
 
 
 def test_short_sentences_are_joined_and_long_ones_split():
@@ -179,8 +181,15 @@ def test_write_wav(tmp_path):
 
 def test_voice_list_is_consistent():
     for voice in vs.VOICES.values():
-        assert voice.engine in ("svara", "turbo")
+        assert voice.engine in ("bangla", "svara", "turbo")
         assert (voice.speaker is None) == (voice.engine == "turbo")
+        if voice.engine == "bangla":
+            assert voice.speaker in ("female", "male") and voice.backup and voice.language == "bn"
+    assert set(vs.BANGLA_TAGS.values()) <= set(vs.BANGLA_MOODS)
+    assert set(vs.BANGLA_SOUNDS) == set(vs.SOUNDS)
+    import bangla_voice_setup as setup
+
+    assert set(setup.SAMPLE_TEXTS) == set(vs.BANGLA_MOODS) == set(setup.DESCRIPTIONS)
 
 
 def test_notebook_is_built_from_this_engine_and_every_cell_compiles():
@@ -240,3 +249,109 @@ def test_report_counts_sentences_made_again():
     assert (report["sentences"], report["takes"], report["retried"]) == (2, 5, 1)
     assert report["match"] == 0.8
     assert "made again: 1" in vs.report_lines(report)[0]
+
+
+# --------------------------------------------------------------------------------------------
+# Bangla engine v3
+# --------------------------------------------------------------------------------------------
+
+def test_bangla_plan_keeps_moods_sounds_and_flow():
+    text = ("[happy] আজ খুব ভালো দিন! আমি পরীক্ষায় প্রথম হয়েছি। [laugh] সত্যি বলছি। "
+            "[sad] কিন্তু ১২টা বাজে, সে আসেনি। [whisper] চুপ। [sarcastic] বাহ। [narration] এক দেশে ছিল এক রাজা।")
+    plan = vs.plan_utterances(vs.parse_script(text), BN)
+    got = [(u.sound or u.mood, u.prompt) for u in plan.utterances]
+    assert got == [
+        # Sentences in one mood are joined, so the voice flows instead of restarting.
+        ("happy", "আজ খুব ভালো দিন! আমি পরীক্ষায় প্রথম হয়েছি।"),
+        ("laugh", vs.BANGLA_SOUNDS["laugh"]),
+        ("happy", "সত্যি বলছি।"),
+        ("sad", "কিন্তু বারোটা বাজে, সে আসেনি।"),
+        ("whisper", "চুপ। বাহ।"),
+        ("story", "এক দেশে ছিল এক রাজা।"),
+    ]
+    assert plan.used_tags == ["happy", "laugh", "sad", "whisper", "narration"]
+    assert plan.skipped_tags == ["sarcastic"]
+    sound = plan.utterances[1]
+    assert sound.target == "" and sound.volume == vs.SOUND_VOLUME
+    assert plan.utterances[0].target == "আজ খুব ভালো দিন আমি পরীক্ষায় প্রথম হয়েছি"
+
+
+def test_every_vokal_tag_works_for_bangla_except_sarcasm():
+    for tag in vs.EMOTIONS + vs.STYLES + vs.SOUNDS + vs.FILLERS:
+        plan = vs.plan_utterances(vs.parse_script(f"আমি বাসায় যাচ্ছি। [{tag}] আজ বৃষ্টি হবে।"), BN)
+        assert (tag in plan.skipped_tags) == (tag == "sarcastic"), tag
+
+
+def test_bangla_without_tags_is_calm_and_backup_prompts_follow_svara_rules():
+    plan = vs.plan_utterances(vs.parse_script("আমি ভালো আছি। তুমি কেমন আছ?"), BN)
+    assert [u.mood for u in plan.utterances] == ["calm"]
+    assert vs.svara_prompt("Bengali (Female)", "হ্যালো", "happy") == "Bengali (Female): হ্যালো <happy>"
+    assert vs.svara_prompt("Bengali (Female)", "হ্যালো", "story") == "Bengali (Female): হ্যালো <clear>"
+    assert vs.svara_prompt("Bengali (Male)", "হ্যালো", "whisper") == "Bengali (Male): হ্যালো"
+    assert vs.svara_prompt("Bengali (Male)", "হ্যালো", "calm") == "Bengali (Male): হ্যালো"
+
+
+def test_quality_check_keeps_bangla_vowel_signs():
+    assert vs.plain_words("আমি, ভালো!") == "আমি ভালো"
+    # Missing vowel signs are now noticed (they used to be thrown away before comparing).
+    assert vs.char_error_rate("আম ভল", "আমি ভালো") > 0.2
+
+
+class _FakeBangla(vs.BanglaEngine):
+    fail_load = False
+
+    def load(self):
+        if self.fail_load:
+            raise RuntimeError("the Bangla voice copy is not set up yet")
+        self.model_dir = "/fake"
+
+    def speak(self, utterances):
+        self.spoken = getattr(self, "spoken", []) + [u.prompt for u in utterances]
+        return [np.full(vs.SAMPLE_RATE, 0.2, np.float32) for _ in utterances]
+
+
+class _FakeTurbo(vs.TurboEngine):
+    def load(self):
+        pass
+
+    def speak(self, prompts):
+        self.spoken = list(prompts)
+        return [np.full(vs.SAMPLE_RATE // 2, 0.3, np.float32) for _ in prompts]
+
+
+class _FakeSvara(vs.SvaraEngine):
+    def load(self):
+        pass
+
+    def speak(self, prompts, batch_size=6):
+        self.spoken = list(prompts)
+        return [np.full(vs.SAMPLE_RATE, 0.2, np.float32) for _ in prompts]
+
+
+def _run_with_fakes(tmp_path, monkeypatch, fail_load=False):
+    monkeypatch.setattr(vs, "require_gpu", lambda: None)
+    monkeypatch.setattr(vs, "WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setattr(vs, "remove_rumble", lambda audio, rate=vs.SAMPLE_RATE: audio)
+    bangla, turbo, svara = _FakeBangla("female"), _FakeTurbo(), _FakeSvara()
+    bangla.fail_load = fail_load
+    monkeypatch.setattr(vs, "_CACHE", {"bangla-female": bangla, "turbo": turbo, "svara": svara})
+    path, report = vs.run("[happy] আজ খুব ভালো দিন! [laugh] সত্যি বলছি। [crying] আমি দুঃখিত।",
+                          "Bangla - Female", quality="fast", out_dir=str(tmp_path / "out"))
+    return path, report, bangla, turbo, svara
+
+
+def test_run_makes_speech_with_indicf5_and_sounds_in_the_same_voice(tmp_path, monkeypatch):
+    path, report, bangla, turbo, _ = _run_with_fakes(tmp_path, monkeypatch)
+    assert report["engine"] == "indicf5" and report["sounds"] == 2
+    assert bangla.spoken == ["আজ খুব ভালো দিন!", "সত্যি বলছি।", "আমি দুঃখিত।"]
+    assert turbo.spoken == [vs.BANGLA_SOUNDS["laugh"], vs.BANGLA_SOUNDS["crying"]]
+    assert turbo.reference and os.path.exists(turbo.reference)
+    with wave.open(path) as wav:
+        seconds = wav.getnframes() / wav.getframerate()
+    assert 3.5 < seconds < 6.5  # three 1 s parts, two 0.5 s sounds and the pauses
+
+
+def test_run_falls_back_to_svara_when_the_copy_is_missing(tmp_path, monkeypatch):
+    _, report, _, _, svara = _run_with_fakes(tmp_path, monkeypatch, fail_load=True)
+    assert report["engine"] == "svara"
+    assert svara.spoken[0] == "Bengali (Female): আজ খুব ভালো দিন! <happy>"
