@@ -12,43 +12,25 @@ TARGET = os.path.join(HERE, "Vokal_Bangla_Voice_Setup.ipynb")
 SOURCE = "bangla_voice_setup.py"
 
 INTRO = """
-# Vokal TTS: Bangla voice setup (owner, once)
+# Vokal TTS · Bangla voice setup
 
-This puts a free copy of the best Bangla voice model (**IndicF5**, by AI4Bharat) and its emotional voice
-samples into **your** Hugging Face account. After this, the app's Studio uses it automatically and your
-users never need Hugging Face. Free, no card. Takes about **20–25 minutes**.
+1. Tap **▶** on the box below.
+2. If a warning appears, tap **Run anyway**.
+3. When it asks for the token, paste it (the app already copied it) and press **Enter**.
 
-**Before you start (once):**
-1. Sign in at **huggingface.co**.
-2. Open **huggingface.co/ai4bharat/IndicF5** → tap **Agree and access repository**.
-3. Open **huggingface.co/ai4bharat/indic-parler-tts** → tap **Agree and access repository**.
-4. Profile picture → **Settings → Access Tokens → Create new token** → choose **Write** → name it
-   **vokal** → **Create** → copy the token.
-
-**Then here:**
-1. (☰ →) **Runtime → Change runtime type → T4 GPU → Save**.
-2. (☰ →) **Runtime → Run all** → **Run anyway**.
-3. Paste the token when asked and press **Enter**. Never share the token with anyone.
-4. Wait. At the end you hear 4 test lines and see **Done**. Tell Claude: **done**.
+Then wait about **25 minutes** with this page open. The Vokal TTS app shows **Ready** by itself.
+Never share the token with anyone.
 
 ---
 
-**শুরুর আগে (একবার):** huggingface.co-তে সাইন ইন → দুটি পাতায় **Agree** চাপুন (উপরের লিংক) →
-Settings → Access Tokens → **Write** token বানিয়ে কপি করুন।
-**তারপর:** T4 GPU বেছে **Run all** → token পেস্ট করে **Enter** → শেষে **Done** এলে Claude-কে বলুন: **done**।
+১. নিচের ঘরে **▶** চাপুন। ২. সতর্কবার্তা এলে **Run anyway** চাপুন। ৩. টোকেন চাইলে **Paste** করে **Enter** চাপুন
+(অ্যাপ আগেই কপি করে রেখেছে)। তারপর এই পাতা খোলা রেখে প্রায় **২৫ মিনিট** অপেক্ষা করুন। অ্যাপ নিজেই **Ready** দেখাবে।
 """
 
-TOKEN = """
-#@title ① Your Hugging Face token (Write)
-from getpass import getpass
-HF_TOKEN = getpass("Paste your Hugging Face token (Write) and press Enter: ").strip()
-if not HF_TOKEN:
-    raise SystemExit("No token. Run this cell again and paste your token.")
-print("Token received.")
-"""
+# One cell, one play button: unpack the setup code, check the GPU, ask for the token, then do everything.
+TITLE = "#@title ▶ Tap play to set up the Bangla voice\n"
 
 ENGINE = """
-#@title ② Setup engine (no need to open)
 import base64, os, sys, zlib
 WORK = "/content/vokal-setup"
 os.makedirs(WORK, exist_ok=True)
@@ -59,12 +41,19 @@ import importlib, bangla_voice_setup as setup_code
 importlib.reload(setup_code)
 import torch
 if not torch.cuda.is_available():
-    raise SystemExit("No GPU. Runtime -> Change runtime type -> T4 GPU -> Save, then Run all again.")
-print("Ready. GPU:", torch.cuda.get_device_name(0))
+    raise SystemExit("No GPU. Runtime -> Change runtime type -> T4 GPU -> Save, then tap play again.")
+print("GPU:", torch.cuda.get_device_name(0))
+"""
+
+TOKEN = """
+from getpass import getpass
+HF_TOKEN = getpass("Paste your Hugging Face token (Write) and press Enter: ").strip()
+if not HF_TOKEN:
+    raise SystemExit("No token. Tap play again and paste the token.")
+print("Token received. This takes about 25 minutes; keep this page open.")
 """
 
 RUN = """
-#@title ③ Copy, make the emotional samples, test, upload
 from IPython.display import Audio, display
 
 setup = setup_code.Setup(token=HF_TOKEN, work=WORK)
@@ -81,7 +70,7 @@ for path in setup_code.try_voice(setup):
 repo = setup_code.upload(setup)
 print()
 print("Done. Your Bangla voice copy: https://huggingface.co/" + repo)
-print("Tell Claude: done (" + repo + ")")
+print("Go back to the Vokal TTS app: it shows Ready by itself. / অ্যাপে ফিরে যান: নিজেই Ready দেখাবে।")
 """
 
 
@@ -155,9 +144,7 @@ def build() -> dict:
         },
         "cells": [
             markdown(INTRO),
-            code(TOKEN, hidden=True),
-            code(f'SOURCE = "{packed()}"\n' + ENGINE, hidden=True),
-            code(RUN, hidden=True),
+            code(TITLE + f'SOURCE = "{packed()}"\n' + ENGINE + TOKEN + RUN, hidden=True),
         ],
     }
 

@@ -57,9 +57,10 @@ def test_workers_compile_and_the_notebook_is_current():
         cells = []
         for cell in notebook["cells"]:
             source = "".join(cell["source"])
-            match = re.match(r'SOURCE = "([^"]+)"\n', source)
+            match = re.search(r'^SOURCE = "([^"]+)"\n', source, re.M)
             if match:
-                source = zlib.decompress(base64.b64decode(match.group(1))).decode("utf-8") + source[match.end():]
+                engine = zlib.decompress(base64.b64decode(match.group(1))).decode("utf-8")
+                source = source[:match.start()] + engine + source[match.end():]
             cells.append((cell["cell_type"], source))
         return cells
 
@@ -68,7 +69,10 @@ def test_workers_compile_and_the_notebook_is_current():
     built = unpacked(builder.build())
     assert saved == built, "run: python studio/build_bangla_setup.py"
     with open(os.path.join(os.path.dirname(__file__), builder.SOURCE), encoding="utf-8") as handle:
-        assert handle.read() in built[2][1]
+        assert handle.read() in built[1][1]
+    # One play button: the intro, then a single code cell whose first line is its title.
+    assert [kind for kind, _ in built] == ["markdown", "code"]
+    assert built[1][1].startswith("#@title ")
     for kind, source in built:
         if kind == "code":
             ast.parse(source)

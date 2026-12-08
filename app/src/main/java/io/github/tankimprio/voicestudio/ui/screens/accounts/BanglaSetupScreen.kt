@@ -380,9 +380,11 @@ fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
                 PrimaryButton(stringResource(R.string.kaggle_try_again), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
             }
             !ready && colabStep != null -> {
-                Pill(stringResource(R.string.bs_home_colab_progress, colabStep.shownStep, colabStep.total), good = false, inProgress = true)
-                StepBar(colabStep.total, colabStep.step)
-                PrimaryButton(stringResource(R.string.account_continue), { onOpen(Routes.BANGLA_COLAB) }, modifier = Modifier.fillMaxWidth())
+                // Running in Colab: Home keeps looking for the finished copy, so Ready appears by itself.
+                ColabWatcher(started = true, onCheck = container.banglaColab::checkNow)
+                Pill(stringResource(R.string.bs_home_colab_running), good = false, inProgress = true)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_COLAB) }, modifier = Modifier.fillMaxWidth())
                 LinkButton(stringResource(R.string.account_start_over), container.banglaColab::startOver)
             }
             ready -> {

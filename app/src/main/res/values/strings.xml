@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Names that are never translated. The app name lives only here. -->
-    <string name="pic_colab_url" translatable="false">colab.research.google.com</string>
-    <string name="pic_notebook_title" translatable="false">Vokal TTS: Bangla voice setup</string>
-    <string name="pic_file" translatable="false">File</string>
-    <string name="pic_edit" translatable="false">Edit</string>
-    <string name="pic_view" translatable="false">View</string>
-    <string name="pic_runtime" translatable="false">Runtime</string>
-    <string name="pic_run_all" translatable="false">Run all</string>
-    <string name="pic_ctrl_f9" translatable="false">Ctrl+F9</string>
+    <string name="pic_play_title" translatable="false">Tap play to set up the Bangla voice</string>
+    <string name="pic_warning" translatable="false">Warning: This notebook was not authored by Google</string>
+    <string name="pic_run_anyway" translatable="false">Run anyway</string>
+    <string name="pic_cancel" translatable="false">Cancel</string>
     <string name="pic_token_prompt" translatable="false">Paste your Hugging Face token (Write) and press Enter:</string>
     <string name="pic_paste" translatable="false">Paste</string>
-    <string name="pic_token_masked" translatable="false">hf_••••••••••••</string>
     <string name="app_name" translatable="false">Vokal TTS</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
@@ -774,28 +769,23 @@
     <string name="bs_offer_colab">Go to Colab</string>
     <string name="bs_offer_wait">Keep waiting</string>
     <string name="bs_note_offer">Open the app to keep waiting or switch to Colab.</string>
-    <string name="bs_home_colab_progress">Colab · Step %1$d of %2$d</string>
     <string name="cb_title">Set up with Colab</string>
-    <string name="cb_s1">Copy your token</string>
-    <string name="cb_s1_text">Your Hugging Face token is already in the app. Copy it: Colab asks for it in step 3.</string>
-    <string name="cb_copied">Copied</string>
-    <string name="cb_s2">Open Colab</string>
-    <string name="cb_s2_text">The setup notebook opens in Chrome. If Google asks, sign in.</string>
     <string name="cb_s2_hint">If the page is hard to use on the phone: Chrome menu ⋮ → Desktop site.</string>
-    <string name="cb_s3">Run it in Colab</string>
-    <string name="cb_s3_1">Tap Runtime → Run all.</string>
     <string name="cb_s3_2">If a warning appears, tap Run anyway.</string>
-    <string name="cb_s3_3">When it asks for the token: touch and hold the box → Paste → Enter.</string>
-    <string name="cb_s3_4">Wait about 25 minutes with the Colab page open. When the last line says Done, come back.</string>
-    <string name="cb_s3_done">Finished, check now</string>
     <string name="cb_open_again">Open Colab again</string>
     <string name="cb_copy_again">Copy token again</string>
-    <string name="cb_s4">Check</string>
-    <string name="cb_s4_checking">Looking for your Bangla copy on Hugging Face…</string>
-    <string name="cb_s4_notyet">Not ready yet. In Colab, see that the last line says Done, then check again.</string>
     <string name="cb_s4_offline">No internet. Check again when you are online.</string>
-    <string name="cb_check_again">Check again</string>
     <string name="cb_no_token">Connect Hugging Face first.</string>
+    <string name="cb_intro">One tap here, three in Colab. Then the app shows Ready by itself.</string>
+    <string name="cb_run">Run in Colab</string>
+    <string name="cb_run_note">Copies your token and opens Colab.</string>
+    <string name="cb_in_colab">In Colab</string>
+    <string name="cb_do_1">Tap ▶.</string>
+    <string name="cb_do_3">Paste the token in the box and press Enter.</string>
+    <string name="cb_do_wait">Keep the Colab page open for about 25 minutes.</string>
+    <string name="cb_status">Status</string>
+    <string name="cb_waiting">Waiting for Colab to finish… The app checks every minute.</string>
+    <string name="bs_home_colab_running">Running in Colab</string>
     <string name="bs_stop">Stop setup</string>
     <string name="bs_ready">Bangla voice is ready</string>
     <string name="bs_ready_sub">Studio → Bangla now uses it</string>

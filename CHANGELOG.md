@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.5] — 2026-12-08
+### Changed
+- **Colab way on one screen:** one button, **Run in Colab**, copies the token and opens Colab. In Colab: tap
+  **▶**, **Run anyway**, **Paste** + Enter. No "Finished" button: the app checks every minute (also from Home)
+  and shows **Ready** by itself. "Copy token again" and "Open Colab again" are small links.
+- The setup notebook is now **one cell with one ▶** (no Runtime → Run all menu); its GPU is preset.
+
+### Fixed
+- The Colab link opened GitHub's search page ("Notebook not found") because the notebook was not on `main`
+  yet; pull request #7 is merged, so the link opens the notebook directly.
+
 ## [0.10.4] — 2026-12-08
 ### Added
 - **Two ways to set up the Bangla voice:** Kaggle (automatic) or **Colab** (usually gets a GPU at once).
