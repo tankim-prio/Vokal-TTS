@@ -229,6 +229,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
     }
 }
 
