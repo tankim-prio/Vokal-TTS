@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.7] — 2026-12-09
+### Fixed
+- **Bangla setup stopped at "making the emotion samples"** on Kaggle. The helper programs now run in clean
+  environments with matching versions (they used to mix with Kaggle's newer libraries). Studio's Bangla
+  voice uses the same clean setup.
+
+### Added
+- **Red problem card** when the setup stops: where it stopped, the likely reason, what to do, and the real
+  error's last lines under "Show details" (with Copy). Home shows a short red card too.
+
 ## [0.10.6] — 2026-12-09
 ### Added
 - **Open** next to **Edit** on each connected account (Home and Settings): opens your Kaggle profile, your

@@ -5,6 +5,8 @@ import json
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(__file__))
 
 import bangla_voice_setup as setup  # noqa: E402
@@ -133,3 +135,40 @@ def test_kaggle_runner_refuses_other_jobs(tmp_path):
 def test_app_runner_copy_is_current():
     with open(builder.APP_RUNNER, encoding="utf-8") as handle:
         assert handle.read() == builder.runner(), "run: python studio/build_bangla_setup.py"
+
+
+def test_kaggle_runner_says_where_it_stopped(tmp_path):
+    ns = _runner_namespace(tmp_path, {"kind": "bangla-setup", "job_id": "j4", "hf_token": "hf_x"})
+    ns["check_token"] = lambda setup: setattr(setup, "username", "me")
+    ns["download"] = lambda setup: None
+    ns["whisper_listener"] = lambda: (lambda audio: "", lambda: None)
+
+    def broken(setup, heard):
+        raise SystemExit(ns["failure"]("sampler stopped with an error.", ["Traceback", "ImportError: numpy"]))
+
+    ns["make_samples"] = broken
+    ns["kaggle_setup_main"]()
+    report = json.loads((tmp_path / "vokal-setup-report.json").read_text())
+    assert report["ok"] is False and report["stage"] == "samples"
+    assert report["error"].endswith("ImportError: numpy")
+
+
+def test_failed_worker_reports_its_last_lines(tmp_path, monkeypatch):
+    monkeypatch.setattr(setup, "ensure_env", lambda work, name, packages: sys.executable)
+    source = "import sys\nfor i in range(40):\n    print('line', i)\nraise SystemExit('real reason here')\n"
+    with pytest.raises(SystemExit) as stopped:
+        setup.run_worker(str(tmp_path), "sampler", source, (), {}, "hf_x")
+    message = str(stopped.value)
+    assert message.startswith("sampler stopped with an error.")
+    assert "real reason here" in message and "line 39" in message
+    assert "line 5\n" not in message  # only the last lines are kept
+    assert len(message.splitlines()) <= setup.TAIL_LINES + 1
+
+
+def test_workers_use_clean_environments_with_matching_versions():
+    for packages in (setup.SAMPLER_PACKAGES, setup.VOICE_PACKAGES):
+        assert "torch==2.5.1" in packages and "torchaudio==2.5.1" in packages
+    assert "transformers==4.46.1" in setup.SAMPLER_PACKAGES  # Parler-TTS pins exactly this
+    assert "numpy==1.26.4" in setup.VOICE_PACKAGES  # IndicF5 needs numpy<=1.26.4
+    import inspect
+    assert "\"--system-site-packages\"" not in inspect.getsource(setup.ensure_env)

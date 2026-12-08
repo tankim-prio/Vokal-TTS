@@ -1027,7 +1027,10 @@ class TurboEngine:
         return [np.load(f"{out}/{i:04d}.npy") for i in range(len(prompts))]
 
 
-BANGLA_PACKAGES = ("git+https://github.com/ai4bharat/IndicF5.git", "transformers==4.50.0")
+# A clean environment with matching versions (IndicF5 needs numpy<=1.26.4; the notebook's own newer
+# numpy, scipy and transformers must not mix in). torch 2.5.1 ships its own CUDA and runs on a T4.
+BANGLA_PACKAGES = ("torch==2.5.1", "torchaudio==2.5.1", "numpy==1.26.4", "transformers==4.50.0", "soundfile",
+                   "git+https://github.com/ai4bharat/IndicF5.git")
 BANGLA_WORKER = r'''
 import json, sys
 import numpy as np
@@ -1051,7 +1054,7 @@ json.dump({"sample_rate": 24000}, open(f"{job['out']}/done.json", "w"))
 
 
 class BanglaEngine:
-    """IndicF5 from the owner's copy, in its own virtual environment (it pins transformers 4.50)."""
+    """IndicF5 from the owner's copy, in its own clean virtual environment (matching pinned versions)."""
 
     env = f"{WORK_DIR}/bangla-env"
     rate = SAMPLE_RATE
@@ -1079,8 +1082,8 @@ class BanglaEngine:
             say("Preparing the Bangla studio voice (once per session, about 3 minutes)...")
             os.makedirs(WORK_DIR, exist_ok=True)
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
-            subprocess.run(["uv", "venv", "-q", "--system-site-packages", "--python", sys.executable, self.env],
-                           check=True)
+            # Its own clean environment: no packages shared with the notebook (see BANGLA_PACKAGES).
+            subprocess.run(["uv", "venv", "-q", "--python", sys.executable, self.env], check=True)
             result = subprocess.run(["uv", "pip", "install", "-q", "--python", f"{self.env}/bin/python",
                                      *BANGLA_PACKAGES])
             if result.returncode != 0:

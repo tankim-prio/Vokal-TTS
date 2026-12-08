@@ -15,6 +15,7 @@ copy -> upload. ``build_bangla_setup.py`` copies this file into ``Vokal_Bangla_V
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import json
 import os
@@ -205,12 +206,41 @@ for item in job["items"]:
     print("  made", item["path"].rsplit("/", 1)[-1], flush=True)
 '''
 
-VOICE_PACKAGES = ("git+https://github.com/ai4bharat/IndicF5.git", "transformers==4.50.0")
-SAMPLER_PACKAGES = ("git+https://github.com/huggingface/parler-tts.git",)
+# Each worker gets a clean environment with its own, matching versions. Sharing the notebook's
+# packages (Kaggle's and Colab's newest numpy, scipy, protobuf, transformers) with these older pins
+# is the most likely way for a worker to crash: IndicF5 needs numpy<=1.26.4, Parler-TTS needs
+# transformers 4.46.1 and protobuf<5. torch 2.5.1 runs on both T4 GPUs and ships its own CUDA.
+TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
+VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.50.0", "soundfile",
+                  "git+https://github.com/ai4bharat/IndicF5.git")
+SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece", "soundfile",
+                    "git+https://github.com/huggingface/parler-tts.git")
+
+# The last lines a failed step printed: they name the real reason, and the app shows them.
+TAIL_LINES = 25
 
 
 def say(message: str) -> None:
     print(message, flush=True)
+
+
+def run_logged(command: Sequence[str], env: Optional[Dict[str, str]] = None) -> Tuple[int, List[str]]:
+    """Runs a command, shows its output as it comes, and keeps its last lines for the error report."""
+    tail: "collections.deque[str]" = collections.deque(maxlen=TAIL_LINES)
+    process = subprocess.Popen(list(command), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               env=env, bufsize=1, errors="replace")
+    assert process.stdout is not None
+    for line in process.stdout:
+        print(line, end="", flush=True)
+        line = line.rstrip()
+        if line:
+            tail.append(line[-300:])
+    return process.wait(), list(tail)
+
+
+def failure(what: str, tail: Sequence[str]) -> str:
+    """The message the app shows: what stopped, then the lines that say why."""
+    return what + ("\n" + "\n".join(tail) if tail else "")
 
 
 def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
@@ -220,9 +250,11 @@ def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
         return python
     say(f"Installing {name} (once, a few minutes)...")
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
-    subprocess.run(["uv", "venv", "-q", "--system-site-packages", "--python", sys.executable, env], check=True)
-    if subprocess.run(["uv", "pip", "install", "-q", "--python", python, *packages]).returncode != 0:
-        raise SystemExit(f"Could not install {name}. Run the notebook again in a few minutes.")
+    # No --system-site-packages: the worker sees only its own, matching versions.
+    subprocess.run(["uv", "venv", "-q", "--python", sys.executable, env], check=True)
+    code, tail = run_logged(["uv", "pip", "install", "-q", "--python", python, *packages])
+    if code != 0:
+        raise SystemExit(failure(f"Could not install {name}.", tail))
     open(f"{env}/.ready", "w").close()
     return python
 
@@ -236,8 +268,9 @@ def run_worker(work: str, name: str, source: str, packages: Sequence[str], job: 
     with open(job_path, "w") as handle:
         json.dump(job, handle, ensure_ascii=False)
     env = dict(os.environ, HF_TOKEN=token)
-    if subprocess.run([python, script, job_path], env=env).returncode != 0:
-        raise SystemExit(f"{name} stopped with an error (see above).")
+    code, tail = run_logged([python, script, job_path], env=env)
+    if code != 0:
+        raise SystemExit(failure(f"{name} stopped with an error.", tail))
 
 
 # ============================================================================================
@@ -408,25 +441,33 @@ def kaggle_setup_main() -> None:
     status: Dict[str, object] = {"ok": False}
     job: Dict[str, object] = {}
     token = ""
+    stage = "start"  # where it stopped, for the app: start, check, copy, listener, samples, test, upload
     try:
         job = json.loads(JOB_BYTES.decode("utf-8"))
         if job.get("kind") != "bangla-setup":
             raise ValueError("This is not a Bangla voice setup job.")
         token = str(job.get("hf_token") or "")
         setup = Setup(token=token, work="/tmp/vokal-setup")
+        stage = "check"
         check_token(setup)
+        stage = "copy"
         download(setup)
+        stage = "listener"
         heard, release = whisper_listener()
+        stage = "samples"
         make_samples(setup, heard)
         release()
+        stage = "test"
         tests = []
         for path in try_voice(setup):
             name = TEST_PREFIX + os.path.basename(path)
             shutil.copy(path, os.path.join(KAGGLE_OUT, name))
             tests.append(name)
+        stage = "upload"
         status = {"ok": True, "repo": upload(setup), "tests": tests}
     except BaseException as problem:  # noqa: BLE001 - the app shows the message
-        status = {"ok": False, "error": scrub(str(problem) or problem.__class__.__name__, token)[:500]}
+        status = {"ok": False, "stage": stage,
+                  "error": scrub(str(problem) or problem.__class__.__name__, token)[-2000:]}
         say("Stopped: " + str(status["error"]))
     finally:
         status["job_id"] = job.get("job_id") if isinstance(job, dict) else None

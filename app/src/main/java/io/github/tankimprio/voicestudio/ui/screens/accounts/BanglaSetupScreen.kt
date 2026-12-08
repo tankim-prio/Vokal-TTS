@@ -62,7 +62,6 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
-import io.github.tankimprio.voicestudio.ui.screens.generate.messageRes
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import java.io.File
@@ -160,12 +159,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             }, modifier = Modifier.fillMaxWidth())
         }
         is BanglaSetupRun.Failed -> VokalPage(title = stringResource(R.string.bs_title), description = stringResource(R.string.bs_failed)) {
-            VokalCard(title = stringResource(R.string.bs_failed)) {
-                InfoNote(stringResource(state.problem.messageRes()), tone = NoteTone.Warning)
-                if (state.detail.isNotBlank()) {
-                    Text(state.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            SetupProblemCard(state)
             PrimaryButton(stringResource(R.string.kaggle_try_again), startSetup, modifier = Modifier.fillMaxWidth())
             SecondaryButton(stringResource(R.string.bs_path_colab_start), {
                 container.banglaSetup.dismiss()
@@ -376,8 +370,8 @@ fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
                 SecondaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
             }
             state is BanglaSetupRun.Failed -> {
-                InfoNote(stringResource(R.string.bs_failed), tone = NoteTone.Warning)
-                PrimaryButton(stringResource(R.string.kaggle_try_again), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+                SetupProblemCard(state, compact = true)
+                PrimaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
             }
             !ready && colabStep != null -> {
                 // Running in Colab: Home keeps looking for the finished copy, so Ready appears by itself.

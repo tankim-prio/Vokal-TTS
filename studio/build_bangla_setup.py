@@ -92,25 +92,33 @@ def kaggle_setup_main() -> None:
     status: Dict[str, object] = {"ok": False}
     job: Dict[str, object] = {}
     token = ""
+    stage = "start"  # where it stopped, for the app: start, check, copy, listener, samples, test, upload
     try:
         job = json.loads(JOB_BYTES.decode("utf-8"))
         if job.get("kind") != "bangla-setup":
             raise ValueError("This is not a Bangla voice setup job.")
         token = str(job.get("hf_token") or "")
         setup = Setup(token=token, work="/tmp/vokal-setup")
+        stage = "check"
         check_token(setup)
+        stage = "copy"
         download(setup)
+        stage = "listener"
         heard, release = whisper_listener()
+        stage = "samples"
         make_samples(setup, heard)
         release()
+        stage = "test"
         tests = []
         for path in try_voice(setup):
             name = TEST_PREFIX + os.path.basename(path)
             shutil.copy(path, os.path.join(KAGGLE_OUT, name))
             tests.append(name)
+        stage = "upload"
         status = {"ok": True, "repo": upload(setup), "tests": tests}
     except BaseException as problem:  # noqa: BLE001 - the app shows the message
-        status = {"ok": False, "error": scrub(str(problem) or problem.__class__.__name__, token)[:500]}
+        status = {"ok": False, "stage": stage,
+                  "error": scrub(str(problem) or problem.__class__.__name__, token)[-2000:]}
         say("Stopped: " + str(status["error"]))
     finally:
         status["job_id"] = job.get("job_id") if isinstance(job, dict) else None
