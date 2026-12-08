@@ -142,6 +142,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   compile (a missing brace) and was fixed. Not yet tested on the phone. The Colab button opens the notebook on
   `main`, so it works only after pull request #7 is merged (owner approval needed). The Colab notebook itself has
   not yet been run on a GPU.
+- 2026-12-08 — Pull request #7 merged into `main` with the owner's "yes merge" (merge commit 7ad540f).
+- 2026-12-08 — 0.10.5 (pull request #8): the Colab way on one screen (one button copies the token and opens Colab;
+  ▶, Run anyway, Paste in Colab; automatic check every minute, also from Home); the notebook is one cell.
+  Run 48120609071 ✅ (114 domain tests, 39 Studio tests, APKs, lint). Not yet tested on the phone; the notebook has
+  not yet run on a GPU. Until #8 is merged, the app's Colab link opens the older four-cell notebook on `main`.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
