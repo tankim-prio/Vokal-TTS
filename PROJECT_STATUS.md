@@ -149,6 +149,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   not yet run on a GPU. Until #8 is merged, the app's Colab link opens the older four-cell notebook on `main`.
 - 2026-12-09 — 0.10.6 (same pull request #8): Open button on each connected account; Colab page in four
   numbered steps with a link to Hugging Face's token page. Run 48129205760 ✅. Not yet tested on the phone.
+- 2026-12-09 — First real Kaggle run of the Bangla setup: GPU obtained, then stopped at the sample step ("sampler
+  stopped with an error"); the log was lost because the script is deleted. 0.10.7: clean pinned environments for
+  the workers and Studio's Bangla engine; failure reports carry the step and the last 25 output lines; red problem
+  card in the app. Run 48137695192 ✅ (118 domain tests, 43 Studio tests). The fix itself is not yet proven on a
+  GPU. Kaggle uses the script inside the APK; Colab uses the notebook on `main` (needs pull request #8 merged).
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
