@@ -131,6 +131,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   Not yet tested on the phone.
 - 2026-12-08 — the owner confirmed 0.10.1 installs as an update. 0.10.2: compact Settings language and appearance
   card; four short steps under each "Agree" row of the Bangla voice setup. Run 47911152523 ✅. Not yet tested on the phone.
+- 2026-12-08 — 0.10.3: Home Bangla voice card; Kaggle "queued" status fix (an answer without a status is QUEUED);
+  step X of 4 with a moving bar instead of a timer; waiting in line no longer counts against the limit; "See it on
+  Kaggle"; one notification when the setup ends. Run 48096418501 ✅ (108 domain tests, 39 Studio tests, APKs, lint).
+  Not yet tested on the phone. The owner's first setup (night of 2026-12-08) waited in Kaggle's GPU line.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
