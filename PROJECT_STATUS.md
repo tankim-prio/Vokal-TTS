@@ -147,6 +147,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   ▶, Run anyway, Paste in Colab; automatic check every minute, also from Home); the notebook is one cell.
   Run 48120609071 ✅ (114 domain tests, 39 Studio tests, APKs, lint). Not yet tested on the phone; the notebook has
   not yet run on a GPU. Until #8 is merged, the app's Colab link opens the older four-cell notebook on `main`.
+- 2026-12-09 — 0.10.6 (same pull request #8): Open button on each connected account; Colab page in four
+  numbered steps with a link to Hugging Face's token page. Run 48129205760 ✅. Not yet tested on the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
