@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.ai.ColabCheck
 import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
 import io.github.tankimprio.voicestudio.domain.accounts.BanglaSetup
+import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
 import io.github.tankimprio.voicestudio.ui.appContainer
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
 import io.github.tankimprio.voicestudio.ui.components.LinkButton
@@ -59,6 +61,7 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 import kotlinx.coroutines.delay
 
 /**
@@ -76,6 +79,7 @@ fun ColabSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
     val started = progress[ConnectProgressStore.BANGLA_COLAB] != null
     val context = LocalContext.current
     var problemOpening by remember { mutableStateOf(false) }
+    var copied by rememberSaveable { mutableStateOf(false) }
 
     fun copyToken() {
         colab.token()?.let { copySecret(context, it) }
@@ -105,20 +109,42 @@ fun ColabSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             SecondaryButton(stringResource(R.string.account_connect), { onOpen(Routes.CONNECT_HUGGING_FACE) }, modifier = Modifier.fillMaxWidth())
             return@VokalPage
         }
-        PrimaryButton(
-            stringResource(R.string.cb_run),
-            {
-                copyToken()
-                openColab()
-                if (!problemOpening) colab.markStarted()
-            },
-            icon = VokalIcons.Play,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Hint(stringResource(R.string.cb_run_note))
-        if (problemOpening) InfoNote(stringResource(R.string.connect_open_failed), tone = NoteTone.Warning)
 
-        VokalCard(title = stringResource(R.string.cb_in_colab)) {
+        // 1 · The token: already in the app; a new one can be made on Hugging Face's token page.
+        StepSection(1, stringResource(R.string.cb_step_token), done = copied || started) {
+            Text(stringResource(R.string.cb_token_text), style = MaterialTheme.typography.bodyMedium)
+            SecondaryButton(
+                stringResource(if (copied) R.string.cb_copied else R.string.cb_copy),
+                {
+                    copyToken()
+                    copied = true
+                },
+                icon = if (copied) VokalIcons.Check else VokalIcons.File,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LinkButton(stringResource(R.string.cb_new_token), { openPage(context, HuggingFace.NEW_TOKEN_URL) })
+            Hint(stringResource(R.string.cb_new_token_hint))
+        }
+
+        // 2 · Open Colab (copies the token again, so the clipboard is right).
+        StepSection(2, stringResource(R.string.cb_step_open), done = started) {
+            PrimaryButton(
+                stringResource(R.string.cb_run),
+                {
+                    copyToken()
+                    copied = true
+                    openColab()
+                    if (!problemOpening) colab.markStarted()
+                },
+                icon = VokalIcons.Play,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Hint(stringResource(R.string.cb_run_note))
+            if (problemOpening) InfoNote(stringResource(R.string.connect_open_failed), tone = NoteTone.Warning)
+        }
+
+        // 3 · The three taps in Colab, drawn.
+        StepSection(3, stringResource(R.string.cb_in_colab), done = false) {
             PlayPicture()
             RunAnywayPicture()
             TokenPromptPicture()
@@ -128,13 +154,39 @@ fun ColabSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             Hint(stringResource(R.string.cb_s2_hint))
         }
 
-        if (started) ColabStatus(check, onCheck = colab::checkNow)
-
-        // Small and out of the way: only needed if something went wrong in Colab.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            LinkButton(stringResource(R.string.cb_copy_again), ::copyToken, modifier = Modifier.weight(1f))
-            LinkButton(stringResource(R.string.cb_open_again), ::openColab, modifier = Modifier.weight(1f))
+        // 4 · Wait: the app finds the finished copy by itself.
+        StepSection(4, stringResource(R.string.cb_step_wait), done = false) {
+            if (started) {
+                ColabStatus(check, onCheck = colab::checkNow)
+            } else {
+                Text(stringResource(R.string.cb_wait_before), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
+    }
+}
+
+/** A numbered step; the number turns into a green check when the step is done. */
+@Composable
+private fun StepSection(number: Int, title: String, done: Boolean, content: @Composable () -> Unit) {
+    val success = VokalTheme.extraColors.success
+    VokalCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (done) {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(success),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(VokalIcons.Check, contentDescription = stringResource(R.string.connect_step_done), tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            } else {
+                StepBadge(number)
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        }
+        content()
     }
 }
 
@@ -156,13 +208,11 @@ fun ColabWatcher(started: Boolean, onCheck: () -> Unit) {
 @Composable
 private fun ColabStatus(check: ColabCheck, onCheck: () -> Unit) {
     ColabWatcher(started = true, onCheck = onCheck)
-    VokalCard(title = stringResource(R.string.cb_status)) {
-        if (check == ColabCheck.NoInternet) {
-            InfoNote(stringResource(R.string.cb_s4_offline), tone = NoteTone.Warning)
-        } else {
-            Text(stringResource(R.string.cb_waiting), style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        }
+    if (check == ColabCheck.NoInternet) {
+        InfoNote(stringResource(R.string.cb_s4_offline), tone = NoteTone.Warning)
+    } else {
+        Text(stringResource(R.string.cb_waiting), style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
 }
 

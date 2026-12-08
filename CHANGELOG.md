@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.6] — 2026-12-09
+### Added
+- **Open** next to **Edit** on each connected account (Home and Settings): opens your Kaggle profile, your
+  Hugging Face profile, or Colab, in the browser where you are signed in.
+
+### Changed
+- **Colab page in four numbered steps** (a green check when a step is done): 1 Token (copy it, or open the
+  Hugging Face token page for a new one) · 2 Open Colab · 3 the three taps in Colab · 4 Wait (the app shows
+  Ready by itself).
+
 ## [0.10.5] — 2026-12-08
 ### Changed
 - **Colab way on one screen:** one button, **Run in Colab**, copies the token and opens Colab. In Colab: tap

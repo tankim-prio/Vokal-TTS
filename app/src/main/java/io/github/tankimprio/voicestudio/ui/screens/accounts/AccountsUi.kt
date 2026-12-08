@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
+import io.github.tankimprio.voicestudio.domain.accounts.AccountPages
 import io.github.tankimprio.voicestudio.domain.accounts.ConnectProgress
 import io.github.tankimprio.voicestudio.ui.appContainer
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
@@ -78,6 +80,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
     val huggingFace by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
     val colab by container.colabAccount.ready.collectAsStateWithLifecycle()
     val progress by container.connectProgress.progress.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var editing by rememberSaveable { mutableStateOf<AccountKind?>(null) }
     val connected = listOf(kaggle != null, huggingFace != null, colab).count { it }
 
@@ -103,6 +106,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             detail = kaggle?.let { stringResource(R.string.account_as, it.username) } ?: stringResource(R.string.account_detail_kaggle),
             onConnect = { onOpen(Routes.CONNECT_KAGGLE) },
             onEdit = { editing = AccountKind.KAGGLE },
+            onOpenSite = { kaggle?.let { openPage(context, AccountPages.kaggle(it.username)) } },
             progress = progress[ConnectProgressStore.KAGGLE],
             onStartOver = { container.connectProgress.clear(ConnectProgressStore.KAGGLE) },
         )
@@ -113,6 +117,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
                 ?: stringResource(if (container.huggingFaceSignIn.available) R.string.account_detail_hf else R.string.account_detail_hf_token),
             onConnect = { onOpen(Routes.CONNECT_HUGGING_FACE) },
             onEdit = { editing = AccountKind.HUGGING_FACE },
+            onOpenSite = { huggingFace?.let { openPage(context, AccountPages.huggingFace(it.username)) } },
             progress = progress[ConnectProgressStore.HUGGING_FACE],
             onStartOver = {
                 container.huggingFaceSignIn.reset()
@@ -125,6 +130,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             detail = stringResource(if (colab) R.string.account_detail_colab_ready else R.string.account_detail_colab),
             onConnect = { onOpen(Routes.CONNECT_COLAB) },
             onEdit = { editing = AccountKind.COLAB },
+            onOpenSite = { openPage(context, AccountPages.COLAB_HOME) },
             progress = progress[ConnectProgressStore.COLAB],
             onStartOver = { container.connectProgress.clear(ConnectProgressStore.COLAB) },
             readyOnly = true,
@@ -183,6 +189,7 @@ private fun AccountRow(
     onEdit: () -> Unit,
     progress: ConnectProgress?,
     onStartOver: () -> Unit,
+    onOpenSite: () -> Unit,
     readyOnly: Boolean = false,
 ) {
     val success = VokalTheme.extraColors.success
@@ -219,7 +226,10 @@ private fun AccountRow(
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when {
-                connected -> SecondaryButton(stringResource(R.string.account_edit), onEdit)
+                connected -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SecondaryButton(stringResource(R.string.account_open), onOpenSite)
+                    SecondaryButton(stringResource(R.string.account_edit), onEdit)
+                }
                 inProgress != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     PrimaryButton(stringResource(R.string.account_continue), onConnect)
                     LinkButton(stringResource(R.string.account_start_over), onStartOver)
