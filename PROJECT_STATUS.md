@@ -135,6 +135,13 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   step X of 4 with a moving bar instead of a timer; waiting in line no longer counts against the limit; "See it on
   Kaggle"; one notification when the setup ends. Run 48096418501 ✅ (108 domain tests, 39 Studio tests, APKs, lint).
   Not yet tested on the phone. The owner's first setup (night of 2026-12-08) waited in Kaggle's GPU line.
+- 2026-12-08 — 0.10.4: Bangla setup offers Kaggle or Colab; Colab in four illustrated steps (copy token, open
+  notebook in the browser, Run all + paste, automatic check of `vokal/samples.json`); after 10 minutes in Kaggle's
+  line a dialog/notification offers Colab; Kaggle GPU time shown from `GetAcceleratorQuotaStatistics`.
+  Run 48113290082 ✅ (114 domain tests, 39 Studio tests, APKs, lint). The first push (run 48112787540) failed to
+  compile (a missing brace) and was fixed. Not yet tested on the phone. The Colab button opens the notebook on
+  `main`, so it works only after pull request #7 is merged (owner approval needed). The Colab notebook itself has
+  not yet been run on a GPU.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
