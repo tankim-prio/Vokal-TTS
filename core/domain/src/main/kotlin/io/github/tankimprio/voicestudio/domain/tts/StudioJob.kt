@@ -1,5 +1,7 @@
 package io.github.tankimprio.voicestudio.domain.tts
 
+import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
+
 /** The voices of the Colab Studio notebook. Keys must match `VOICES` in studio/vokal_studio.py. */
 enum class StudioVoice(val key: String, val language: VoiceLanguage, val label: String) {
     BANGLA_FEMALE("bn_female", VoiceLanguage.BANGLA, "Bangla female"),
@@ -10,11 +12,16 @@ enum class StudioVoice(val key: String, val language: VoiceLanguage, val label: 
     ENGLISH_INDIAN_MALE("en_in_male", VoiceLanguage.ENGLISH, "English (Indian) male"),
     ;
 
-    /** US English uses Chatterbox-Turbo; the others use svara-TTS. */
-    val usesSoundTags: Boolean get() = this == ENGLISH_US || this == ENGLISH_US_MINE
+    /** US English uses Chatterbox-Turbo; Bangla uses IndicF5 (sounds in the same voice); Indian English svara-TTS. */
+    val usesSoundTags: Boolean get() = this != ENGLISH_INDIAN_FEMALE && this != ENGLISH_INDIAN_MALE
 
     /** Tags this voice can perform, from [StudioTags]. */
-    val supportedTags: List<String> get() = if (usesSoundTags) StudioTags.ENGLISH else StudioTags.BANGLA
+    val supportedTags: List<String>
+        get() = when (this) {
+            ENGLISH_US, ENGLISH_US_MINE -> StudioTags.ENGLISH
+            BANGLA_FEMALE, BANGLA_MALE -> StudioTags.BANGLA
+            ENGLISH_INDIAN_FEMALE, ENGLISH_INDIAN_MALE -> StudioTags.SVARA
+        }
 
     companion object {
         fun fromKey(key: String?): StudioVoice? = entries.firstOrNull { it.key == key }
@@ -44,6 +51,7 @@ object StudioJob {
         ownVoiceConfirmed: Boolean = false,
         quality: String? = null,
         jobId: String? = null,
+        banglaRepo: String? = null,
     ): String =
         buildString {
             append("{\"app\":\"vokal-tts\",\"version\":").append(VERSION)
@@ -51,6 +59,10 @@ object StudioJob {
             append(",\"own_voice_confirmed\":").append(ownVoiceConfirmed && voice == StudioVoice.ENGLISH_US_MINE)
             if (quality != null) append(",\"quality\":").append(quote(quality))
             if (jobId != null) append(",\"job_id\":").append(quote(jobId))
+            // The owner's copy of the Bangla voice, only for the Bangla voices and only in the safe shape.
+            if (voice.language == VoiceLanguage.BANGLA && HuggingFace.isRepoId(banglaRepo)) {
+                append(",\"bangla_repo\":").append(quote(banglaRepo!!))
+            }
             append(",\"text\":").append(quote(text))
             append("}")
         }

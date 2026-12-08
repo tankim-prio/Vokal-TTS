@@ -129,6 +129,9 @@ private val STUDIO_TAG_LABELS = mapOf(
     "gasp" to R.string.studio_tag_gasp,
     "hmm" to R.string.studio_tag_hmm,
     "breath" to R.string.studio_tag_breath,
+    "crying" to R.string.studio_tag_crying,
+    "narration" to R.string.studio_tag_narration,
+    "disgust" to R.string.studio_tag_disgust,
 )
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

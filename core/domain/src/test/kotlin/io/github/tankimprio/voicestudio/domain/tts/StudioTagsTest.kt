@@ -23,7 +23,9 @@ class StudioTagsTest {
     @Test
     fun `unsupported tags depend on the language`() {
         val script = "[happy] Hi [laugh] there. [sad] Bye. [pause] [slow] ok [wobble]"
-        assertEquals(listOf("[laugh]"), StudioTags.unsupported(script, VoiceLanguage.BANGLA))
+        // The Bangla engine performs every emotion and sound (sounds in the same voice).
+        assertEquals(emptyList<String>(), StudioTags.unsupported(script, VoiceLanguage.BANGLA))
+        assertEquals(listOf("[sarcastic]"), StudioTags.unsupported("[sarcastic] hi [crying]", VoiceLanguage.BANGLA))
         assertEquals(listOf("[sad]"), StudioTags.unsupported(script, VoiceLanguage.ENGLISH))
     }
 
@@ -48,7 +50,8 @@ class StudioTagsTest {
         assertEquals(tuple("STYLES"), StudioTags.STYLES)
         assertEquals(tuple("SOUNDS"), StudioTags.SOUNDS)
         assertEquals(tuple("FILLERS"), StudioTags.FILLERS)
-        assertEquals(keys("SVARA_TAGS") + StudioTags.FILLERS, StudioTags.BANGLA.toSet())
+        assertEquals(keys("BANGLA_TAGS") + keys("BANGLA_SOUNDS") + StudioTags.FILLERS, StudioTags.BANGLA.toSet())
+        assertEquals(keys("SVARA_TAGS") + StudioTags.FILLERS, StudioTags.SVARA.toSet())
         assertEquals(keys("TURBO_TAGS") + StudioTags.FILLERS, StudioTags.ENGLISH.toSet())
         val aliases = keys("ALIASES") - "neutral"
         aliases.forEach { assertTrue(it, StudioTags.isStudioTag(it)) }
@@ -121,6 +124,7 @@ class StudioJobTest {
         assertEquals(StudioVoice.BANGLA_MALE, StudioVoice.fromKey("bn_male"))
         assertNull(StudioVoice.fromKey("x"))
         assertEquals(listOf("[laugh]"), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_INDIAN_FEMALE))
+        assertEquals(emptyList<String>(), StudioTags.unsupported("[whisper] hi [laugh]", StudioVoice.BANGLA_MALE))
         assertEquals(emptyList<String>(), StudioTags.unsupported("[happy] hi [laugh]", StudioVoice.ENGLISH_US))
     }
 }
@@ -132,7 +136,10 @@ class KaggleStudioTest {
         assertEquals(KaggleStudio.Status.COMPLETE, KaggleStudio.status("KERNEL_WORKER_STATUS_COMPLETE"))
         assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status("queued"))
         assertEquals(KaggleStudio.Status.CANCELLED, KaggleStudio.status("CANCEL_ACKNOWLEDGED"))
-        assertEquals(KaggleStudio.Status.UNKNOWN, KaggleStudio.status(null))
+        // Kaggle leaves out its default value, QUEUED, so no status means "waiting for a GPU".
+        assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status(null))
+        assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status(""))
+        assertEquals(KaggleStudio.Status.UNKNOWN, KaggleStudio.status("SOMETHING_NEW"))
     }
 
     @Test

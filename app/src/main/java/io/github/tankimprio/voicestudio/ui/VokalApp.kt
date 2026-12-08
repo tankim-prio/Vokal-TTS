@@ -37,7 +37,12 @@ import io.github.tankimprio.voicestudio.ui.navigation.VokalTopBar
 import io.github.tankimprio.voicestudio.ui.screens.generate.PronunciationScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.GenerateChoiceScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.KaggleRunScreen
-import io.github.tankimprio.voicestudio.ui.screens.generate.KaggleSetupScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.AccountsScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.BanglaSetupScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.ColabSetupScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectColabScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectHuggingFaceScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectKaggleScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.StudioScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.TextToSpeechScreen
 import io.github.tankimprio.voicestudio.ui.screens.home.HomeScreen
@@ -126,7 +131,17 @@ fun VokalApp(
 /** Navigation rules: top-level tabs keep their own state; other screens stack normally. */
 class AppNavigator(private val navController: NavHostController) {
     fun open(route: String) {
-        if (route == Routes.GENERATE) {
+        if (route == Routes.HOME) {
+            // Home is the start screen: go back to it instead of restoring an old saved stack,
+            // which could leave the previous tab on screen.
+            val popped = navController.popBackStack(Routes.HOME, inclusive = false, saveState = true)
+            if (!popped) {
+                navController.navigate(Routes.HOME) {
+                    popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        } else if (route == Routes.GENERATE) {
             // Generate always starts at the choice between "On this phone" and Studio.
             navController.navigate(route) {
                 popUpTo(navController.graph.findStartDestination().id)
@@ -181,12 +196,26 @@ private fun VokalNavHost(navController: NavHostController, nav: AppNavigator, mo
         composable(Routes.GENERATE_PHONE) { TextToSpeechScreen(onOpen = nav::open) }
         composable(Routes.GENERATE_STUDIO) { StudioScreen(onOpen = nav::open) }
         composable(Routes.GENERATE_KAGGLE_SETUP) {
-            KaggleSetupScreen(onOpen = nav::open, onContinue = { nav.replace(Routes.GENERATE_KAGGLE_RUN) })
+            val runner = appContainer().kaggleRunner
+            ConnectKaggleScreen(startAtKey = false, onFinished = { continueStudio ->
+                if (continueStudio) {
+                    runner.startPrepared()
+                    nav.replace(Routes.GENERATE_KAGGLE_RUN)
+                } else {
+                    nav.back()
+                }
+            })
         }
         composable(Routes.GENERATE_KAGGLE_RUN) {
             KaggleRunScreen(onOpen = nav::open, onAnother = { nav.freshFromGenerate(Routes.GENERATE_STUDIO) })
         }
-        composable(Routes.KAGGLE_ACCOUNT) { KaggleSetupScreen(onOpen = nav::open, onContinue = nav::back) }
+        composable(Routes.ACCOUNTS) { AccountsScreen(onOpen = nav::open) }
+        composable(Routes.CONNECT_KAGGLE) { ConnectKaggleScreen(startAtKey = false, onFinished = { nav.back() }) }
+        composable(Routes.CONNECT_KAGGLE_KEY) { ConnectKaggleScreen(startAtKey = true, onFinished = { nav.back() }) }
+        composable(Routes.CONNECT_HUGGING_FACE) { ConnectHuggingFaceScreen(onOpen = nav::open, onFinished = nav::back) }
+        composable(Routes.CONNECT_COLAB) { ConnectColabScreen(onFinished = nav::back) }
+        composable(Routes.BANGLA_SETUP) { BanglaSetupScreen(onOpen = nav::open, onDone = nav::back) }
+        composable(Routes.BANGLA_COLAB) { ColabSetupScreen(onOpen = nav::open, onDone = nav::back) }
         composable(Routes.MY_VOICES) { MyVoicesScreen(onOpen = nav::open) }
         composable(Routes.PROJECTS) { ProjectsScreen(onOpen = nav::open) }
         composable(Routes.SETTINGS) { SettingsScreen(onOpen = nav::open) }

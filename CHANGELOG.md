@@ -3,6 +3,87 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.4] — 2026-12-08
+### Added
+- **Two ways to set up the Bangla voice:** Kaggle (automatic) or **Colab** (usually gets a GPU at once).
+- **Colab in four screens**, one step each, with small drawings of where to tap: copy the token
+  (one button), open Colab, Runtime → Run all and paste, then the app checks your Hugging Face for the
+  finished copy by itself and shows **Ready**.
+- **After 10 minutes in Kaggle's line** the app asks: **Go to Colab** or **Keep waiting** (a notification if the
+  app is closed). Going to Colab stops and deletes the Kaggle script first.
+- **Kaggle GPU left this week** shown on the Kaggle choice; if almost none is left, it suggests Colab.
+- Home card shows **Colab · Step X of 4** with Continue and Start over.
+
+## [0.10.3] — 2026-12-08
+### Added
+- **Home → Bangla voice card** under the accounts: "Not set up" with the three things the setup does and
+  **Set up**; while running, **Step X of 4** with a moving bar; **Try again** if it stopped; **Ready** with
+  **Try it in Studio** when done.
+- **See it on Kaggle** button while the setup runs, opening the setup's own Kaggle page.
+- One **notification** when the setup ends (ready or stopped), if allowed. Asked when the setup starts.
+
+### Changed
+- The setup screen shows **Step X of 4** and a moving bar instead of a timer and "about 25 minutes".
+- Waiting in Kaggle's line for a GPU no longer counts against the time limit. The work itself has a
+  75-minute limit; after 30 minutes in line a note explains you can wait or try later.
+
+### Fixed
+- While a script waited in Kaggle's line, the app showed "Sending to your Kaggle" (Bangla setup and
+  Studio). Kaggle leaves out its default status, "queued"; the app now reads that correctly.
+- The Bangla setup could stop by itself after 90 minutes even though it was only waiting for a GPU.
+
+## [0.10.2] — 2026-12-08
+### Changed
+- **Settings:** interface language and appearance now share one small card, each a single row of three
+  choices (English | বাংলা | Phone, Light | Dark | Phone), with Larger text below.
+- **Set up Bangla voice:** each "Agree" row now shows four short steps underneath (open the page, log in,
+  tap "Agree and access repository", come back). They hide once the row turns green Done.
+
+## [0.10.1] — 2026-12-08
+### Added
+- **Half-finished connections:** if you stop part-way through connecting Kaggle, Hugging Face or Colab, the
+  account shows an amber **In progress · Step X of N** label with **Continue** (opens at the saved step) and
+  **Start over**. It turns green **Connected** when finished. Only step numbers are saved, never a key.
+- **Open the token page** button on the Hugging Face paste step, so the token is one tap away.
+
+### Changed
+- **Home** now shows only **Connect your accounts** (Kaggle, Hugging Face, Colab). Generate, My Voices,
+  Projects, Studio and History stay in the bottom bar and the ☰ menu.
+
+### Fixed
+- Tapping **Home** in the bottom bar after visiting another tab (Generate, My Voices…) now always opens Home.
+
+## [0.10.0] — 2026-12-07
+### Added
+- **New Studio Bangla voice (engine v3):** IndicF5 by AI4Bharat, the most natural free Bangla model, speaks
+  each part by copying the tone of an emotional sample of the same voice: calm, happy, sad, angry, scared,
+  surprised, disgusted, whisper and storytelling.
+- **Sounds in Bangla:** `[laugh]`, `[chuckle]`, `[sigh]`, `[gasp]`, `[crying]`, `[sniff]`, `[cough]` and more
+  are made in the same voice and placed where you put the tag. New tag buttons: Whisper, Laugh, Crying, Sigh,
+  Gasp, Story.
+- **Accounts** on Home and in Settings → Manage: Kaggle, Hugging Face and Google Colab, each green with
+  **Connected** and **Edit** (use another account, change the key, disconnect), or **Connect**.
+- **Step-by-step connect screens**: one step at a time with a progress bar and the list of steps; the next
+  step opens by itself when you come back from the page. Kaggle in 4 steps with a **Paste** button;
+  **Sign in with Hugging Face** (nothing to copy) or a pasted token; Colab with Google sign-in.
+- **Set up Bangla voice** (owner, once) from Settings: runs on your Kaggle, ticks the two Agree pages by
+  itself, and plays four test clips at the end. Studio uses the new voice at once.
+- The same setup as a Colab notebook (`studio/Vokal_Bangla_Voice_Setup.ipynb`), as a fallback.
+
+### Changed
+- Bangla speech flows across sentences (sentences in one mood are made together) and `[hmm]` reads as a natural "হুম…".
+- If the new Bangla voice cannot be used, svara-TTS takes over by itself. English voices are unchanged.
+
+### Security
+- Hugging Face sign-in uses OAuth with PKCE and a checked random state; no secret is in the app.
+- Every key and token is encrypted with its own Android Keystore key; the Kaggle key is sent only to Kaggle
+  (redirects are followed by hand) and only over HTTPS.
+- The Bangla setup's private Kaggle script, which holds the Hugging Face token, is deleted when it ends.
+
+### Fixed
+- The listening check no longer ignores Bangla vowel signs, so it now notices mispronounced words when it
+  chooses the clearest take.
+
 ## [0.9.0] — 2026-12-06
 ### Added
 - **Automatic Studio on Kaggle:** choose "Kaggle · automatic", tap Start, and the app sends the job to your

@@ -12,8 +12,14 @@ object StudioTags {
     /** Every Studio voice: a thinking "umm…" or a short breathing pause. */
     val FILLERS = listOf("hmm", "breath")
 
-    /** Bangla studio voices (svara-TTS): emotion and style at the end of each sentence. */
-    val BANGLA = listOf("happy", "sad", "angry", "fear", "surprised", "disgust", "clear", "formal", "chat") + FILLERS
+    /**
+     * Bangla studio voices (IndicF5 engine): every emotion and style except sarcasm, and every sound
+     * (made in the same voice). Must match BANGLA_TAGS and BANGLA_SOUNDS in the notebook.
+     */
+    val BANGLA = EMOTIONS + listOf("clear", "formal", "chat", "whisper", "dramatic", "narration") + SOUNDS + FILLERS
+
+    /** Indian English studio voices (svara-TTS): emotion and style at the end of each sentence. */
+    val SVARA = listOf("happy", "sad", "angry", "fear", "surprised", "disgust", "clear", "formal", "chat") + FILLERS
 
     /** US English studio voice (Chatterbox-Turbo): sounds and a few emotions, inline. */
     val ENGLISH = listOf(
@@ -43,7 +49,10 @@ object StudioTags {
     /** Tags shown as buttons in Studio mode, most useful first. */
     fun buttonsFor(language: VoiceLanguage): List<String> = when (language) {
         VoiceLanguage.ENGLISH -> listOf("happy", "angry", "surprised", "whisper", "laugh", "chuckle", "sigh", "gasp", "hmm", "breath")
-        else -> listOf("happy", "sad", "angry", "fear", "surprised", "clear", "hmm", "breath")
+        else -> listOf(
+            "happy", "sad", "angry", "fear", "surprised", "whisper", "laugh", "crying", "sigh", "gasp",
+            "narration", "hmm", "breath",
+        )
     }
 
     /** Which studio tags in [script] the chosen Studio voice will skip. */

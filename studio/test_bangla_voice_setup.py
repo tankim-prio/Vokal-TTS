@@ -1,0 +1,131 @@
+"""Unit tests for the one-time Bangla voice setup (the parts that do not need a GPU)."""
+
+import ast
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import bangla_voice_setup as setup  # noqa: E402
+import build_bangla_setup as builder  # noqa: E402
+
+
+def test_every_mood_has_a_sample_text_and_a_description_for_both_voices():
+    assert set(setup.SAMPLE_TEXTS) == set(setup.DESCRIPTIONS)
+    for gender, speaker in setup.SPEAKERS.items():
+        for mood in setup.SAMPLE_TEXTS:
+            d = setup.description(gender, mood)
+            assert d.startswith(speaker) and d.endswith(setup.CLEAR)
+            assert setup.sample_name(gender, mood) == f"{gender}-{mood}"
+
+
+def test_the_clearest_sample_is_kept():
+    text = setup.SAMPLE_TEXTS["happy"]
+    exact = setup.sample_score(text, text, 6.0)
+    sloppy = setup.sample_score(text[: len(text) // 2], text, 6.0)
+    too_short = setup.sample_score(text, text, 2.0)
+    assert exact == 0.0 and sloppy > 0.3 and too_short > 0.0
+    assert setup.choose([("a", sloppy), ("b", exact), ("c", too_short)]) == 1
+
+
+def test_patch_points_the_copy_at_its_new_home(tmp_path):
+    (tmp_path / "model.py").write_text('REPO = "ai4bharat/IndicF5"\n', encoding="utf-8")
+    (tmp_path / "config.json").write_text('{"_name_or_path": "ai4bharat/IndicF5"}', encoding="utf-8")
+    (tmp_path / "vocab.txt").write_text("ai4bharat/IndicF5", encoding="utf-8")
+    (tmp_path / "weights.safetensors").write_bytes(b"\x00ai4bharat/IndicF5")
+    changed = setup.patch_repo_id(str(tmp_path), "ai4bharat/IndicF5", "owner/vokal-bangla")
+    assert changed == ["config.json", "model.py"]
+    assert "owner/vokal-bangla" in (tmp_path / "model.py").read_text(encoding="utf-8")
+    assert (tmp_path / "vocab.txt").read_text(encoding="utf-8") == "ai4bharat/IndicF5"
+
+
+def test_model_card_credits_ai4bharat_and_keeps_their_terms():
+    card = setup.model_card("owner/vokal-bangla")
+    assert "license: mit" in card and "ai4bharat/IndicF5" in card and "explicit permission" in card
+
+
+def test_workers_compile_and_the_notebook_is_current():
+    ast.parse(setup.SAMPLER_WORKER)
+    ast.parse(setup.VOICE_WORKER)
+    import base64
+    import re
+    import zlib
+
+    def unpacked(notebook):
+        # The packed engine differs between zlib versions, so compare what it unpacks to.
+        cells = []
+        for cell in notebook["cells"]:
+            source = "".join(cell["source"])
+            match = re.match(r'SOURCE = "([^"]+)"\n', source)
+            if match:
+                source = zlib.decompress(base64.b64decode(match.group(1))).decode("utf-8") + source[match.end():]
+            cells.append((cell["cell_type"], source))
+        return cells
+
+    with open(builder.TARGET, encoding="utf-8") as handle:
+        saved = unpacked(json.load(handle))
+    built = unpacked(builder.build())
+    assert saved == built, "run: python studio/build_bangla_setup.py"
+    with open(os.path.join(os.path.dirname(__file__), builder.SOURCE), encoding="utf-8") as handle:
+        assert handle.read() in built[2][1]
+    for kind, source in built:
+        if kind == "code":
+            ast.parse(source)
+
+
+def _runner_namespace(tmp_path, job):
+    import base64
+
+    source = builder.runner()
+    assert source.count("__VOKAL_JOB__") == 1
+    source = source.replace("__VOKAL_JOB__", base64.b64encode(json.dumps(job).encode()).decode())
+    source = source[: source.rindex("kaggle_setup_main()")]  # do not run on import
+    import types
+
+    module = types.ModuleType("bangla_setup_runner_test")
+    sys.modules[module.__name__] = module  # dataclasses look their module up
+    exec(compile(source, "bangla_setup_runner.py", "exec"), module.__dict__)
+    module.__dict__["KAGGLE_OUT"] = str(tmp_path)
+    return module.__dict__
+
+
+def test_kaggle_runner_reports_success_with_test_clips(tmp_path):
+    ns = _runner_namespace(tmp_path, {"kind": "bangla-setup", "job_id": "j1", "hf_token": "hf_secret"})
+    clip = tmp_path / "female-happy.wav"
+    clip.write_bytes(b"RIFF")
+    ns["check_token"] = lambda setup: setattr(setup, "username", "me")
+    ns["download"] = lambda setup: None
+    ns["whisper_listener"] = lambda: (lambda audio: "", lambda: None)
+    ns["make_samples"] = lambda setup, heard: {}
+    ns["try_voice"] = lambda setup: [str(clip)]
+    ns["upload"] = lambda setup: setup.repo
+    ns["kaggle_setup_main"]()
+    report = json.loads((tmp_path / "vokal-setup-report.json").read_text())
+    assert report == {"ok": True, "repo": "me/vokal-bangla", "tests": ["vokal-test-female-happy.wav"], "job_id": "j1"}
+    assert (tmp_path / "vokal-test-female-happy.wav").exists()
+
+
+def test_kaggle_runner_never_reports_the_token(tmp_path):
+    ns = _runner_namespace(tmp_path, {"kind": "bangla-setup", "job_id": "j2", "hf_token": "hf_secret123"})
+
+    def leak(setup):
+        raise SystemExit("bad token hf_secret123 for you")
+
+    ns["check_token"] = leak
+    ns["kaggle_setup_main"]()
+    report = json.loads((tmp_path / "vokal-setup-report.json").read_text())
+    assert report["ok"] is False and report["job_id"] == "j2"
+    assert "hf_secret123" not in report["error"] and "***" in report["error"]
+
+
+def test_kaggle_runner_refuses_other_jobs(tmp_path):
+    ns = _runner_namespace(tmp_path, {"kind": "studio", "job_id": "j3"})
+    ns["kaggle_setup_main"]()
+    report = json.loads((tmp_path / "vokal-setup-report.json").read_text())
+    assert report["ok"] is False and "not a Bangla voice setup" in report["error"]
+
+
+def test_app_runner_copy_is_current():
+    with open(builder.APP_RUNNER, encoding="utf-8") as handle:
+        assert handle.read() == builder.runner(), "run: python studio/build_bangla_setup.py"

@@ -53,6 +53,8 @@ class KaggleRunner(
     private val accounts: KaggleAccountStore,
     private val client: KaggleClient,
     private val importer: StudioImporter,
+    /** The Bangla voice copy for Studio jobs (owner's setup or built in), or null for the backup voice. */
+    private val banglaRepo: () -> String? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -117,7 +119,7 @@ class KaggleRunner(
         job = scope.launch {
             try {
                 val template = withContext(Dispatchers.IO) { context.assets.open(RUNNER).bufferedReader().use { it.readText() } }
-                val script = KaggleStudio.script(template, StudioJob.toJson(text, voice, quality = quality, jobId = jobId))
+                val script = KaggleStudio.script(template, StudioJob.toJson(text, voice, quality = quality, jobId = jobId, banglaRepo = banglaRepo()))
                 client.push(account, script)
                 prefs.edit().putBoolean(SENT, true).apply()
                 follow(jobId, voice, text)

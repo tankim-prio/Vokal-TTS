@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-08_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -19,6 +19,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Automatic Studio on Kaggle (no clicks), Kaggle account setup | Partially implemented | Engine tested in Colab; Kaggle API calls need the owner's phone test |
 | Studio mode: expressive speech on free Google Colab (svara-TTS Bangla/Indian English, Chatterbox-Turbo US English), emotion and sound tags, import into History | Tested (notebook) · Partially implemented (app) | Notebook tested in the owner's Colab on a T4 (see below). App side built in run 47559711293; phone test pending |
 | Own-voice sample for US English (reference-based copy in Colab) | Partially implemented | In the notebook; not yet tested with a real sample |
+| Studio Bangla engine v3: IndicF5 with emotional samples, same-voice sounds, svara backup | Partially implemented | Code and 34 Studio tests done (stand-in engines). Needs the owner's one-time setup (`studio/Vokal_Bangla_Voice_Setup.ipynb`), then a GPU test, then the APK with the copy's name |
+| Accounts hub (Home + Settings): Kaggle, Hugging Face, Colab; step-by-step connect screens; Edit (other account, key, disconnect) | Partially implemented | Built in run 47898673731 ✅; phone test pending. One-tap Hugging Face sign-in needs the owner's OAuth client id (docs/ACCOUNTS.md); until then a pasted token |
+| Set up Bangla voice from the app (owner, once, on Kaggle) | Partially implemented | Built; the Kaggle job and IndicF5 are not yet run on a GPU |
 | Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
@@ -112,6 +115,33 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
     393 s including the one-time install of the English voice.
   - The Kaggle API calls themselves are not tested yet: they need the owner's Kaggle account and key on the phone.
 - 2026-12-06 — run 47577438535 (0.9.0, automatic Kaggle Studio, final): ✅ success — 93 domain tests, app tests, 23 Studio tests, signed APKs, lint.
+
+- 2026-12-07 — pull requests #6 and #5 merged into `main` with the owner's approval; main build run 47871961761 ✅.
+- 2026-12-07 — Bangla engine v3 (pull request #7): 93 domain tests and 34 Studio tests pass locally. Not yet run on a GPU.
+  Owner action: run the one-time Bangla voice setup notebook and send the copy's name.
+- 2026-12-08 — accounts hub, connect screens and in-app Bangla voice setup (pull request #7): run 47898673731 ✅ —
+  99 domain tests, app tests, 39 Studio tests (including the setup runner with stand-in models), signed APKs
+  (arm64 11.7 MB), lint 0 errors. Not yet tested on the phone or on a GPU.
+  Owner actions: connect Hugging Face (token for now), Settings → Set up Bangla voice, then send the copy's name;
+  optionally create the Hugging Face OAuth app (docs/ACCOUNTS.md) and send its public client id.
+- 2026-12-08 — 0.10.1 (pull request #7): Home shows only the accounts card; the Home tab fix; "Open the token
+  page" on the Hugging Face paste step; half-finished connections show "In progress · Step X of N" with Continue
+  and Start over. Run 47903740024 ✅ — 103 domain tests, app tests, 39 Studio tests, signed APKs (arm64 11.7 MB),
+  lint passed. The first attempt (run 47900727919) did not start because of a GitHub Actions outage.
+  Not yet tested on the phone.
+- 2026-12-08 — the owner confirmed 0.10.1 installs as an update. 0.10.2: compact Settings language and appearance
+  card; four short steps under each "Agree" row of the Bangla voice setup. Run 47911152523 ✅. Not yet tested on the phone.
+- 2026-12-08 — 0.10.3: Home Bangla voice card; Kaggle "queued" status fix (an answer without a status is QUEUED);
+  step X of 4 with a moving bar instead of a timer; waiting in line no longer counts against the limit; "See it on
+  Kaggle"; one notification when the setup ends. Run 48096418501 ✅ (108 domain tests, 39 Studio tests, APKs, lint).
+  Not yet tested on the phone. The owner's first setup (night of 2026-12-08) waited in Kaggle's GPU line.
+- 2026-12-08 — 0.10.4: Bangla setup offers Kaggle or Colab; Colab in four illustrated steps (copy token, open
+  notebook in the browser, Run all + paste, automatic check of `vokal/samples.json`); after 10 minutes in Kaggle's
+  line a dialog/notification offers Colab; Kaggle GPU time shown from `GetAcceleratorQuotaStatistics`.
+  Run 48113290082 ✅ (114 domain tests, 39 Studio tests, APKs, lint). The first push (run 48112787540) failed to
+  compile (a missing brace) and was fixed. Not yet tested on the phone. The Colab button opens the notebook on
+  `main`, so it works only after pull request #7 is merged (owner approval needed). The Colab notebook itself has
+  not yet been run on a GPU.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.

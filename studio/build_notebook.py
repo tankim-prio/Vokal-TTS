@@ -47,14 +47,15 @@ If Colab says there is no GPU: (**☰** →) **Runtime → Change runtime type �
 
 **Expression tags / অভিব্যক্তি ট্যাগ**
 
-| Tag | Bangla and Indian English voices | English (US) voice |
-|---|---|---|
-| `[pause]` `[pause 2s]` `[slow]` `[fast]` `[soft]` `[loud]` `[normal]` | ✅ | ✅ |
-| `[happy]` `[angry]` `[fear]` `[surprised]` | ✅ | ✅ |
-| `[sad]` `[disgust]` `[clear]` `[formal]` `[chat]` | ✅ | — |
-| `[laugh]` `[chuckle]` `[sigh]` `[gasp]` `[cough]` `[groan]` `[sniff]` `[shush]` `[clear throat]` `[crying]` | — | ✅ |
-| `[whisper]` `[dramatic]` `[sarcastic]` `[narration]` | — | ✅ (experimental) |
-| `[hmm]` (a thinking "umm…") `[breath]` (a breathing pause) | ✅ | ✅ |
+| Tag | Bangla voices | English (US) voice | English (Indian) voices |
+|---|---|---|---|
+| `[pause]` `[pause 2s]` `[slow]` `[fast]` `[soft]` `[loud]` `[normal]` | ✅ | ✅ | ✅ |
+| `[happy]` `[angry]` `[fear]` `[surprised]` | ✅ | ✅ | ✅ |
+| `[sad]` `[disgust]` `[clear]` `[formal]` `[chat]` | ✅ | — | ✅ |
+| `[whisper]` `[narration]` `[dramatic]` | ✅ | ✅ (experimental) | — |
+| `[laugh]` `[chuckle]` `[sigh]` `[gasp]` `[cough]` `[groan]` `[sniff]` `[shush]` `[clear throat]` `[crying]` | ✅ (made in the same voice) | ✅ | — |
+| `[sarcastic]` | — | ✅ (experimental) | — |
+| `[hmm]` (a thinking "hmm…") `[breath]` (a breathing pause) | ✅ | ✅ | ✅ |
 
 An emotion tag changes the voice from that point until the next emotion tag, `[neutral]` or `[normal]`.
 Tags a voice cannot perform are skipped and listed after the audio is made. Results vary from run to run;
@@ -98,8 +99,10 @@ if TEXT_SOURCE.startswith("Studio file"):
         raise SystemExit(str(problem))
     voice_label = voice.label
     QUALITY = job_quality(job_bytes)
+    bangla_repo = job_bangla_repo(job_bytes)
 else:
     text, voice_label, own_voice_ok = TEXT, VOICE, I_CONFIRM_THE_SAMPLE_IS_MY_OWN_VOICE
+    bangla_repo = None
 
 reference = None
 if voice_label == "English (US) - My voice sample":
@@ -111,7 +114,7 @@ if voice_label == "English (US) - My voice sample":
         raise SystemExit("No voice sample was chosen.")
     reference = prepare_reference("/content/" + list(sample.keys())[0])
 
-audio_path, studio_report = run(text, voice_label, reference, QUALITY)
+audio_path, studio_report = run(text, voice_label, reference, QUALITY, bangla_repo=bangla_repo)
 display(Audio(audio_path))
 
 if SAVE_TO_GOOGLE_DRIVE:
@@ -135,13 +138,16 @@ Go back to Vokal TTS. Studio step 3 finds the downloaded audio by itself
 
 Want another version? Tap **Start in Colab** in the app again, then click ▶ on step ③ here. The models stay loaded, so it is much faster.
 
-**Time:** the first run of a session downloads the models (Bangla about 5 minutes; English about 6 minutes
-because its tools are installed once). After that, speech takes about 2 seconds of work per second of audio.
+**Time:** the first run of a session downloads and installs the models (Bangla about 5–7 minutes, plus about
+5 more when the text has sounds such as [laugh]; English about 6 minutes). After that it is much faster.
 
 ---
 **Models and licences**
-- Bangla and Indian English: [svara-TTS v1](https://huggingface.co/kenpath/svara-tts-v1) (Apache-2.0) with
-  [SNAC 24 kHz](https://huggingface.co/hubertsiuzdak/snac_24khz) (MIT).
+- Bangla: [IndicF5](https://huggingface.co/ai4bharat/IndicF5) by AI4Bharat (MIT), from a public copy, speaking
+  in the tone of emotional samples made with [Indic Parler-TTS](https://huggingface.co/ai4bharat/indic-parler-tts)
+  (Apache-2.0). Sounds such as laughs are made in the same voice by Chatterbox-Turbo (below).
+- Indian English, and the Bangla backup: [svara-TTS v1](https://huggingface.co/kenpath/svara-tts-v1) (Apache-2.0)
+  with [SNAC 24 kHz](https://huggingface.co/hubertsiuzdak/snac_24khz) (MIT).
 - English (US): [Chatterbox-Turbo](https://huggingface.co/ResembleAI/chatterbox-turbo) by Resemble AI (MIT).
   Every Chatterbox file carries Resemble AI's inaudible PerTh watermark.
 
@@ -187,7 +193,8 @@ def kaggle_main() -> None:
         text, voice, _ = parse_job(JOB_BYTES)
         if voice.key == "en_us_mine":
             raise ValueError("Your own voice sample works only in Colab.")
-        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out")
+        path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out",
+                           bangla_repo=job_bangla_repo(JOB_BYTES))
         name = os.path.basename(path)
         shutil.move(path, os.path.join(KAGGLE_OUT, name))
         status = {"ok": True, "file": name, **report}
