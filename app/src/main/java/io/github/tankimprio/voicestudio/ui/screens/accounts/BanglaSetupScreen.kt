@@ -1,5 +1,10 @@
 package io.github.tankimprio.voicestudio.ui.screens.accounts
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +55,6 @@ import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
 import io.github.tankimprio.voicestudio.ui.screens.generate.messageRes
-import io.github.tankimprio.voicestudio.ui.screens.record.minutesSeconds
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import java.io.File
@@ -95,6 +101,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
     val access by model.access.collectAsStateWithLifecycle()
     val playing by model.player.playing.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val startSetup = rememberStartSetup()
 
     // Re-check the "Agree" pages each time the user comes back from them.
     LifecycleResumeEffect(huggingFace) {
@@ -103,7 +110,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
     }
 
     when (val state = run) {
-        is BanglaSetupRun.Working -> Progress(state, onStop = container.banglaSetup::stop)
+        is BanglaSetupRun.Working -> Progress(state, kaggle?.username, onStop = container.banglaSetup::stop)
         is BanglaSetupRun.Done -> VokalPage(title = stringResource(R.string.bs_title), description = stringResource(R.string.connect_all_done)) {
             DoneCard(
                 title = stringResource(R.string.bs_ready),
@@ -133,7 +140,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                     Text(state.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            PrimaryButton(stringResource(R.string.kaggle_try_again), container.banglaSetup::start, modifier = Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.kaggle_try_again), startSetup, modifier = Modifier.fillMaxWidth())
             SecondaryButton(stringResource(R.string.action_back), {
                 container.banglaSetup.dismiss()
                 onDone()
@@ -165,7 +172,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             val ready = kaggle != null && huggingFace != null && access.values.none { it == false }
             PrimaryButton(
                 stringResource(R.string.bs_start),
-                container.banglaSetup::start,
+                startSetup,
                 icon = VokalIcons.Sparkle,
                 enabled = ready,
                 modifier = Modifier.fillMaxWidth(),
@@ -180,39 +187,140 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
     }
 }
 
+/** The four setup steps, in order, with the stage each one stands for. */
 @Composable
-private fun Progress(state: BanglaSetupRun.Working, onStop: () -> Unit) {
+private fun setupSteps(): List<String> = listOf(
+    stringResource(R.string.bs_stage_send),
+    stringResource(R.string.bs_stage_gpu),
+    stringResource(R.string.bs_stage_work),
+    stringResource(R.string.bs_stage_finish),
+)
+
+private fun SetupStage.index(): Int = when (this) {
+    SetupStage.SENDING -> 0
+    SetupStage.WAITING_FOR_GPU -> 1
+    SetupStage.WORKING -> 2
+    SetupStage.FINISHING -> 3
+}
+
+/**
+ * Real progress only: which of the four steps is happening, plus a moving bar to show it is alive.
+ * Kaggle does not report a percentage while it works, so none is shown.
+ */
+@Composable
+private fun Progress(state: BanglaSetupRun.Working, kaggleUser: String?, onStop: () -> Unit) {
+    val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.startedAt) {
+    LaunchedEffect(state.stageSince) {
         while (true) {
             now = System.currentTimeMillis()
-            delay(1_000)
+            delay(30_000)
         }
     }
-    val steps = listOf(
-        stringResource(R.string.bs_stage_send),
-        stringResource(R.string.bs_stage_gpu),
-        stringResource(R.string.bs_stage_work),
-        stringResource(R.string.bs_stage_finish),
-    )
-    val current = when (state.stage) {
-        SetupStage.SENDING -> 0
-        SetupStage.WAITING_FOR_GPU -> 1
-        SetupStage.WORKING -> 2
-        SetupStage.FINISHING -> 3
-    }
+    val steps = setupSteps()
+    val current = state.stage.index()
     VokalPage(
         title = stringResource(R.string.bs_running_title),
-        description = stringResource(R.string.bs_elapsed, minutesSeconds((now - state.startedAt).coerceAtLeast(0))),
+        description = stringResource(R.string.bs_step_of, current + 1, steps.size, steps[current]),
     ) {
         StepBar(steps.size, current)
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         StepList(steps, current)
-        if (current == 2) {
-            Text(stringResource(R.string.bs_stage_work_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (state.stage) {
+            SetupStage.WAITING_FOR_GPU -> {
+                Text(stringResource(R.string.bs_stage_gpu_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (BanglaSetup.isLongQueue(state.stageSince, now)) InfoNote(stringResource(R.string.bs_long_queue), tone = NoteTone.Warning)
+            }
+            SetupStage.WORKING ->
+                Text(stringResource(R.string.bs_stage_work_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> Unit
         }
         if (state.offline) InfoNote(stringResource(R.string.kaggle_offline), tone = NoteTone.Warning)
         InfoNote(stringResource(R.string.bs_leave))
+        if (kaggleUser != null) {
+            SecondaryButton(
+                stringResource(R.string.bs_open_kaggle),
+                { openPage(context, BanglaSetup.kagglePage(kaggleUser)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         SecondaryButton(stringResource(R.string.bs_stop), onStop, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * Starts the setup. On Android 13 and newer it first asks, once, to allow a notification for when
+ * it ends; the setup starts whatever the answer.
+ */
+@Composable
+private fun rememberStartSetup(): () -> Unit {
+    val context = LocalContext.current
+    val runner = appContainer().banglaSetup
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { runner.start() }
+    return remember(runner) {
+        {
+            val needsAsking = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (needsAsking) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else runner.start()
+        }
+    }
+}
+
+/**
+ * Home: the Bangla voice under the accounts, in one small card that follows the setup: not set up,
+ * running (step X of 4), stopped, or ready.
+ */
+@Composable
+fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
+    val container = appContainer()
+    val run by container.banglaSetup.state.collectAsStateWithLifecycle()
+    val repo by container.banglaVoice.localRepo.collectAsStateWithLifecycle()
+    val kaggle by container.kaggleAccounts.account.collectAsStateWithLifecycle()
+    val huggingFace by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
+    val steps = setupSteps()
+    val state = run
+    val ready = state is BanglaSetupRun.Done || (repo != null && state !is BanglaSetupRun.Working && state !is BanglaSetupRun.Failed)
+    VokalCard(title = stringResource(R.string.bs_home_title)) {
+        when {
+            state is BanglaSetupRun.Working -> {
+                val current = state.stage.index()
+                Pill(stringResource(R.string.bs_step_of, current + 1, steps.size, steps[current]), good = false, inProgress = true)
+                StepBar(steps.size, current)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+            }
+            state is BanglaSetupRun.Failed -> {
+                InfoNote(stringResource(R.string.bs_failed), tone = NoteTone.Warning)
+                PrimaryButton(stringResource(R.string.kaggle_try_again), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+            }
+            ready -> {
+                Pill(stringResource(R.string.account_ready), good = true)
+                val name = (state as? BanglaSetupRun.Done)?.repo ?: repo
+                if (name != null) {
+                    Text(stringResource(R.string.bs_copy_name, name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (state is BanglaSetupRun.Done) {
+                    SecondaryButton(stringResource(R.string.bs_listen), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+                }
+                PrimaryButton(stringResource(R.string.bs_try), {
+                    container.banglaSetup.dismiss()
+                    onOpen(Routes.GENERATE_STUDIO)
+                }, icon = VokalIcons.Waveform, modifier = Modifier.fillMaxWidth())
+            }
+            else -> {
+                Pill(stringResource(R.string.bs_home_not_set), good = false)
+                Numbered(1, R.string.bs_w1, R.string.bs_w1_detail)
+                Numbered(2, R.string.bs_w2, R.string.bs_w2_detail)
+                Numbered(3, R.string.bs_w3, R.string.bs_w3_detail)
+                if (kaggle == null || huggingFace == null) InfoNote(stringResource(R.string.bs_home_need_accounts))
+                PrimaryButton(
+                    stringResource(R.string.bs_home_setup),
+                    { onOpen(Routes.BANGLA_SETUP) },
+                    icon = VokalIcons.Sparkle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 

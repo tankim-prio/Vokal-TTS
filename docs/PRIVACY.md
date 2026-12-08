@@ -2,7 +2,7 @@
 
 Voice recordings are sensitive personal data. This document must always match what the code really does.
 
-## Current version (0.10.0)
+## Current version (0.10.3)
 - No app account, no analytics, no ads. The app never sees a password: every sign-in happens on the
   service's own page (Kaggle, Hugging Face, Google) in a browser tab.
 - Internet is used only for the user's own accounts, after the user connected them, always over HTTPS:
@@ -15,6 +15,8 @@ Voice recordings are sensitive personal data. This document must always match wh
     gated models the user agreed to, and creating the one repository the app makes (`contribute-repos`).
   - **Colab**: nothing is sent by the app; Colab gives apps no key. The app only remembers "signed in".
   - Nothing is sent to the developer or any other service.
+- Notifications (0.10.3): asked only when the owner starts the Bangla voice setup, used for one notification
+  when it ends ("ready" or "stopped"). It names no account, voice or token. Declining changes nothing else.
 - Keys and tokens (Kaggle key, Hugging Face token) are stored only on the phone, each encrypted with its own
   Android Keystore key (AES-GCM) that never leaves the device. Settings → Accounts → Edit → Disconnect deletes
   them. App data is excluded from backups and device transfer.

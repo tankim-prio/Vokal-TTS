@@ -11,6 +11,8 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Only to say when the one-time Bangla voice setup is ready or stopped; asked when it starts. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Recording is optional, so phones and tablets without a microphone can still install the app. -->
     <uses-feature
         android:name="android.hardware.microphone"

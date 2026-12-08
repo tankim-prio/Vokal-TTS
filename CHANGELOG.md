@@ -3,6 +3,24 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.3] — 2026-12-08
+### Added
+- **Home → Bangla voice card** under the accounts: "Not set up" with the three things the setup does and
+  **Set up**; while running, **Step X of 4** with a moving bar; **Try again** if it stopped; **Ready** with
+  **Try it in Studio** when done.
+- **See it on Kaggle** button while the setup runs, opening the setup's own Kaggle page.
+- One **notification** when the setup ends (ready or stopped), if allowed. Asked when the setup starts.
+
+### Changed
+- The setup screen shows **Step X of 4** and a moving bar instead of a timer and "about 25 minutes".
+- Waiting in Kaggle's line for a GPU no longer counts against the time limit. The work itself has a
+  75-minute limit; after 30 minutes in line a note explains you can wait or try later.
+
+### Fixed
+- While a script waited in Kaggle's line, the app showed "Sending to your Kaggle" (Bangla setup and
+  Studio). Kaggle leaves out its default status, "queued"; the app now reads that correctly.
+- The Bangla setup could stop by itself after 90 minutes even though it was only waiting for a GPU.
+
 ## [0.10.2] — 2026-12-08
 ### Changed
 - **Settings:** interface language and appearance now share one small card, each a single row of three

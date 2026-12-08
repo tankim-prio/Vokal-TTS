@@ -13,6 +13,7 @@ import io.github.tankimprio.voicestudio.ai.HuggingFaceSignIn
 import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
 import io.github.tankimprio.voicestudio.ai.KaggleClient
 import io.github.tankimprio.voicestudio.ai.KaggleRunner
+import io.github.tankimprio.voicestudio.ai.SetupNotifier
 import io.github.tankimprio.voicestudio.ai.SpeechEngine
 import io.github.tankimprio.voicestudio.ai.SpeechGenerator
 import io.github.tankimprio.voicestudio.ai.StudioExchange
@@ -83,7 +84,7 @@ class AppContainer(context: Context) {
 
     /** The owner's one-time Bangla voice setup on Kaggle. */
     val banglaSetup: BanglaSetupRunner by lazy {
-        BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice)
+        BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice, SetupNotifier(appContext))
     }
 
     /** Adds audio made in the free Colab Studio to the History. */

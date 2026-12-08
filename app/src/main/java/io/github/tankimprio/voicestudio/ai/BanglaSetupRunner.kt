@@ -23,7 +23,13 @@ enum class SetupStage { SENDING, WAITING_FOR_GPU, WORKING, FINISHING }
 
 sealed interface BanglaSetupRun {
     data object Idle : BanglaSetupRun
-    data class Working(val stage: SetupStage, val startedAt: Long, val offline: Boolean = false) : BanglaSetupRun
+    /** [stageSince]: when the current stage began (for "long time in line"). */
+    data class Working(
+        val stage: SetupStage,
+        val startedAt: Long,
+        val stageSince: Long = startedAt,
+        val offline: Boolean = false,
+    ) : BanglaSetupRun
     data class Done(val repo: String, val tests: List<File>) : BanglaSetupRun
     data class Failed(val problem: KaggleProblem, val detail: String) : BanglaSetupRun
 }
@@ -38,6 +44,7 @@ class BanglaSetupRunner(
     private val huggingFace: HuggingFaceAccountStore,
     private val client: KaggleClient,
     private val voice: BanglaVoiceStore,
+    private val notifier: SetupNotifier? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -49,7 +56,10 @@ class BanglaSetupRunner(
     init {
         val jobId = prefs.getString(JOB_ID, null)
         if (jobId != null && prefs.getBoolean(SENT, false)) {
-            _state.value = BanglaSetupRun.Working(SetupStage.WORKING, prefs.getLong(STARTED, now()))
+            val started = prefs.getLong(STARTED, now())
+            val stage = prefs.getString(STAGE, null)?.let { name -> SetupStage.entries.firstOrNull { it.name == name } }
+                ?: SetupStage.WAITING_FOR_GPU
+            _state.value = BanglaSetupRun.Working(stage, started, prefs.getLong(STAGE_SINCE, started))
             job = scope.launch { follow(jobId) }
         } else {
             prefs.edit().clear().apply()
@@ -72,6 +82,8 @@ class BanglaSetupRunner(
                 val script = KaggleStudio.script(template, BanglaSetup.toJson(hf.token, jobId))
                 client.push(account, script, BanglaSetup.KERNEL_SLUG, BanglaSetup.KERNEL_TITLE)
                 prefs.edit().putBoolean(SENT, true).apply()
+                // Sent: from here on Kaggle has it, usually first in line for a free GPU.
+                moveTo(SetupStage.WAITING_FOR_GPU)
                 follow(jobId)
             } catch (e: CancellationException) {
                 throw e
@@ -96,6 +108,18 @@ class BanglaSetupRunner(
         if (_state.value !is BanglaSetupRun.Working) _state.value = BanglaSetupRun.Idle
     }
 
+    /** Shows [stage] and remembers it, keeping the time it began when it does not change. */
+    private fun moveTo(stage: SetupStage) {
+        val current = _state.value as? BanglaSetupRun.Working ?: return
+        if (current.stage == stage) {
+            if (current.offline) _state.value = current.copy(offline = false)
+            return
+        }
+        val since = now()
+        prefs.edit().putString(STAGE, stage.name).putLong(STAGE_SINCE, since).apply()
+        _state.value = current.copy(stage = stage, stageSince = since, offline = false)
+    }
+
     private suspend fun follow(jobId: String) {
         val started = prefs.getLong(STARTED, now())
         var seenActive = false
@@ -103,7 +127,11 @@ class BanglaSetupRunner(
         while (true) {
             delay(POLL_MS)
             val account = kaggle.account.value ?: return fail(KaggleProblem.WRONG_KEY, "")
-            if (now() - started > TIMEOUT_MS) return fail(KaggleProblem.KAGGLE_ERROR, "The setup took more than 90 minutes.")
+            when (BanglaSetup.overdue(started, prefs.getLong(WORK_STARTED, 0L), now())) {
+                BanglaSetup.Overdue.WORK_TOO_LONG -> return fail(KaggleProblem.KAGGLE_ERROR, "The work on Kaggle took more than 75 minutes.")
+                BanglaSetup.Overdue.WAITED_TOO_LONG -> return fail(KaggleProblem.KAGGLE_ERROR, "Kaggle did not finish within 12 hours.")
+                null -> Unit
+            }
             val (status, message) = try {
                 client.status(account, BanglaSetup.KERNEL_SLUG).also { failures = 0 }
             } catch (e: KaggleException) {
@@ -117,15 +145,20 @@ class BanglaSetupRunner(
             when (status) {
                 KaggleStudio.Status.QUEUED -> {
                     seenActive = true
-                    _state.value = BanglaSetupRun.Working(SetupStage.WAITING_FOR_GPU, started)
+                    moveTo(SetupStage.WAITING_FOR_GPU)
                 }
                 KaggleStudio.Status.RUNNING -> {
                     seenActive = true
-                    _state.value = BanglaSetupRun.Working(SetupStage.WORKING, started)
+                    if (prefs.getLong(WORK_STARTED, 0L) == 0L) prefs.edit().putLong(WORK_STARTED, now()).apply()
+                    moveTo(SetupStage.WORKING)
                 }
                 KaggleStudio.Status.COMPLETE -> {
                     if (collect(account, jobId, started)) return
-                    if (seenActive && now() - started > STALE_MS) return fail(KaggleProblem.KAGGLE_ERROR, "The setup finished without a result.")
+                    // Kaggle can show an older run for a moment; without our report for long, stop clearly.
+                    val waited = now() - started
+                    if ((seenActive && waited > STALE_MS) || waited > NO_RESULT_MS) {
+                        return fail(KaggleProblem.KAGGLE_ERROR, "The setup finished without a result.")
+                    }
                 }
                 KaggleStudio.Status.ERROR -> if (seenActive || now() - started > STALE_MS) {
                     return fail(KaggleProblem.KAGGLE_ERROR, message.ifBlank { "The Kaggle run stopped." })
@@ -152,7 +185,7 @@ class BanglaSetupRunner(
             fail(KaggleProblem.KAGGLE_ERROR, "The setup returned no voice name.")
             return true
         }
-        _state.value = BanglaSetupRun.Working(SetupStage.FINISHING, started)
+        moveTo(SetupStage.FINISHING)
         voice.testsDir.mkdirs()
         val tests = files.filter { BanglaSetup.isTestFile(it.name) }.map { file ->
             File(voice.testsDir, file.name).also { client.download(account, file, it, MAX_TEST_BYTES) }
@@ -161,6 +194,7 @@ class BanglaSetupRunner(
         prefs.edit().clear().apply()
         removeScript()
         _state.value = BanglaSetupRun.Done(repo, tests.sortedBy { BanglaSetup.TESTS.indexOf(it.name.removePrefix(BanglaSetup.TEST_PREFIX).removeSuffix(".wav")) })
+        notifier?.setupFinished(success = true)
         return true
     }
 
@@ -169,6 +203,7 @@ class BanglaSetupRunner(
         prefs.edit().clear().apply()
         _state.value = BanglaSetupRun.Failed(problem, detail)
         if (sent) removeScript()
+        notifier?.setupFinished(success = false)
     }
 
     /**
@@ -190,9 +225,12 @@ class BanglaSetupRunner(
         const val JOB_ID = "job_id"
         const val STARTED = "started"
         const val SENT = "sent"
+        const val STAGE = "stage"
+        const val STAGE_SINCE = "stage_since"
+        const val WORK_STARTED = "work_started"
         const val POLL_MS = 15_000L
         const val STALE_MS = 3 * 60_000L
-        const val TIMEOUT_MS = 90 * 60_000L
+        const val NO_RESULT_MS = 20 * 60_000L
         const val MAX_OFFLINE_POLLS = 80
         const val MAX_REPORT_BYTES = 200_000L
         const val MAX_TEST_BYTES = 5_000_000L

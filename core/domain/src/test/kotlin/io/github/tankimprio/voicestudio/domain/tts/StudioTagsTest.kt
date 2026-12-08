@@ -136,7 +136,10 @@ class KaggleStudioTest {
         assertEquals(KaggleStudio.Status.COMPLETE, KaggleStudio.status("KERNEL_WORKER_STATUS_COMPLETE"))
         assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status("queued"))
         assertEquals(KaggleStudio.Status.CANCELLED, KaggleStudio.status("CANCEL_ACKNOWLEDGED"))
-        assertEquals(KaggleStudio.Status.UNKNOWN, KaggleStudio.status(null))
+        // Kaggle leaves out its default value, QUEUED, so no status means "waiting for a GPU".
+        assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status(null))
+        assertEquals(KaggleStudio.Status.QUEUED, KaggleStudio.status(""))
+        assertEquals(KaggleStudio.Status.UNKNOWN, KaggleStudio.status("SOMETHING_NEW"))
     }
 
     @Test
