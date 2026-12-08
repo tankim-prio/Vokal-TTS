@@ -29,6 +29,8 @@ sealed interface BanglaSetupRun {
         val startedAt: Long,
         val stageSince: Long = startedAt,
         val offline: Boolean = false,
+        /** The owner already chose "keep waiting" when asked about Colab. */
+        val keepWaiting: Boolean = false,
     ) : BanglaSetupRun
     data class Done(val repo: String, val tests: List<File>) : BanglaSetupRun
     data class Failed(val problem: KaggleProblem, val detail: String) : BanglaSetupRun
@@ -59,7 +61,7 @@ class BanglaSetupRunner(
             val started = prefs.getLong(STARTED, now())
             val stage = prefs.getString(STAGE, null)?.let { name -> SetupStage.entries.firstOrNull { it.name == name } }
                 ?: SetupStage.WAITING_FOR_GPU
-            _state.value = BanglaSetupRun.Working(stage, started, prefs.getLong(STAGE_SINCE, started))
+            _state.value = BanglaSetupRun.Working(stage, started, prefs.getLong(STAGE_SINCE, started), keepWaiting = prefs.getBoolean(KEEP_WAITING, false))
             job = scope.launch { follow(jobId) }
         } else {
             prefs.edit().clear().apply()
@@ -104,6 +106,13 @@ class BanglaSetupRunner(
         if (sent) removeScript()
     }
 
+    /** The owner chose to keep waiting for Kaggle: the Colab question is not asked again for this setup. */
+    fun keepWaiting() {
+        val current = _state.value as? BanglaSetupRun.Working ?: return
+        prefs.edit().putBoolean(KEEP_WAITING, true).apply()
+        _state.value = current.copy(keepWaiting = true)
+    }
+
     fun dismiss() {
         if (_state.value !is BanglaSetupRun.Working) _state.value = BanglaSetupRun.Idle
     }
@@ -118,6 +127,15 @@ class BanglaSetupRunner(
         val since = now()
         prefs.edit().putString(STAGE, stage.name).putLong(STAGE_SINCE, since).apply()
         _state.value = current.copy(stage = stage, stageSince = since, offline = false)
+    }
+
+    /** Ten minutes in line without starting: tell the owner once, if the app is not on screen. */
+    private fun offerColabIfWaitingLong() {
+        val current = _state.value as? BanglaSetupRun.Working ?: return
+        if (current.stage != SetupStage.WAITING_FOR_GPU || prefs.getBoolean(OFFER_NOTIFIED, false)) return
+        if (!BanglaSetup.shouldOfferColab(current.stageSince, now(), current.keepWaiting)) return
+        prefs.edit().putBoolean(OFFER_NOTIFIED, true).apply()
+        notifier?.colabOffer()
     }
 
     private suspend fun follow(jobId: String) {
@@ -146,6 +164,7 @@ class BanglaSetupRunner(
                 KaggleStudio.Status.QUEUED -> {
                     seenActive = true
                     moveTo(SetupStage.WAITING_FOR_GPU)
+                    offerColabIfWaitingLong()
                 }
                 KaggleStudio.Status.RUNNING -> {
                     seenActive = true
@@ -228,6 +247,8 @@ class BanglaSetupRunner(
         const val STAGE = "stage"
         const val STAGE_SINCE = "stage_since"
         const val WORK_STARTED = "work_started"
+        const val KEEP_WAITING = "keep_waiting"
+        const val OFFER_NOTIFIED = "offer_notified"
         const val POLL_MS = 15_000L
         const val STALE_MS = 3 * 60_000L
         const val NO_RESULT_MS = 20 * 60_000L

@@ -85,6 +85,8 @@ class ConnectProgressStore(context: Context) {
         const val KAGGLE = "kaggle"
         const val HUGGING_FACE = "huggingface"
         const val COLAB = "colab"
-        private val SERVICES = listOf(KAGGLE, HUGGING_FACE, COLAB)
+        /** The owner's Bangla voice setup through Colab (four steps). */
+        const val BANGLA_COLAB = "bangla_colab"
+        private val SERVICES = listOf(KAGGLE, HUGGING_FACE, COLAB, BANGLA_COLAB)
     }
 }

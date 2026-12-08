@@ -1,5 +1,6 @@
 package io.github.tankimprio.voicestudio.ai
 
+import io.github.tankimprio.voicestudio.domain.tts.KaggleQuota
 import io.github.tankimprio.voicestudio.domain.tts.KaggleStudio
 import java.io.File
 import java.io.IOException
@@ -51,6 +52,23 @@ class KaggleClient {
             val url = file.optString("url")
             if (name.isBlank() || url.isBlank()) null else KaggleOutputFile(name, url)
         }
+    }
+
+    /**
+     * The weekly GPU time (Kaggle's own quota statistics). Null when Kaggle does not answer it, so the
+     * app simply shows nothing rather than a guess.
+     */
+    suspend fun quota(account: KaggleAccount): KaggleQuota? = try {
+        val gpu = call(account, "GetAcceleratorQuotaStatistics", "{}").optJSONObject("gpuQuota")
+        gpu?.let {
+            KaggleQuota.of(
+                used = it.optString("timeUsed").takeIf { v -> v.isNotBlank() },
+                reserved = it.optString("timeReserved").takeIf { v -> v.isNotBlank() },
+                allowed = it.optString("totalTimeAllowed").takeIf { v -> v.isNotBlank() },
+            )
+        }
+    } catch (e: KaggleException) {
+        null
     }
 
     /** Deletes a private notebook. Best effort: used to remove the Bangla setup script, which held a token. */

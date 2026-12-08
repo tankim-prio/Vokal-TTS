@@ -39,6 +39,7 @@ import io.github.tankimprio.voicestudio.ui.screens.generate.GenerateChoiceScreen
 import io.github.tankimprio.voicestudio.ui.screens.generate.KaggleRunScreen
 import io.github.tankimprio.voicestudio.ui.screens.accounts.AccountsScreen
 import io.github.tankimprio.voicestudio.ui.screens.accounts.BanglaSetupScreen
+import io.github.tankimprio.voicestudio.ui.screens.accounts.ColabSetupScreen
 import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectColabScreen
 import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectHuggingFaceScreen
 import io.github.tankimprio.voicestudio.ui.screens.accounts.ConnectKaggleScreen
@@ -214,6 +215,7 @@ private fun VokalNavHost(navController: NavHostController, nav: AppNavigator, mo
         composable(Routes.CONNECT_HUGGING_FACE) { ConnectHuggingFaceScreen(onOpen = nav::open, onFinished = nav::back) }
         composable(Routes.CONNECT_COLAB) { ConnectColabScreen(onFinished = nav::back) }
         composable(Routes.BANGLA_SETUP) { BanglaSetupScreen(onOpen = nav::open, onDone = nav::back) }
+        composable(Routes.BANGLA_COLAB) { ColabSetupScreen(onOpen = nav::open, onDone = nav::back) }
         composable(Routes.MY_VOICES) { MyVoicesScreen(onOpen = nav::open) }
         composable(Routes.PROJECTS) { ProjectsScreen(onOpen = nav::open) }
         composable(Routes.SETTINGS) { SettingsScreen(onOpen = nav::open) }

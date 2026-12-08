@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Names that are never translated. The app name lives only here. -->
+    <string name="pic_colab_url" translatable="false">colab.research.google.com</string>
+    <string name="pic_notebook_title" translatable="false">Vokal TTS: Bangla voice setup</string>
+    <string name="pic_file" translatable="false">File</string>
+    <string name="pic_edit" translatable="false">Edit</string>
+    <string name="pic_view" translatable="false">View</string>
+    <string name="pic_runtime" translatable="false">Runtime</string>
+    <string name="pic_run_all" translatable="false">Run all</string>
+    <string name="pic_ctrl_f9" translatable="false">Ctrl+F9</string>
+    <string name="pic_token_prompt" translatable="false">Paste your Hugging Face token (Write) and press Enter:</string>
+    <string name="pic_paste" translatable="false">Paste</string>
+    <string name="pic_token_masked" translatable="false">hf_••••••••••••</string>
     <string name="app_name" translatable="false">Vokal TTS</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
@@ -732,8 +743,6 @@
     <string name="bs_how_2">If it asks, log in with your Hugging Face account.</string>
     <string name="bs_how_3">Tap “Agree and access repository”. If it asks for a name or purpose, write: Personal use.</string>
     <string name="bs_how_4">Come back to the app. It turns green Done by itself.</string>
-    <string name="bs_start">Start setup</string>
-    <string name="bs_free_note">Runs on your free Kaggle GPU. You can close the app.</string>
     <string name="bs_running_title">Setting up Bangla voice</string>
     <string name="bs_stage_send">Sending to your Kaggle</string>
     <string name="bs_stage_gpu">In Kaggle\'s line for a free GPU</string>
@@ -753,6 +762,40 @@
     <string name="bs_home_setup">Set up</string>
     <string name="bs_home_open">Open</string>
     <string name="bs_home_need_accounts">Connect Kaggle and Hugging Face above first.</string>
+    <string name="bs_choose_title">Choose how to run it</string>
+    <string name="bs_path_kaggle_text">Automatic: nothing to tap. It may wait in line for a free GPU.</string>
+    <string name="bs_path_colab_text">Usually gets a GPU at once. Four short steps you tap through.</string>
+    <string name="bs_path_kaggle_start">Start on Kaggle</string>
+    <string name="bs_path_colab_start">Start on Colab</string>
+    <string name="bs_quota_left">Kaggle GPU left this week: %1$d h</string>
+    <string name="bs_quota_low">Kaggle GPU time is almost used up this week. Use Colab, or wait until Saturday.</string>
+    <string name="bs_offer_title">Kaggle has no free GPU yet</string>
+    <string name="bs_offer_text">It has waited in line for 10 minutes. Switch to Colab (usually faster), or keep waiting?</string>
+    <string name="bs_offer_colab">Go to Colab</string>
+    <string name="bs_offer_wait">Keep waiting</string>
+    <string name="bs_note_offer">Open the app to keep waiting or switch to Colab.</string>
+    <string name="bs_home_colab_progress">Colab · Step %1$d of %2$d</string>
+    <string name="cb_title">Set up with Colab</string>
+    <string name="cb_s1">Copy your token</string>
+    <string name="cb_s1_text">Your Hugging Face token is already in the app. Copy it: Colab asks for it in step 3.</string>
+    <string name="cb_copied">Copied</string>
+    <string name="cb_s2">Open Colab</string>
+    <string name="cb_s2_text">The setup notebook opens in Chrome. If Google asks, sign in.</string>
+    <string name="cb_s2_hint">If the page is hard to use on the phone: Chrome menu ⋮ → Desktop site.</string>
+    <string name="cb_s3">Run it in Colab</string>
+    <string name="cb_s3_1">Tap Runtime → Run all.</string>
+    <string name="cb_s3_2">If a warning appears, tap Run anyway.</string>
+    <string name="cb_s3_3">When it asks for the token: touch and hold the box → Paste → Enter.</string>
+    <string name="cb_s3_4">Wait about 25 minutes with the Colab page open. When the last line says Done, come back.</string>
+    <string name="cb_s3_done">Finished, check now</string>
+    <string name="cb_open_again">Open Colab again</string>
+    <string name="cb_copy_again">Copy token again</string>
+    <string name="cb_s4">Check</string>
+    <string name="cb_s4_checking">Looking for your Bangla copy on Hugging Face…</string>
+    <string name="cb_s4_notyet">Not ready yet. In Colab, see that the last line says Done, then check again.</string>
+    <string name="cb_s4_offline">No internet. Check again when you are online.</string>
+    <string name="cb_check_again">Check again</string>
+    <string name="cb_no_token">Connect Hugging Face first.</string>
     <string name="bs_stop">Stop setup</string>
     <string name="bs_ready">Bangla voice is ready</string>
     <string name="bs_ready_sub">Studio → Bangla now uses it</string>

@@ -28,6 +28,29 @@ object BanglaSetup {
     /** The setup's own page on Kaggle, to see its real state there. */
     fun kagglePage(username: String): String = "https://www.kaggle.com/code/${username.trim()}/$KERNEL_SLUG"
 
+    /**
+     * After this long in Kaggle's line without starting, the app asks once: keep waiting, or switch to
+     * Colab (which usually gets a GPU at once).
+     */
+    const val COLAB_OFFER_MS = 10 * 60_000L
+
+    /** True when the "keep waiting or switch to Colab?" question should show now. */
+    fun shouldOfferColab(queuedSince: Long, now: Long, alreadyAnswered: Boolean): Boolean =
+        !alreadyAnswered && now - queuedSince >= COLAB_OFFER_MS
+
+    /** The same setup as a Colab notebook, opened straight from the app (main branch of the public repo). */
+    const val COLAB_NOTEBOOK_URL =
+        "https://colab.research.google.com/github/tankim-prio/Vokal-TTS/blob/main/studio/Vokal_Bangla_Voice_Setup.ipynb"
+
+    /** The four Colab steps: copy the token, open Colab, run it, check. */
+    const val COLAB_STEPS = 4
+
+    /**
+     * A file the setup uploads last, in the same commit as everything else: when it can be read, the
+     * owner's copy is complete.
+     */
+    fun copyReadyUrl(repo: String): String = "https://huggingface.co/$repo/resolve/main/vokal/samples.json"
+
     /** After this long in Kaggle's line for a GPU, the app says so (the wait itself is normal). */
     const val LONG_QUEUE_MS = 30 * 60_000L
 

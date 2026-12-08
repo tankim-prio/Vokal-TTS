@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.4] — 2026-12-08
+### Added
+- **Two ways to set up the Bangla voice:** Kaggle (automatic) or **Colab** (usually gets a GPU at once).
+- **Colab in four screens**, one step each, with small drawings of where to tap: copy the token
+  (one button), open Colab, Runtime → Run all and paste, then the app checks your Hugging Face for the
+  finished copy by itself and shows **Ready**.
+- **After 10 minutes in Kaggle's line** the app asks: **Go to Colab** or **Keep waiting** (a notification if the
+  app is closed). Going to Colab stops and deletes the Kaggle script first.
+- **Kaggle GPU left this week** shown on the Kaggle choice; if almost none is left, it suggests Colab.
+- Home card shows **Colab · Step X of 4** with Continue and Start over.
+
 ## [0.10.3] — 2026-12-08
 ### Added
 - **Home → Bangla voice card** under the accounts: "Not set up" with the three things the setup does and

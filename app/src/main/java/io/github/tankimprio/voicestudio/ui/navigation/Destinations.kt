@@ -19,6 +19,7 @@ object Routes {
     const val CONNECT_HUGGING_FACE = "accounts/huggingface"
     const val CONNECT_COLAB = "accounts/colab"
     const val BANGLA_SETUP = "accounts/bangla-setup"
+    const val BANGLA_COLAB = "accounts/bangla-colab"
     const val MY_VOICES = "my_voices"
     const val PROJECTS = "projects"
     const val SETTINGS = "settings"

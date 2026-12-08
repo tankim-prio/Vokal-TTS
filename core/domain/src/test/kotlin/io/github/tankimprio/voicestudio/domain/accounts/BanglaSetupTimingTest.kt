@@ -42,3 +42,25 @@ class BanglaSetupTimingTest {
         )
     }
 }
+
+class BanglaSetupColabTest {
+    private val minute = 60_000L
+
+    @Test
+    fun colabIsOfferedOnceAfterTenMinutesInLine() {
+        val since = 5_000_000L
+        assertFalse(BanglaSetup.shouldOfferColab(since, since + 9 * minute, alreadyAnswered = false))
+        assertTrue(BanglaSetup.shouldOfferColab(since, since + 10 * minute, alreadyAnswered = false))
+        assertFalse(BanglaSetup.shouldOfferColab(since, since + 30 * minute, alreadyAnswered = true))
+    }
+
+    @Test
+    fun copyIsCheckedThroughItsLastFile() {
+        assertEquals(
+            "https://huggingface.co/someone/vokal-bangla/resolve/main/vokal/samples.json",
+            BanglaSetup.copyReadyUrl(HuggingFace.copyRepo("someone")),
+        )
+        assertTrue(BanglaSetup.COLAB_NOTEBOOK_URL.startsWith("https://colab.research.google.com/github/"))
+        assertTrue(BanglaSetup.COLAB_NOTEBOOK_URL.endsWith("/studio/Vokal_Bangla_Voice_Setup.ipynb"))
+    }
+}

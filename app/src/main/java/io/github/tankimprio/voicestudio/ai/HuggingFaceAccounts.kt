@@ -1,6 +1,7 @@
 package io.github.tankimprio.voicestudio.ai
 
 import android.content.Context
+import io.github.tankimprio.voicestudio.domain.accounts.BanglaSetup
 import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -108,17 +109,32 @@ class HuggingFaceClient {
     }
 
     /** True when the user may read [repo] (gated models after "Agree"), false when not, null when unknown. */
-    suspend fun hasAccess(token: String, repo: String): Boolean? = withContext(Dispatchers.IO) {
-        val connection = open(HuggingFace.accessCheckUrl(repo))
+    suspend fun hasAccess(token: String, repo: String): Boolean? =
+        when (headCode(token, HuggingFace.accessCheckUrl(repo))) {
+            in 200..399 -> true
+            401, 403 -> false
+            else -> null
+        }
+
+    /**
+     * True when the owner's Bangla copy is complete (its last uploaded file can be read), false when
+     * it is not there yet, null when Hugging Face could not be reached.
+     */
+    suspend fun copyReady(token: String, repo: String): Boolean? =
+        when (headCode(token, BanglaSetup.copyReadyUrl(repo))) {
+            in 200..399 -> true
+            401, 403, 404 -> false
+            else -> null
+        }
+
+    /** The answer code for a HEAD request, or null without internet. Redirects are not followed. */
+    private suspend fun headCode(token: String, url: String): Int? = withContext(Dispatchers.IO) {
+        val connection = open(url)
         try {
             connection.requestMethod = "HEAD"
             connection.instanceFollowRedirects = false // a redirect to the file store already means "allowed"
             connection.setRequestProperty("Authorization", "Bearer ${token.trim()}")
-            when (connection.responseCode) {
-                in 200..399 -> true
-                401, 403 -> false
-                else -> null
-            }
+            connection.responseCode
         } catch (e: IOException) {
             null
         } finally {

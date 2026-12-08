@@ -16,13 +16,19 @@ import io.github.tankimprio.voicestudio.MainActivity
 import io.github.tankimprio.voicestudio.R
 
 /**
- * One short notification when the Bangla voice setup ends (ready or stopped), so the owner does
- * not have to keep the app open. Only when notifications are allowed and the app is not on screen;
+ * Short notifications about the Bangla voice setup (ready, stopped, or ten minutes in Kaggle's line),
+ * so the owner does not have to keep the app open. Only when notifications are allowed and the app is not on screen;
  * it says nothing about the voice, the account or the token.
  */
 class SetupNotifier(private val context: Context) {
 
-    fun setupFinished(success: Boolean) {
+    fun setupFinished(success: Boolean) =
+        show(if (success) R.string.bs_ready else R.string.bs_failed, if (success) R.string.bs_note_ready else R.string.bs_note_failed)
+
+    /** Kaggle has had the setup in line for ten minutes: the owner can keep waiting or use Colab. */
+    fun colabOffer() = show(R.string.bs_offer_title, R.string.bs_note_offer)
+
+    private fun show(title: Int, text: Int) {
         if (!allowed() || appOnScreen()) return
         ensureChannel()
         val open = PendingIntent.getActivity(
@@ -33,8 +39,8 @@ class SetupNotifier(private val context: Context) {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(context.getString(if (success) R.string.bs_ready else R.string.bs_failed))
-            .setContentText(context.getString(if (success) R.string.bs_note_ready else R.string.bs_note_failed))
+            .setContentTitle(context.getString(title))
+            .setContentText(context.getString(text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

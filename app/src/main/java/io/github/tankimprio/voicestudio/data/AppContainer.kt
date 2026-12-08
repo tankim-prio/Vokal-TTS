@@ -3,6 +3,7 @@ package io.github.tankimprio.voicestudio.data
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tankimprio.voicestudio.VokalConfig
+import io.github.tankimprio.voicestudio.ai.BanglaColabSetup
 import io.github.tankimprio.voicestudio.ai.BanglaSetupRunner
 import io.github.tankimprio.voicestudio.ai.BanglaVoiceStore
 import io.github.tankimprio.voicestudio.ai.ColabAccountStore
@@ -83,6 +84,7 @@ class AppContainer(context: Context) {
     val banglaVoice: BanglaVoiceStore by lazy { BanglaVoiceStore(appContext) }
 
     /** The owner's one-time Bangla voice setup on Kaggle. */
+    val banglaColab: BanglaColabSetup by lazy { BanglaColabSetup(huggingFaceAccounts, huggingFaceClient, banglaVoice, connectProgress) }
     val banglaSetup: BanglaSetupRunner by lazy {
         BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice, SetupNotifier(appContext))
     }

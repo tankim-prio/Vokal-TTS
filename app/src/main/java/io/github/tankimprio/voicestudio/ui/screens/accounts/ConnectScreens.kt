@@ -54,7 +54,7 @@ private const val COLAB_URL = "https://colab.research.google.com/"
  * by itself. Returns the function to call when a step's page is opened.
  */
 @Composable
-private fun rememberAutoAdvance(step: Int, last: Int, onAdvance: () -> Unit): (Int) -> Unit {
+internal fun rememberAutoAdvance(step: Int, last: Int, onAdvance: () -> Unit): (Int) -> Unit {
     var opened by rememberSaveable { mutableIntStateOf(-1) }
     LifecycleResumeEffect(step, opened) {
         if (opened == step && step < last) {

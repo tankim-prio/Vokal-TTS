@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,14 +41,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.R
 import io.github.tankimprio.voicestudio.ai.BanglaSetupRun
+import io.github.tankimprio.voicestudio.ai.BanglaSetupRunner
+import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceAccountStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceClient
+import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
+import io.github.tankimprio.voicestudio.ai.KaggleClient
 import io.github.tankimprio.voicestudio.ai.SetupStage
 import io.github.tankimprio.voicestudio.audio.AudioPlayer
 import io.github.tankimprio.voicestudio.domain.accounts.BanglaSetup
 import io.github.tankimprio.voicestudio.domain.accounts.HuggingFace
+import io.github.tankimprio.voicestudio.domain.tts.KaggleQuota
 import io.github.tankimprio.voicestudio.ui.appContainer
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
+import io.github.tankimprio.voicestudio.ui.components.LinkButton
 import io.github.tankimprio.voicestudio.ui.components.NoteTone
 import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
 import io.github.tankimprio.voicestudio.ui.components.SecondaryButton
@@ -67,8 +75,19 @@ import kotlinx.coroutines.launch
 class BanglaSetupViewModel(
     private val accounts: HuggingFaceAccountStore,
     private val client: HuggingFaceClient,
+    private val kaggleAccounts: KaggleAccountStore,
+    private val kaggleClient: KaggleClient,
 ) : ViewModel() {
     val player = AudioPlayer()
+
+    /** This week's Kaggle GPU time, or null when unknown (then nothing is shown). */
+    private val _quota = MutableStateFlow<KaggleQuota?>(null)
+    val quota: StateFlow<KaggleQuota?> = _quota.asStateFlow()
+
+    fun checkQuota() {
+        val account = kaggleAccounts.account.value ?: return
+        viewModelScope.launch { _quota.value = kaggleClient.quota(account) }
+    }
 
     /** For each gated model: true (agreed), false (not yet), null (could not tell). */
     private val _access = MutableStateFlow<Map<String, Boolean?>>(emptyMap())
@@ -94,7 +113,8 @@ class BanglaSetupViewModel(
 @Composable
 fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
     val container = appContainer()
-    val model = vokalViewModel { BanglaSetupViewModel(it.huggingFaceAccounts, it.huggingFaceClient) }
+    val model = vokalViewModel { BanglaSetupViewModel(it.huggingFaceAccounts, it.huggingFaceClient, it.kaggleAccounts, it.kaggleClient) }
+    val quota by model.quota.collectAsStateWithLifecycle()
     val run by container.banglaSetup.state.collectAsStateWithLifecycle()
     val kaggle by container.kaggleAccounts.account.collectAsStateWithLifecycle()
     val huggingFace by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
@@ -105,12 +125,18 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
 
     // Re-check the "Agree" pages each time the user comes back from them.
     LifecycleResumeEffect(huggingFace) {
-        if (run !is BanglaSetupRun.Working) model.checkAccess()
+        if (run !is BanglaSetupRun.Working) {
+            model.checkAccess()
+            model.checkQuota()
+        }
         onPauseOrDispose { }
     }
 
     when (val state = run) {
-        is BanglaSetupRun.Working -> Progress(state, kaggle?.username, onStop = container.banglaSetup::stop)
+        is BanglaSetupRun.Working -> {
+            Progress(state, kaggle?.username, onStop = container.banglaSetup::stop, onColab = { switchToColab(container.banglaSetup, onOpen) })
+            ColabOfferDialog(state, onOpen)
+        }
         is BanglaSetupRun.Done -> VokalPage(title = stringResource(R.string.bs_title), description = stringResource(R.string.connect_all_done)) {
             DoneCard(
                 title = stringResource(R.string.bs_ready),
@@ -141,6 +167,10 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                 }
             }
             PrimaryButton(stringResource(R.string.kaggle_try_again), startSetup, modifier = Modifier.fillMaxWidth())
+            SecondaryButton(stringResource(R.string.bs_path_colab_start), {
+                container.banglaSetup.dismiss()
+                onOpen(Routes.BANGLA_COLAB)
+            }, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
             SecondaryButton(stringResource(R.string.action_back), {
                 container.banglaSetup.dismiss()
                 onDone()
@@ -169,21 +199,36 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                         if (!agreed) AgreeHowTo()
                     }
             }
-            val ready = kaggle != null && huggingFace != null && access.values.none { it == false }
-            PrimaryButton(
-                stringResource(R.string.bs_start),
-                startSetup,
-                icon = VokalIcons.Sparkle,
-                enabled = ready,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                stringResource(R.string.bs_free_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
+            // Both ways need Hugging Face and the two "Agree" pages; Kaggle also needs Kaggle.
+            val canStart = huggingFace != null && access.values.none { it == false }
+            Text(stringResource(R.string.bs_choose_title), style = MaterialTheme.typography.titleMedium)
+            VokalCard(title = stringResource(R.string.account_kaggle)) {
+                Text(stringResource(R.string.bs_path_kaggle_text), style = MaterialTheme.typography.bodyMedium)
+                quota?.let { left ->
+                    if (left.tooLowForSetup) {
+                        InfoNote(stringResource(R.string.bs_quota_low), tone = NoteTone.Warning)
+                    } else {
+                        Pill(stringResource(R.string.bs_quota_left, left.hoursLeft.toInt()), good = true)
+                    }
+                }
+                PrimaryButton(
+                    stringResource(R.string.bs_path_kaggle_start),
+                    startSetup,
+                    icon = VokalIcons.Sparkle,
+                    enabled = canStart && kaggle != null && quota?.tooLowForSetup != true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            VokalCard(title = stringResource(R.string.account_colab)) {
+                Text(stringResource(R.string.bs_path_colab_text), style = MaterialTheme.typography.bodyMedium)
+                PrimaryButton(
+                    stringResource(R.string.bs_path_colab_start),
+                    { onOpen(Routes.BANGLA_COLAB) },
+                    icon = VokalIcons.ArrowRight,
+                    enabled = canStart,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
     }
 }
 
@@ -208,7 +253,7 @@ private fun SetupStage.index(): Int = when (this) {
  * Kaggle does not report a percentage while it works, so none is shown.
  */
 @Composable
-private fun Progress(state: BanglaSetupRun.Working, kaggleUser: String?, onStop: () -> Unit) {
+private fun Progress(state: BanglaSetupRun.Working, kaggleUser: String?, onStop: () -> Unit, onColab: () -> Unit) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.stageSince) {
@@ -230,6 +275,8 @@ private fun Progress(state: BanglaSetupRun.Working, kaggleUser: String?, onStop:
             SetupStage.WAITING_FOR_GPU -> {
                 Text(stringResource(R.string.bs_stage_gpu_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (BanglaSetup.isLongQueue(state.stageSince, now)) InfoNote(stringResource(R.string.bs_long_queue), tone = NoteTone.Warning)
+                // Switching stays possible after "keep waiting".
+                SecondaryButton(stringResource(R.string.bs_offer_colab), onColab, icon = VokalIcons.ArrowRight, modifier = Modifier.fillMaxWidth())
             }
             SetupStage.WORKING ->
                 Text(stringResource(R.string.bs_stage_work_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -246,6 +293,41 @@ private fun Progress(state: BanglaSetupRun.Working, kaggleUser: String?, onStop:
         }
         SecondaryButton(stringResource(R.string.bs_stop), onStop, modifier = Modifier.fillMaxWidth())
     }
+}
+
+/** Stops the Kaggle setup (it had not started; its script is deleted) and opens the Colab steps. */
+private fun switchToColab(runner: BanglaSetupRunner, onOpen: (String) -> Unit) {
+    runner.stop()
+    onOpen(Routes.BANGLA_COLAB)
+}
+
+/**
+ * Ten minutes in Kaggle's line without starting: ask once whether to keep waiting or switch to Colab.
+ * Shown on Home and on the setup screen, whichever is open.
+ */
+@Composable
+fun ColabOfferDialog(state: BanglaSetupRun.Working, onOpen: (String) -> Unit) {
+    val runner = appContainer().banglaSetup
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state.stageSince, state.keepWaiting) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(15_000)
+        }
+    }
+    val show = state.stage == SetupStage.WAITING_FOR_GPU && BanglaSetup.shouldOfferColab(state.stageSince, now, state.keepWaiting)
+    if (!show) return
+    AlertDialog(
+        onDismissRequest = runner::keepWaiting,
+        title = { Text(stringResource(R.string.bs_offer_title)) },
+        text = { Text(stringResource(R.string.bs_offer_text)) },
+        confirmButton = {
+            TextButton(onClick = { switchToColab(runner, onOpen) }) { Text(stringResource(R.string.bs_offer_colab)) }
+        },
+        dismissButton = {
+            TextButton(onClick = runner::keepWaiting) { Text(stringResource(R.string.bs_offer_wait)) }
+        },
+    )
 }
 
 /**
@@ -277,12 +359,15 @@ fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
     val repo by container.banglaVoice.localRepo.collectAsStateWithLifecycle()
     val kaggle by container.kaggleAccounts.account.collectAsStateWithLifecycle()
     val huggingFace by container.huggingFaceAccounts.account.collectAsStateWithLifecycle()
+    val progress by container.connectProgress.progress.collectAsStateWithLifecycle()
+    val colabStep = progress[ConnectProgressStore.BANGLA_COLAB]
     val steps = setupSteps()
     val state = run
     val ready = state is BanglaSetupRun.Done || (repo != null && state !is BanglaSetupRun.Working && state !is BanglaSetupRun.Failed)
     VokalCard(title = stringResource(R.string.bs_home_title)) {
         when {
             state is BanglaSetupRun.Working -> {
+                ColabOfferDialog(state, onOpen)
                 val current = state.stage.index()
                 Pill(stringResource(R.string.bs_step_of, current + 1, steps.size, steps[current]), good = false, inProgress = true)
                 StepBar(steps.size, current)
@@ -292,6 +377,12 @@ fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
             state is BanglaSetupRun.Failed -> {
                 InfoNote(stringResource(R.string.bs_failed), tone = NoteTone.Warning)
                 PrimaryButton(stringResource(R.string.kaggle_try_again), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+            }
+            !ready && colabStep != null -> {
+                Pill(stringResource(R.string.bs_home_colab_progress, colabStep.shownStep, colabStep.total), good = false, inProgress = true)
+                StepBar(colabStep.total, colabStep.step)
+                PrimaryButton(stringResource(R.string.account_continue), { onOpen(Routes.BANGLA_COLAB) }, modifier = Modifier.fillMaxWidth())
+                LinkButton(stringResource(R.string.account_start_over), container.banglaColab::startOver)
             }
             ready -> {
                 Pill(stringResource(R.string.account_ready), good = true)
