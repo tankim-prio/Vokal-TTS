@@ -163,6 +163,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   descript-audiotools). 0.10.9: sentencepiece==0.2.1 + protobuf>=4,<5; import check after each install; both
   environments prepared before the long steps. Run 48356611016 ✅ (118 domain tests, 46 Studio tests).
   Not yet proven on a GPU.
+- 2026-12-09 — Fourth real Kaggle run: the early check stopped at "prepare" within minutes (sampler environment
+  OK; voice environment: "pyarrow requires NumPy 2.0 or newer, found 1.26.4"). 0.10.10: environments frozen with
+  `uv --exclude-newer 2025-06-01`, git sources pinned to commits, Python 3.10, transformers 4.49.0 for IndicF5.
+  Run 48364655838 ✅. Not yet proven on a GPU.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
