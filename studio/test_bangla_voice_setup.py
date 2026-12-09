@@ -101,6 +101,7 @@ def test_kaggle_runner_reports_success_with_test_clips(tmp_path):
     clip = tmp_path / "female-happy.wav"
     clip.write_bytes(b"RIFF")
     ns["check_token"] = lambda setup: setattr(setup, "username", "me")
+    ns["prepare_workers"] = lambda setup: None
     ns["download"] = lambda setup: None
     ns["whisper_listener"] = lambda: (lambda audio: "", lambda: None)
     ns["make_samples"] = lambda setup, heard: {}
@@ -140,6 +141,7 @@ def test_app_runner_copy_is_current():
 def test_kaggle_runner_says_where_it_stopped(tmp_path):
     ns = _runner_namespace(tmp_path, {"kind": "bangla-setup", "job_id": "j4", "hf_token": "hf_x"})
     ns["check_token"] = lambda setup: setattr(setup, "username", "me")
+    ns["prepare_workers"] = lambda setup: None
     ns["download"] = lambda setup: None
     ns["whisper_listener"] = lambda: (lambda audio: "", lambda: None)
 
@@ -174,3 +176,37 @@ def test_workers_use_clean_environments_with_matching_versions():
     assert "\"--system-site-packages\"" not in inspect.getsource(setup.ensure_env)
     # Its own Python: Kaggle's 3.13 has no torch 2.5.1 builds (the first real run stopped on this).
     assert setup.WORKER_PYTHON == "3.11" and "WORKER_PYTHON" in inspect.getsource(setup.ensure_env)
+
+
+def test_sampler_keeps_sentencepiece_that_fits_protobuf_4():
+    # The third real run: sentencepiece 0.2.3 needs protobuf's runtime_version, audiotools keeps protobuf < 5.
+    assert "sentencepiece==0.2.1" in setup.SAMPLER_PACKAGES
+    assert "protobuf>=4,<5" in setup.SAMPLER_PACKAGES
+    assert "sentencepiece_model_pb2" in setup.SAMPLER_CHECK and "import_protobuf()" in setup.SAMPLER_CHECK
+
+
+def test_environments_prove_their_libraries_load_right_after_install(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_run(command, env=None):
+        calls.append(list(command))
+        if command[:2] == [f"{tmp_path}/env-sampler/bin/python", "-c"]:
+            return 1, ["ImportError: cannot import name 'runtime_version'"]
+        return 0, []
+
+    monkeypatch.setattr(setup, "run_logged", fake_run)
+    monkeypatch.setattr(setup.subprocess, "run", lambda *a, **k: None)
+    with pytest.raises(SystemExit) as stopped:
+        setup.ensure_env(str(tmp_path), "sampler", setup.SAMPLER_PACKAGES)
+    assert "do not work together" in str(stopped.value) and "runtime_version" in str(stopped.value)
+    assert not (tmp_path / "env-sampler" / ".ready").exists()  # tried again next time
+    assert calls[-1][1:] == ["-c", setup.SAMPLER_CHECK]
+
+
+def test_both_environments_are_prepared_before_the_long_steps(monkeypatch):
+    prepared = []
+    monkeypatch.setattr(setup, "ensure_env", lambda work, name, packages: prepared.append(name))
+    setup.prepare_workers(setup.Setup(token="hf_x", work="/tmp/x"))
+    assert prepared == ["sampler", "voice"]
+    source = open(builder.APP_RUNNER, encoding="utf-8").read()
+    assert source.index("prepare_workers(setup)") < source.index("download(setup)\n        stage")

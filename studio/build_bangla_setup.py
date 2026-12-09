@@ -58,6 +58,7 @@ from IPython.display import Audio, display
 
 setup = setup_code.Setup(token=HF_TOKEN, work=WORK)
 setup_code.check_token(setup)
+setup_code.prepare_workers(setup)
 setup_code.download(setup)
 heard, release = setup_code.whisper_listener()
 setup_code.make_samples(setup, heard)
@@ -92,7 +93,7 @@ def kaggle_setup_main() -> None:
     status: Dict[str, object] = {"ok": False}
     job: Dict[str, object] = {}
     token = ""
-    stage = "start"  # where it stopped, for the app: start, check, copy, listener, samples, test, upload
+    stage = "start"  # where it stopped, for the app: start, check, prepare, copy, listener, samples, test, upload
     try:
         job = json.loads(JOB_BYTES.decode("utf-8"))
         if job.get("kind") != "bangla-setup":
@@ -101,6 +102,8 @@ def kaggle_setup_main() -> None:
         setup = Setup(token=token, work="/tmp/vokal-setup")
         stage = "check"
         check_token(setup)
+        stage = "prepare"
+        prepare_workers(setup)
         stage = "copy"
         download(setup)
         stage = "listener"

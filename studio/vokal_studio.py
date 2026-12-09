@@ -1089,6 +1089,10 @@ class BanglaEngine:
                                      *BANGLA_PACKAGES])
             if result.returncode != 0:
                 raise RuntimeError("could not install the Bangla studio voice")
+            # Prove the libraries load together before using them (a clash then falls back clearly).
+            check = subprocess.run([f"{self.env}/bin/python", "-c", "import torch, soundfile, f5_tts.infer.utils_infer"])
+            if check.returncode != 0:
+                raise RuntimeError("the Bangla studio voice libraries do not work together")
             with open(f"{WORK_DIR}/bangla_worker.py", "w") as handle:
                 handle.write(BANGLA_WORKER)
             open(marker, "w").close()

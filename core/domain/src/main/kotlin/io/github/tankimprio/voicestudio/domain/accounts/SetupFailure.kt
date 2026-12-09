@@ -7,7 +7,7 @@ package io.github.tankimprio.voicestudio.domain.accounts
 object SetupFailure {
 
     /** The setup's steps, as the setup script names them in its report ("stage"). */
-    enum class Step { START, CHECK, COPY, LISTENER, SAMPLES, TEST, UPLOAD, UNKNOWN }
+    enum class Step { START, CHECK, PREPARE, COPY, LISTENER, SAMPLES, TEST, UPLOAD, UNKNOWN }
 
     /** The most likely reason, from the error text. */
     enum class Reason { NOT_AGREED, WRONG_TOKEN, NO_GPU, GPU_MEMORY, NEEDS_UPDATE, INSTALL, NETWORK, OTHER }
@@ -15,6 +15,7 @@ object SetupFailure {
     fun step(stage: String?): Step = when (stage?.trim()?.lowercase()) {
         "start" -> Step.START
         "check" -> Step.CHECK
+        "prepare" -> Step.PREPARE
         "copy" -> Step.COPY
         "listener" -> Step.LISTENER
         "samples" -> Step.SAMPLES
@@ -35,7 +36,8 @@ object SetupFailure {
                 "found no nvidia driver" in text -> Reason.NO_GPU
             // Versions that cannot fit this machine: trying again does not help, the app needs a fix.
             "no solution found" in text || "you require cpython" in text || "has no wheels" in text ||
-                "requires-python" in text || "unsatisfiable" in text -> Reason.NEEDS_UPDATE
+                "requires-python" in text || "unsatisfiable" in text ||
+                "do not work together" in text -> Reason.NEEDS_UPDATE
             "could not install" in text || "could not prepare python" in text ||
                 "failed to build" in text -> Reason.INSTALL
             "connectionerror" in text || "read timed out" in text || "name resolution" in text ||

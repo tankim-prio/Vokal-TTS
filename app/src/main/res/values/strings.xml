@@ -802,6 +802,7 @@
     <string name="fail_copy">Copy details</string>
     <string name="fail_step_start">Starting</string>
     <string name="fail_step_check">Checking your Hugging Face token</string>
+    <string name="fail_step_prepare">Preparing the helper programs</string>
     <string name="fail_step_copy">Copying the Bangla voice</string>
     <string name="fail_step_listener">Loading the listening check</string>
     <string name="fail_step_samples">Making the emotion samples</string>

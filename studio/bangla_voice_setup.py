@@ -217,8 +217,27 @@ TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
 WORKER_PYTHON = "3.11"
 VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.50.0", "soundfile",
                   "git+https://github.com/ai4bharat/IndicF5.git")
-SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece", "soundfile",
-                    "git+https://github.com/huggingface/parler-tts.git")
+# sentencepiece 0.2.1 is the last release whose model file works with protobuf 4: descript-audiotools
+# (a Parler-TTS part) keeps protobuf below 5, and sentencepiece 0.2.3 needs protobuf's runtime_version
+# (the third real run stopped on exactly this).
+SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece==0.2.1", "protobuf>=4,<5",
+                    "soundfile", "git+https://github.com/huggingface/parler-tts.git")
+
+# Right after installing, each environment proves its libraries load together (seconds), so a clash
+# shows at the start instead of after the long steps.
+SAMPLER_CHECK = (
+    "import torch, soundfile, transformers, parler_tts\n"
+    "from sentencepiece import sentencepiece_model_pb2\n"
+    "from transformers.convert_slow_tokenizer import import_protobuf\n"
+    "import_protobuf()\n"
+    "print('  sampler libraries OK, transformers', transformers.__version__, flush=True)\n"
+)
+VOICE_CHECK = (
+    "import numpy, torch, torchaudio, soundfile, transformers\n"
+    "import f5_tts.infer.utils_infer\n"
+    "print('  voice libraries OK, numpy', numpy.__version__, flush=True)\n"
+)
+CHECKS = {"sampler": SAMPLER_CHECK, "voice": VOICE_CHECK}
 
 # The last lines a failed step printed: they name the real reason, and the app shows them.
 TAIL_LINES = 25
@@ -261,8 +280,19 @@ def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
     code, tail = run_logged(["uv", "pip", "install", "-q", "--python", python, *packages])
     if code != 0:
         raise SystemExit(failure(f"Could not install {name}.", tail))
+    check = CHECKS.get(name)
+    if check:
+        code, tail = run_logged([python, "-c", check])
+        if code != 0:
+            raise SystemExit(failure(f"The {name} libraries do not work together.", tail))
     open(f"{env}/.ready", "w").close()
     return python
+
+
+def prepare_workers(setup: Setup) -> None:
+    """Installs and checks both helper environments first, before the long steps."""
+    ensure_env(setup.work, "sampler", SAMPLER_PACKAGES)
+    ensure_env(setup.work, "voice", VOICE_PACKAGES)
 
 
 def run_worker(work: str, name: str, source: str, packages: Sequence[str], job: Dict[str, object],

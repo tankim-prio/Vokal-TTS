@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.9] — 2026-12-09
+### Fixed
+- **Bangla setup stopped while making the emotion samples** ("cannot import name 'runtime_version'"):
+  two libraries (sentencepiece and protobuf) wanted different versions. sentencepiece is now held at 0.2.1,
+  which works with the protobuf version the sample model needs.
+
+### Changed
+- The setup now **prepares and checks both helper programs first** (a few minutes). If their libraries do not
+  load together, it stops at once with a clear reason, before spending GPU time on the long steps.
+
 ## [0.10.8] — 2026-12-09
 ### Fixed
 - **Bangla setup: "Could not install sampler"** on Kaggle. Kaggle now runs Python 3.13, which the pinned

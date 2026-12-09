@@ -789,6 +789,7 @@
     <string name="fail_copy">বিস্তারিত কপি করুন</string>
     <string name="fail_step_start">শুরু</string>
     <string name="fail_step_check">Hugging Face টোকেন যাচাই</string>
+    <string name="fail_step_prepare">সহায়ক প্রোগ্রাম প্রস্তুত করা</string>
     <string name="fail_step_copy">বাংলা কণ্ঠ কপি করা</string>
     <string name="fail_step_listener">শুনে যাচাইয়ের প্রস্তুতি</string>
     <string name="fail_step_samples">আবেগের নমুনা তৈরি</string>

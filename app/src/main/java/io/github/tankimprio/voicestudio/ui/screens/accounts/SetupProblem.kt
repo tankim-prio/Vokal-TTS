@@ -131,6 +131,7 @@ private fun copyPlain(context: Context, text: String) {
 private fun Step.label(): Int = when (this) {
     Step.START -> R.string.fail_step_start
     Step.CHECK -> R.string.fail_step_check
+    Step.PREPARE -> R.string.fail_step_prepare
     Step.COPY -> R.string.fail_step_copy
     Step.LISTENER -> R.string.fail_step_listener
     Step.SAMPLES -> R.string.fail_step_samples

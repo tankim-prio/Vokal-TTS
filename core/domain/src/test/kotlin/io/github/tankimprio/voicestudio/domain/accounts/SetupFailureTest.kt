@@ -10,6 +10,7 @@ class SetupFailureTest {
     fun namesTheStepThatStopped() {
         assertEquals(Step.SAMPLES, SetupFailure.step("samples"))
         assertEquals(Step.COPY, SetupFailure.step(" Copy "))
+        assertEquals(Step.PREPARE, SetupFailure.step("prepare"))
         assertEquals(Step.UNKNOWN, SetupFailure.step(null))
         assertEquals(Step.UNKNOWN, SetupFailure.step("something"))
     }
@@ -30,6 +31,10 @@ class SetupFailureTest {
             ),
         )
         assertEquals(Reason.NETWORK, SetupFailure.reason("requests.exceptions.ConnectionError: Max retries exceeded"))
+        assertEquals(
+            Reason.NEEDS_UPDATE,
+            SetupFailure.reason("The sampler libraries do not work together.\nImportError: cannot import name 'runtime_version'"),
+        )
         assertEquals(Reason.OTHER, SetupFailure.reason("sampler stopped with an error.\nImportError: cannot import name 'x'"))
     }
 
