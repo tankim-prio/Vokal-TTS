@@ -167,20 +167,26 @@ def test_failed_worker_reports_its_last_lines(tmp_path, monkeypatch):
     assert len(message.splitlines()) <= setup.TAIL_LINES + 1
 
 
-def test_workers_use_clean_environments_with_matching_versions():
+def test_workers_use_clean_environments_frozen_in_time():
+    import inspect
     for packages in (setup.SAMPLER_PACKAGES, setup.VOICE_PACKAGES):
         assert "torch==2.5.1" in packages and "torchaudio==2.5.1" in packages
+        # Git sources pinned to a commit, so they cannot change under us either.
+        assert all("@ git+" not in p or "@" in p.split("@ git+")[1] for p in packages)
     assert "transformers==4.46.1" in setup.SAMPLER_PACKAGES  # Parler-TTS pins exactly this
     assert "numpy==1.26.4" in setup.VOICE_PACKAGES  # IndicF5 needs numpy<=1.26.4
-    import inspect
-    assert "\"--system-site-packages\"" not in inspect.getsource(setup.ensure_env)
-    # Its own Python: Kaggle's 3.13 has no torch 2.5.1 builds (the first real run stopped on this).
-    assert setup.WORKER_PYTHON == "3.11" and "WORKER_PYTHON" in inspect.getsource(setup.ensure_env)
+    assert "transformers==4.49.0" in setup.VOICE_PACKAGES  # IndicF5's authors: transformers<4.50
+    source = inspect.getsource(setup.ensure_env)
+    assert "\"--system-site-packages\"" not in source
+    # Every package as it was on one date: today's releases cannot break the set (runs 2-4 broke on them).
+    assert setup.EXCLUDE_NEWER.startswith("2025-") and '"--exclude-newer", EXCLUDE_NEWER' in source
+    assert setup.WORKER_PYTHON == "3.10" and "WORKER_PYTHON" in source
 
 
 def test_sampler_keeps_sentencepiece_that_fits_protobuf_4():
-    # The third real run: sentencepiece 0.2.3 needs protobuf's runtime_version, audiotools keeps protobuf < 5.
-    assert "sentencepiece==0.2.1" in setup.SAMPLER_PACKAGES
+    # The third real run: sentencepiece 0.2.3 needs protobuf's runtime_version, audiotools keeps protobuf < 5;
+    # 0.2.0 (before the frozen date) uses the older protobuf API.
+    assert "sentencepiece==0.2.0" in setup.SAMPLER_PACKAGES
     assert "protobuf>=4,<5" in setup.SAMPLER_PACKAGES
     assert "sentencepiece_model_pb2" in setup.SAMPLER_CHECK and "import_protobuf()" in setup.SAMPLER_CHECK
 

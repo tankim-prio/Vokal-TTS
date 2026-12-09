@@ -371,4 +371,5 @@ def test_bangla_engine_uses_a_clean_environment_with_matching_versions():
     import inspect
     assert "numpy==1.26.4" in vs.BANGLA_PACKAGES and "torch==2.5.1" in vs.BANGLA_PACKAGES
     assert "\"--system-site-packages\"" not in inspect.getsource(vs.BanglaEngine)
-    assert '"--python", "3.11"' in inspect.getsource(vs.BanglaEngine)
+    assert '"--exclude-newer", BANGLA_EXCLUDE_NEWER' in inspect.getsource(vs.BanglaEngine)
+    assert vs.BANGLA_PYTHON == "3.10" and "transformers==4.49.0" in vs.BANGLA_PACKAGES

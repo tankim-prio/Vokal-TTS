@@ -206,22 +206,26 @@ for item in job["items"]:
     print("  made", item["path"].rsplit("/", 1)[-1], flush=True)
 '''
 
-# Each worker gets a clean environment with its own, matching versions. Sharing the notebook's
-# packages (Kaggle's and Colab's newest numpy, scipy, protobuf, transformers) with these older pins
-# is the most likely way for a worker to crash: IndicF5 needs numpy<=1.26.4, Parler-TTS needs
-# transformers 4.46.1 and protobuf<5. torch 2.5.1 runs on both T4 GPUs and ships its own CUDA.
-TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
+# Each helper program gets a clean environment frozen in time. IndicF5 and Indic Parler-TTS were
+# published in early 2025 and work with the libraries of that time; mixing in today's newest versions
+# broke one library after another (Python 3.13, then sentencepiece vs protobuf, then pyarrow vs numpy).
+# uv's --exclude-newer resolves every package as it was on this date, so the whole set stays consistent
+# whatever Kaggle or Colab update later. Git sources are pinned to commits for the same reason.
+EXCLUDE_NEWER = "2025-06-01T00:00:00Z"
 
-# The workers' own Python, whatever the notebook runs (Kaggle moved to 3.13, which torch 2.5.1 has no
-# builds for). uv downloads this Python by itself when the machine does not have it.
-WORKER_PYTHON = "3.11"
-VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.50.0", "soundfile",
-                  "git+https://github.com/ai4bharat/IndicF5.git")
-# sentencepiece 0.2.1 is the last release whose model file works with protobuf 4: descript-audiotools
-# (a Parler-TTS part) keeps protobuf below 5, and sentencepiece 0.2.3 needs protobuf's runtime_version
-# (the third real run stopped on exactly this).
-SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece==0.2.1", "protobuf>=4,<5",
-                    "soundfile", "git+https://github.com/huggingface/parler-tts.git")
+# The workers' own Python (uv downloads it): IndicF5's own instructions use Python 3.10, and Kaggle's
+# Python 3.13 has no builds of these libraries.
+WORKER_PYTHON = "3.10"
+
+TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
+# IndicF5 needs numpy<=1.26.4 and, by its authors' own later note, transformers<4.50.
+VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.49.0", "soundfile",
+                  "f5_tts @ git+https://github.com/ai4bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7")
+# Parler-TTS pins transformers 4.46.1; its descript-audiotools part keeps protobuf below 5, which
+# sentencepiece 0.2.0 works with.
+SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece==0.2.0", "protobuf>=4,<5",
+                    "soundfile",
+                    "parler_tts @ git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68")
 
 # Right after installing, each environment proves its libraries load together (seconds), so a clash
 # shows at the start instead of after the long steps.
@@ -277,7 +281,8 @@ def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
     code, tail = run_logged(["uv", "venv", "-q", "--python", WORKER_PYTHON, env])
     if code != 0:
         raise SystemExit(failure(f"Could not prepare Python {WORKER_PYTHON} for {name}.", tail))
-    code, tail = run_logged(["uv", "pip", "install", "-q", "--python", python, *packages])
+    code, tail = run_logged(["uv", "pip", "install", "-q", "--exclude-newer", EXCLUDE_NEWER, "--python", python,
+                             *packages])
     if code != 0:
         raise SystemExit(failure(f"Could not install {name}.", tail))
     check = CHECKS.get(name)

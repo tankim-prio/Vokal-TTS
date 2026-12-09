@@ -1027,10 +1027,13 @@ class TurboEngine:
         return [np.load(f"{out}/{i:04d}.npy") for i in range(len(prompts))]
 
 
-# A clean environment with matching versions (IndicF5 needs numpy<=1.26.4; the notebook's own newer
-# numpy, scipy and transformers must not mix in). torch 2.5.1 ships its own CUDA and runs on a T4.
-BANGLA_PACKAGES = ("torch==2.5.1", "torchaudio==2.5.1", "numpy==1.26.4", "transformers==4.50.0", "soundfile",
-                   "git+https://github.com/ai4bharat/IndicF5.git")
+# A clean environment frozen in time, the same as the owner's setup (studio/bangla_voice_setup.py):
+# every package as it was on BANGLA_EXCLUDE_NEWER, IndicF5 pinned to a commit, transformers<4.50 and
+# numpy 1.26.4 as IndicF5 needs, its own Python 3.10 (uv downloads it).
+BANGLA_EXCLUDE_NEWER = "2025-06-01T00:00:00Z"
+BANGLA_PYTHON = "3.10"
+BANGLA_PACKAGES = ("torch==2.5.1", "torchaudio==2.5.1", "numpy==1.26.4", "transformers==4.49.0", "soundfile",
+                   "f5_tts @ git+https://github.com/ai4bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7")
 BANGLA_WORKER = r'''
 import json, sys
 import numpy as np
@@ -1054,7 +1057,7 @@ json.dump({"sample_rate": 24000}, open(f"{job['out']}/done.json", "w"))
 
 
 class BanglaEngine:
-    """IndicF5 from the owner's copy, in its own clean virtual environment (matching pinned versions)."""
+    """IndicF5 from the owner's copy, in its own clean environment frozen at BANGLA_EXCLUDE_NEWER."""
 
     env = f"{WORK_DIR}/bangla-env"
     rate = SAMPLE_RATE
@@ -1083,10 +1086,10 @@ class BanglaEngine:
             os.makedirs(WORK_DIR, exist_ok=True)
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
             # Its own clean environment: no packages shared with the notebook (see BANGLA_PACKAGES).
-            # Python 3.11 of its own (uv downloads it): the notebook's Python may be too new for torch 2.5.1.
-            subprocess.run(["uv", "venv", "-q", "--python", "3.11", self.env], check=True)
-            result = subprocess.run(["uv", "pip", "install", "-q", "--python", f"{self.env}/bin/python",
-                                     *BANGLA_PACKAGES])
+            # Python of its own (uv downloads it): the notebook's Python may be too new for torch 2.5.1.
+            subprocess.run(["uv", "venv", "-q", "--python", BANGLA_PYTHON, self.env], check=True)
+            result = subprocess.run(["uv", "pip", "install", "-q", "--exclude-newer", BANGLA_EXCLUDE_NEWER,
+                                     "--python", f"{self.env}/bin/python", *BANGLA_PACKAGES])
             if result.returncode != 0:
                 raise RuntimeError("could not install the Bangla studio voice")
             # Prove the libraries load together before using them (a clash then falls back clearly).

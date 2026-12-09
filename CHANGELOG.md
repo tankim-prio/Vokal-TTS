@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.10] — 2026-12-09
+### Fixed
+- **Bangla setup stopped while preparing the Bangla voice** ("pyarrow requires NumPy 2.0"). This was the third
+  library in a row that had moved on. Instead of fixing one library at a time, the helper programs now install
+  **every library as it was on 1 June 2025**, when these voice models were published and worked, and the
+  model code is pinned to fixed versions. Kaggle's or Colab's future updates cannot break it this way again.
+  Studio's Bangla voice uses the same frozen set. Still free: no paid service.
+
 ## [0.10.9] — 2026-12-09
 ### Fixed
 - **Bangla setup stopped while making the emotion samples** ("cannot import name 'runtime_version'"):
