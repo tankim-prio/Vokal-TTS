@@ -130,6 +130,59 @@ def patch_repo_id(folder: str, old: str, new: str) -> List[str]:
     return sorted(changed)
 
 
+# IndicF5's own model code fetches its files by repo name (hf_hub_download(config.name_or_path, ...)).
+# Loaded from a folder (the setup's copy, Studio's download), that name is a folder path and Hugging
+# Face refuses it. The copy's code is taught to read files from its own folder when it has them.
+LOCAL_MARK = "# vokal: read files from the model's own folder when loaded from a folder"
+LOCAL_HELPER = LOCAL_MARK + """
+def _vokal_fetch(repo_id, *args, **kwargs):
+    import os as _os
+    from huggingface_hub import hf_hub_download as _download
+    name = args[0] if args else kwargs.get("filename")
+    if isinstance(repo_id, str) and _os.path.isdir(repo_id) and name:
+        local = _os.path.join(repo_id, kwargs.get("subfolder") or "", name)
+        if _os.path.exists(local):
+            return local
+    return _download(repo_id, *args, **kwargs)
+
+
+def _vokal_snapshot(repo_id, *args, **kwargs):
+    import os as _os
+    from huggingface_hub import snapshot_download as _snapshot
+    if isinstance(repo_id, str) and _os.path.isdir(repo_id):
+        return repo_id
+    return _snapshot(repo_id, *args, **kwargs)
+"""
+_FETCH = re.compile(r"(?<![\w.])hf_hub_download\(")
+_SNAPSHOT = re.compile(r"(?<![\w.])snapshot_download\(")
+
+
+def make_local_loadable(folder: str) -> List[str]:
+    """Patches the model's Python files so they load from their own folder. Returns the files changed."""
+    changed = []
+    for root, _, files in os.walk(folder):
+        if "/.cache" in root or "/.git" in root:
+            continue
+        for name in files:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(root, name)
+            with open(path, encoding="utf-8") as handle:
+                content = handle.read()
+            if LOCAL_MARK in content or not (_FETCH.search(content) or _SNAPSHOT.search(content)):
+                continue
+            body = _SNAPSHOT.sub("_vokal_snapshot(", _FETCH.sub("_vokal_fetch(", content))
+            lines = body.split("\n")
+            at = 0  # after a docstring-free "from __future__" block, so the file stays valid Python
+            while at < len(lines) and lines[at].startswith("from __future__"):
+                at += 1
+            lines.insert(at, LOCAL_HELPER)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("\n".join(lines))
+            changed.append(os.path.relpath(path, folder))
+    return sorted(changed)
+
+
 def model_card(repo: str) -> str:
     return f"""---
 license: mit
@@ -365,6 +418,8 @@ def download(setup: Setup) -> None:
     snapshot_download(SOURCE_MODEL, local_dir=setup.model_dir, token=setup.token)
     changed = patch_repo_id(setup.model_dir, SOURCE_MODEL, setup.repo)
     say("Pointed at the copy: " + (", ".join(changed) if changed else "nothing needed"))
+    local = make_local_loadable(setup.model_dir)
+    say("Loads from its own folder: " + (", ".join(local) if local else "nothing needed"))
     readme = f"{setup.model_dir}/README.md"
     if os.path.exists(readme):
         os.replace(readme, f"{setup.model_dir}/ORIGINAL_README.md")

@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.11] — 2026-12-10
+### Fixed
+- **Bangla setup stopped at "Testing the voice"** ("Repo id must be in the form ..."). IndicF5's own code
+  always looked for its files online by name; loaded from a folder it failed. Your copy now reads its files
+  from its own folder (and still works from Hugging Face). Studio's Bangla voice needed the same fix.
+
 ## [0.10.10] — 2026-12-09
 ### Fixed
 - **Bangla setup stopped while preparing the Bangla voice** ("pyarrow requires NumPy 2.0"). This was the third

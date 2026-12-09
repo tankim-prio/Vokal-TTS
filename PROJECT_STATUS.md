@@ -167,6 +167,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   OK; voice environment: "pyarrow requires NumPy 2.0 or newer, found 1.26.4"). 0.10.10: environments frozen with
   `uv --exclude-newer 2025-06-01`, git sources pinned to commits, Python 3.10, transformers 4.49.0 for IndicF5.
   Run 48364655838 ✅. Not yet proven on a GPU.
+- 2026-12-10 — Fifth real Kaggle run: copy, preparation and all emotion samples succeeded; stopped at the voice
+  test with HFValidationError (IndicF5's model.py fetches files by `config.name_or_path`). 0.10.11: the copy reads
+  its files from its own folder. Owner agreed to fix only this now (usage limit); a full rehearsal on GitHub's
+  free runners was proposed for later.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.

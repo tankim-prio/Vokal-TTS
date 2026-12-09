@@ -216,3 +216,49 @@ def test_both_environments_are_prepared_before_the_long_steps(monkeypatch):
     assert prepared == ["sampler", "voice"]
     source = open(builder.APP_RUNNER, encoding="utf-8").read()
     assert source.index("prepare_workers(setup)") < source.index("download(setup)\n        stage")
+
+
+def test_copy_loads_its_files_from_its_own_folder(tmp_path, monkeypatch):
+    import types
+    hub = types.ModuleType("huggingface_hub")  # stand-in: a real call here would mean "went online"
+
+    def online(*args, **kwargs):
+        raise AssertionError("tried to download instead of using the folder")
+
+    hub.hf_hub_download = hub.snapshot_download = online
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
+    # The fifth real run: IndicF5's model.py calls hf_hub_download(config.name_or_path, ...), which
+    # refuses a folder path ("Repo id must be in the form ...").
+    folder = tmp_path / "model"
+    (folder / "checkpoints").mkdir(parents=True)
+    (folder / "checkpoints" / "vocab.txt").write_text("a\n")
+    (folder / "model.safetensors").write_bytes(b"x")
+    (folder / "model.py").write_text(
+        "from huggingface_hub import hf_hub_download, snapshot_download\n"
+        "def load(config):\n"
+        "    vocab = hf_hub_download(config.name_or_path, filename='checkpoints/vocab.txt')\n"
+        "    weights = hf_hub_download(config.name_or_path, 'model.safetensors')\n"
+        "    root = snapshot_download(config.name_or_path)\n"
+        "    return vocab, weights, root\n"
+    )
+    assert setup.make_local_loadable(str(folder)) == ["model.py"]
+    assert setup.make_local_loadable(str(folder)) == []  # once only
+    source = (folder / "model.py").read_text()
+    ast.parse(source)
+    assert "hf_hub_download(config" not in source and "_vokal_fetch(config" in source
+    namespace = {}
+    exec(compile(source, "model.py", "exec"), namespace)
+
+    class Config:
+        name_or_path = str(folder)
+
+    vocab, weights, root = namespace["load"](Config())
+    assert vocab == str(folder / "checkpoints" / "vocab.txt")
+    assert weights == str(folder / "model.safetensors")
+    assert root == str(folder)
+
+
+def test_download_teaches_the_copy_to_load_from_its_folder():
+    import inspect
+    source = inspect.getsource(setup.download)
+    assert source.index("patch_repo_id(") < source.index("make_local_loadable(setup.model_dir)")
