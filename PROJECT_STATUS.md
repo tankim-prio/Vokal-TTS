@@ -154,6 +154,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   the workers and Studio's Bangla engine; failure reports carry the step and the last 25 output lines; red problem
   card in the app. Run 48137695192 ✅ (118 domain tests, 43 Studio tests). The fix itself is not yet proven on a
   GPU. Kaggle uses the script inside the APK; Colab uses the notebook on `main` (needs pull request #8 merged).
+- 2026-12-09 — Second real Kaggle run: the new problem card showed the real reason, "No solution found ...
+  torchaudio==2.5.1 ... You require CPython 3.13" (Kaggle moved to Python 3.13). 0.10.8: workers and Studio's Bangla
+  engine use their own Python 3.11 via uv; version clashes are reported as "needs an app update".
+  Run 48347536252 ✅. Not yet proven on a GPU.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
