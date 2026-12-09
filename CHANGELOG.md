@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.8] — 2026-12-09
+### Fixed
+- **Bangla setup: "Could not install sampler"** on Kaggle. Kaggle now runs Python 3.13, which the pinned
+  libraries do not support; the setup's helper programs (and Studio's Bangla voice) now use their own
+  Python 3.11, downloaded automatically.
+- The red problem card now says **the app needs an update** for this kind of version clash, instead of
+  "wait and try again".
+
 ## [0.10.7] — 2026-12-09
 ### Fixed
 - **Bangla setup stopped at "making the emotion samples"** on Kaggle. The helper programs now run in clean

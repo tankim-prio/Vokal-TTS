@@ -10,7 +10,7 @@ object SetupFailure {
     enum class Step { START, CHECK, COPY, LISTENER, SAMPLES, TEST, UPLOAD, UNKNOWN }
 
     /** The most likely reason, from the error text. */
-    enum class Reason { NOT_AGREED, WRONG_TOKEN, NO_GPU, GPU_MEMORY, INSTALL, NETWORK, OTHER }
+    enum class Reason { NOT_AGREED, WRONG_TOKEN, NO_GPU, GPU_MEMORY, NEEDS_UPDATE, INSTALL, NETWORK, OTHER }
 
     fun step(stage: String?): Step = when (stage?.trim()?.lowercase()) {
         "start" -> Step.START
@@ -33,7 +33,10 @@ object SetupFailure {
             "out of memory" in text || "outofmemoryerror" in text -> Reason.GPU_MEMORY
             "no gpu" in text || "cuda is not available" in text || "no cuda gpus" in text ||
                 "found no nvidia driver" in text -> Reason.NO_GPU
-            "could not install" in text || "no solution found" in text ||
+            // Versions that cannot fit this machine: trying again does not help, the app needs a fix.
+            "no solution found" in text || "you require cpython" in text || "has no wheels" in text ||
+                "requires-python" in text || "unsatisfiable" in text -> Reason.NEEDS_UPDATE
+            "could not install" in text || "could not prepare python" in text ||
                 "failed to build" in text -> Reason.INSTALL
             "connectionerror" in text || "read timed out" in text || "name resolution" in text ||
                 "max retries exceeded" in text -> Reason.NETWORK

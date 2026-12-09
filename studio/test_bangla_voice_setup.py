@@ -172,3 +172,5 @@ def test_workers_use_clean_environments_with_matching_versions():
     assert "numpy==1.26.4" in setup.VOICE_PACKAGES  # IndicF5 needs numpy<=1.26.4
     import inspect
     assert "\"--system-site-packages\"" not in inspect.getsource(setup.ensure_env)
+    # Its own Python: Kaggle's 3.13 has no torch 2.5.1 builds (the first real run stopped on this).
+    assert setup.WORKER_PYTHON == "3.11" and "WORKER_PYTHON" in inspect.getsource(setup.ensure_env)

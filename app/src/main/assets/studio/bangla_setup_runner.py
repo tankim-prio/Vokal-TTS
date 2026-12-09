@@ -211,6 +211,10 @@ for item in job["items"]:
 # is the most likely way for a worker to crash: IndicF5 needs numpy<=1.26.4, Parler-TTS needs
 # transformers 4.46.1 and protobuf<5. torch 2.5.1 runs on both T4 GPUs and ships its own CUDA.
 TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
+
+# The workers' own Python, whatever the notebook runs (Kaggle moved to 3.13, which torch 2.5.1 has no
+# builds for). uv downloads this Python by itself when the machine does not have it.
+WORKER_PYTHON = "3.11"
 VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.50.0", "soundfile",
                   "git+https://github.com/ai4bharat/IndicF5.git")
 SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece", "soundfile",
@@ -251,7 +255,9 @@ def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
     say(f"Installing {name} (once, a few minutes)...")
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
     # No --system-site-packages: the worker sees only its own, matching versions.
-    subprocess.run(["uv", "venv", "-q", "--python", sys.executable, env], check=True)
+    code, tail = run_logged(["uv", "venv", "-q", "--python", WORKER_PYTHON, env])
+    if code != 0:
+        raise SystemExit(failure(f"Could not prepare Python {WORKER_PYTHON} for {name}.", tail))
     code, tail = run_logged(["uv", "pip", "install", "-q", "--python", python, *packages])
     if code != 0:
         raise SystemExit(failure(f"Could not install {name}.", tail))

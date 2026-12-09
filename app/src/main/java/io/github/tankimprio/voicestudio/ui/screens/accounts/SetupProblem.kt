@@ -144,6 +144,7 @@ private fun Reason.text(): Int = when (this) {
     Reason.WRONG_TOKEN -> R.string.fail_reason_token
     Reason.NO_GPU -> R.string.fail_reason_gpu
     Reason.GPU_MEMORY -> R.string.fail_reason_memory
+    Reason.NEEDS_UPDATE -> R.string.fail_reason_update
     Reason.INSTALL -> R.string.fail_reason_install
     Reason.NETWORK -> R.string.fail_reason_network
     Reason.OTHER -> R.string.fail_reason_other
@@ -155,5 +156,5 @@ private fun Reason.todo(): Int = when (this) {
     Reason.NO_GPU -> R.string.fail_todo_gpu
     Reason.GPU_MEMORY, Reason.NETWORK -> R.string.fail_todo_retry
     Reason.INSTALL -> R.string.fail_todo_install
-    Reason.OTHER -> R.string.fail_todo_other
+    Reason.NEEDS_UPDATE, Reason.OTHER -> R.string.fail_todo_other
 }

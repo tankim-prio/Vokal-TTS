@@ -1083,7 +1083,8 @@ class BanglaEngine:
             os.makedirs(WORK_DIR, exist_ok=True)
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
             # Its own clean environment: no packages shared with the notebook (see BANGLA_PACKAGES).
-            subprocess.run(["uv", "venv", "-q", "--python", sys.executable, self.env], check=True)
+            # Python 3.11 of its own (uv downloads it): the notebook's Python may be too new for torch 2.5.1.
+            subprocess.run(["uv", "venv", "-q", "--python", "3.11", self.env], check=True)
             result = subprocess.run(["uv", "pip", "install", "-q", "--python", f"{self.env}/bin/python",
                                      *BANGLA_PACKAGES])
             if result.returncode != 0:

@@ -811,6 +811,7 @@
     <string name="fail_reason_token">Hugging Face did not accept the token.</string>
     <string name="fail_reason_gpu">No GPU was given to the setup.</string>
     <string name="fail_reason_memory">The GPU ran out of memory.</string>
+    <string name="fail_reason_update">The setup\'s library versions do not fit this machine. The app needs an update.</string>
     <string name="fail_reason_install">A library could not be installed.</string>
     <string name="fail_reason_network">The internet connection dropped during the setup.</string>
     <string name="fail_reason_other">A program error in the setup. The details name it.</string>

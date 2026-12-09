@@ -798,6 +798,7 @@
     <string name="fail_reason_token">Hugging Face টোকেনটা গ্রহণ করেনি।</string>
     <string name="fail_reason_gpu">সেটআপ কোনো GPU পায়নি।</string>
     <string name="fail_reason_memory">GPU-র মেমোরি ভরে গেছে।</string>
+    <string name="fail_reason_update">সেটআপের লাইব্রেরির সংস্করণ এই মেশিনের সাথে মেলেনি। অ্যাপের আপডেট লাগবে।</string>
     <string name="fail_reason_install">একটা লাইব্রেরি ইনস্টল করা যায়নি।</string>
     <string name="fail_reason_network">সেটআপের সময় ইন্টারনেট সংযোগ কেটে গেছে।</string>
     <string name="fail_reason_other">সেটআপের প্রোগ্রামে একটা ত্রুটি। বিস্তারিত অংশে নাম লেখা আছে।</string>
