@@ -158,6 +158,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   torchaudio==2.5.1 ... You require CPython 3.13" (Kaggle moved to Python 3.13). 0.10.8: workers and Studio's Bangla
   engine use their own Python 3.11 via uv; version clashes are reported as "needs an app update".
   Run 48347536252 ✅. Not yet proven on a GPU.
+- 2026-12-09 — Third real Kaggle run: Python 3.11 environment installed; stopped in the sampler with
+  "cannot import name 'runtime_version' from 'google.protobuf'" (sentencepiece 0.2.3 vs protobuf <5 from
+  descript-audiotools). 0.10.9: sentencepiece==0.2.1 + protobuf>=4,<5; import check after each install; both
+  environments prepared before the long steps. Run 48356611016 ✅ (118 domain tests, 46 Studio tests).
+  Not yet proven on a GPU.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
