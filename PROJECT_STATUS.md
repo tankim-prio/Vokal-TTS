@@ -186,6 +186,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   account (the app shows "unknown" if it does not).
 - 2026-12-11 — 0.10.15: the script box is a fixed 240 dp and scrolls inside (owner's screen recording showed a
   long paste pushing Continue far down). Run 48623947987 ✅. Not yet tested on the phone.
+- 2026-12-11 — 0.10.16: My Voices delete button (confirmation, full deletion), Start per package (language →
+  consent), Epsilon no longer offered (owner decision; CLAUDE.md updated). First run 48631161989 failed lint
+  (restricted NavController.currentBackStack), fixed; run 48632036965 ✅ (126 domain tests). Not yet tested on
+  the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
