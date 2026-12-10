@@ -189,7 +189,8 @@ class AppNavigator(private val navController: NavHostController) {
     /** Leaves the voice setup steps (language, package, consent) once the voice exists. */
     fun finishVoiceSetup(route: String) {
         // The setup started either at "language" or at "language for a chosen package".
-        val first = if (navController.currentBackStack.value.any { it.destination.route == Routes.VOICE_LANGUAGE_FOR }) {
+        // getBackStackEntry is public and throws when the route is not on the back stack.
+        val first = if (runCatching { navController.getBackStackEntry(Routes.VOICE_LANGUAGE_FOR) }.isSuccess) {
             Routes.VOICE_LANGUAGE_FOR
         } else {
             Routes.VOICE_LANGUAGE
