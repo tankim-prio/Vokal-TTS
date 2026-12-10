@@ -179,7 +179,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-10 — **Bangla voice setup succeeded** on the owner's phone (Home: "Bangla voice · Ready", copy
   tankim-prio/vokal-bangla; seen in the owner's screen recording). The recording also showed 0.10.11 still
   installed. 0.10.13: the Studio card on Generate shows the running job with Continue and Cancel (Cancel deletes
-  the Kaggle script).
+  the Kaggle script). Run 48607882108 ✅. Not yet tested on the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
