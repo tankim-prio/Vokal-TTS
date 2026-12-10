@@ -432,6 +432,9 @@
     <string name="detail_microphone">মাইক্রোফোন পরীক্ষা</string>
     <string name="detail_consent">সম্মতি</string>
     <string name="voice_creation_not_available">এই রেকর্ডিং থেকে এআই কণ্ঠ তৈরির জন্য একটি ভয়েস ইঞ্জিন দরকার, যা এখনো অ্যাপে আসেনি। কিছুই কোথাও পাঠানো হয় না; আপনার রেকর্ডিং এই ফোনে নিরাপদে থাকে।</string>
+    <string name="package_start">শুরু</string>
+    <string name="package_start_title">নতুন কণ্ঠ শুরু করবেন?</string>
+    <string name="package_start_body">আপনার একটা অসমাপ্ত রেকর্ডিং আছে। সেটা যেমন আছে থাকবে; পরে চালিয়ে যেতে বা মুছে ফেলতে পারবেন।</string>
     <string name="voice_delete_title">এই কণ্ঠ মুছে ফেলুন</string>
     <string name="voice_delete_body">এই অ্যাপ থেকে সব সেশন, রেফারেন্স রেকর্ডিং, সম্মতির তথ্য ও তার অডিও মুছে যাবে। অন্য কোথাও এক্সপোর্ট বা আপলোড করা ফাইল আলাদাভাবে মুছতে হবে।</string>
     <string name="voice_delete_action">কণ্ঠ মুছে ফেলুন</string>

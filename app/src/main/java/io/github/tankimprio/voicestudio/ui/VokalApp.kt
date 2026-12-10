@@ -188,8 +188,14 @@ class AppNavigator(private val navController: NavHostController) {
 
     /** Leaves the voice setup steps (language, package, consent) once the voice exists. */
     fun finishVoiceSetup(route: String) {
+        // The setup started either at "language" or at "language for a chosen package".
+        val first = if (navController.currentBackStack.value.any { it.destination.route == Routes.VOICE_LANGUAGE_FOR }) {
+            Routes.VOICE_LANGUAGE_FOR
+        } else {
+            Routes.VOICE_LANGUAGE
+        }
         navController.navigate(route) {
-            popUpTo(Routes.VOICE_LANGUAGE) { inclusive = true }
+            popUpTo(first) { inclusive = true }
             launchSingleTop = true
         }
     }
@@ -267,6 +273,18 @@ private fun NavGraphBuilder.voiceGraph(nav: AppNavigator) {
 
     composable(Routes.VOICE_LANGUAGE) {
         RecordingLanguageScreen(onBack = nav::back, onContinue = { nav.open(Routes.voicePackage(it.code)) })
+    }
+    composable(
+        Routes.VOICE_LANGUAGE_FOR,
+        arguments = listOf(navArgument(Routes.ARG_PACKAGE) { type = NavType.StringType }),
+    ) { entry ->
+        val pkg = entry.recordingPackage()
+        if (pkg == null) {
+            LaunchedEffect(Unit) { nav.back() }
+        } else {
+            // The package came from its Start button: language, then straight to consent.
+            RecordingLanguageScreen(onBack = nav::back, onContinue = { nav.open(Routes.voiceConsent(it.code, pkg.name)) })
+        }
     }
     composable(
         Routes.VOICE_PACKAGE,

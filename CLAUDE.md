@@ -37,6 +37,7 @@ Owner decision 2026-12-05 (overrides MASTER_SPEC sections 18, 19 and 41): five p
 | Gamma | γ | 20 min | Essential speech coverage (recommended minimum for a natural voice) |
 | Delta | δ | 30 min | Expanded pronunciation |
 | Epsilon | ε | 45 min | Most expressive and complete |
+- Owner decision 2026-12-11: Epsilon is no longer offered for new voices (`RecordingPackage.offered` = α β γ δ). It stays in the enum so existing Epsilon voices and legacy rows mapped to it keep working.
 - The database stores `RecordingPackage.storageId` (min5 … min45), never the display name. Rows written by 0.3.0
   hold the old names (ALPHA=20, BETA=30, GAMMA=45, DELTA=60) and are mapped by `fromStorageId`.
 - Sessions of ~30–60 s each; progress = **accepted** speech duration only (exclude rejected, duplicates,

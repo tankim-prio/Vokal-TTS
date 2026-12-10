@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.16] — 2026-12-11
+### Added
+- **Delete a voice from My Voices:** a red bin button on each voice card (for example an unfinished "Alpha ·
+  বাংলা"). It asks first, then removes every recording, the consent record and its audio from this phone.
+- **Start on each package:** α Alpha, β Beta, γ Gamma and δ Delta each have a Start button that begins a new voice
+  with that package (language first, then consent). If another recording is unfinished, the app asks first and
+  keeps it.
+
+### Changed
+- **Epsilon (45 min) is no longer offered** for new voices; four packages remain (5, 10, 20, 30 minutes). Voices
+  already recorded with Epsilon keep working.
+- The package list is shorter, with Start on the same line.
+
 ## [0.10.15] — 2026-12-11
 ### Changed
 - **The script box keeps its size.** A long pasted script now scrolls inside the box instead of making the box

@@ -445,6 +445,9 @@
     <string name="detail_microphone">Microphone test</string>
     <string name="detail_consent">Consent</string>
     <string name="voice_creation_not_available">Creating the AI voice from these recordings needs a voice engine that is not in the app yet. Nothing is sent anywhere; your recordings wait safely on this phone.</string>
+    <string name="package_start">Start</string>
+    <string name="package_start_title">Start a new voice?</string>
+    <string name="package_start_body">You have an unfinished recording. It stays as it is; you can resume or delete it later.</string>
     <string name="voice_delete_title">Delete this voice</string>
     <string name="voice_delete_body">Removes every session, reference clip, the consent record and its audio from this app. Files you exported or uploaded elsewhere must be deleted separately.</string>
     <string name="voice_delete_action">Delete voice</string>

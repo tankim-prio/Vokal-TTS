@@ -83,7 +83,7 @@ fun ChoosePackageScreen(onBack: () -> Unit, onContinue: (RecordingPackage) -> Un
         toolbar = null,
     ) {
         VokalCard {
-            RecordingPackage.ordered.forEach { pkg ->
+            RecordingPackage.offered.forEach { pkg ->
                 val sessions = pkg.estimatedSessions(sessionSeconds)
                 OptionCard(
                     title = stringResource(R.string.package_title, stringResource(pkg.nameRes()), pkg.targetMinutes),
