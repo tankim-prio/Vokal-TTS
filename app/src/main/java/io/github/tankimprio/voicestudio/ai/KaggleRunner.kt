@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.tankimprio.voicestudio.domain.tts.KaggleStudio
 import io.github.tankimprio.voicestudio.domain.tts.StudioFile
 import io.github.tankimprio.voicestudio.domain.tts.StudioJob
+import io.github.tankimprio.voicestudio.domain.tts.StudioTiming
 import io.github.tankimprio.voicestudio.domain.tts.StudioVoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +39,16 @@ enum class KaggleStage { SENDING, WAITING_FOR_GPU, MAKING, DOWNLOADING }
 
 sealed interface KaggleRun {
     data object Idle : KaggleRun
-    data class Working(val stage: KaggleStage, val startedAt: Long, val voice: StudioVoice, val offline: Boolean = false) : KaggleRun
+    /** [words] and [best] give the time estimate; [stageSince] is when the current step began. */
+    data class Working(
+        val stage: KaggleStage,
+        val startedAt: Long,
+        val voice: StudioVoice,
+        val offline: Boolean = false,
+        val stageSince: Long = startedAt,
+        val words: Int = 0,
+        val best: Boolean = true,
+    ) : KaggleRun
     data class Done(val speech: GeneratedSpeech, val report: StudioReport?) : KaggleRun
     data class Failed(val problem: KaggleProblem, val detail: String) : KaggleRun
 }
@@ -55,6 +65,7 @@ class KaggleRunner(
     private val importer: StudioImporter,
     /** The Bangla voice copy for Studio jobs (owner's setup or built in), or null for the backup voice. */
     private val banglaRepo: () -> String? = { null },
+    private val notifier: SetupNotifier? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -68,8 +79,18 @@ class KaggleRunner(
         val jobId = prefs.getString(JOB_ID, null)
         val voice = StudioVoice.fromKey(prefs.getString(VOICE, null))
         if (jobId != null && voice != null && prefs.getBoolean(SENT, false)) {
-            _state.value = KaggleRun.Working(KaggleStage.MAKING, prefs.getLong(STARTED, now()), voice)
-            job = scope.launch { follow(jobId, voice, prefs.getString(TEXT, "").orEmpty()) }
+            // Back after the app was closed: show the step it was at, then look for the audio first.
+            val started = prefs.getLong(STARTED, now())
+            val text = prefs.getString(TEXT, "").orEmpty()
+            val stage = prefs.getString(STAGE, null)?.let { name -> KaggleStage.entries.firstOrNull { it.name == name } }
+                ?: KaggleStage.WAITING_FOR_GPU
+            _state.value = KaggleRun.Working(
+                stage, started, voice,
+                stageSince = prefs.getLong(STAGE_SINCE, started),
+                words = StudioTiming.words(text),
+                best = prefs.getString(QUALITY, BEST) == BEST,
+            )
+            job = scope.launch { follow(jobId, voice, text) }
         } else {
             clearJob()
         }
@@ -113,15 +134,17 @@ class KaggleRunner(
             .putString(VOICE, voice.key)
             .putString(TEXT, text)
             .putLong(STARTED, started)
+            .putString(QUALITY, quality)
             .putBoolean(SENT, false)
             .apply()
-        _state.value = KaggleRun.Working(KaggleStage.SENDING, started, voice)
+        _state.value = KaggleRun.Working(KaggleStage.SENDING, started, voice, words = StudioTiming.words(text), best = quality == BEST)
         job = scope.launch {
             try {
                 val template = withContext(Dispatchers.IO) { context.assets.open(RUNNER).bufferedReader().use { it.readText() } }
                 val script = KaggleStudio.script(template, StudioJob.toJson(text, voice, quality = quality, jobId = jobId, banglaRepo = banglaRepo()))
                 client.push(account, script)
                 prefs.edit().putBoolean(SENT, true).apply()
+                moveTo(KaggleStage.WAITING_FOR_GPU)
                 follow(jobId, voice, text)
             } catch (e: CancellationException) {
                 throw e
@@ -145,14 +168,30 @@ class KaggleRunner(
         if (_state.value !is KaggleRun.Working) _state.value = KaggleRun.Idle
     }
 
+    /** Shows [stage] and remembers it, keeping the time it began when it does not change. */
+    private fun moveTo(stage: KaggleStage) {
+        val current = _state.value as? KaggleRun.Working ?: return
+        if (current.stage == stage) {
+            if (current.offline) _state.value = current.copy(offline = false)
+            return
+        }
+        val since = now()
+        prefs.edit().putString(STAGE, stage.name).putLong(STAGE_SINCE, since).apply()
+        _state.value = current.copy(stage = stage, stageSince = since, offline = false)
+    }
+
     private suspend fun follow(jobId: String, voice: StudioVoice, text: String) {
         val started = prefs.getLong(STARTED, now())
+        val words = StudioTiming.words(text)
+        val best = prefs.getString(QUALITY, BEST) == BEST
         var seenActive = false
         var failures = 0
+        var first = true
         while (true) {
-            delay(POLL_MS)
+            // The first look after coming back is at once: the audio may be ready already.
+            if (!first) delay(POLL_MS)
+            first = false
             val account = accounts.account.value ?: return fail(KaggleProblem.WRONG_KEY, "")
-            if (now() - started > TIMEOUT_MS) return fail(KaggleProblem.KAGGLE_ERROR, "The Studio took more than 45 minutes.")
             val (status, message) = try {
                 client.status(account).also { failures = 0 }
             } catch (e: KaggleException) {
@@ -166,11 +205,12 @@ class KaggleRunner(
             when (status) {
                 KaggleStudio.Status.QUEUED -> {
                     seenActive = true
-                    _state.value = KaggleRun.Working(KaggleStage.WAITING_FOR_GPU, started, voice)
+                    moveTo(KaggleStage.WAITING_FOR_GPU)
                 }
                 KaggleStudio.Status.RUNNING -> {
                     seenActive = true
-                    _state.value = KaggleRun.Working(KaggleStage.MAKING, started, voice)
+                    if (prefs.getLong(WORK_STARTED, 0L) == 0L) prefs.edit().putLong(WORK_STARTED, now()).apply()
+                    moveTo(KaggleStage.MAKING)
                 }
                 KaggleStudio.Status.COMPLETE -> {
                     // Kaggle can still show the previous run for a moment; the report names our job.
@@ -184,6 +224,15 @@ class KaggleRunner(
                 }
                 KaggleStudio.Status.CANCELLED -> return fail(KaggleProblem.KAGGLE_ERROR, "The Kaggle run was cancelled.")
                 KaggleStudio.Status.UNKNOWN -> Unit
+            }
+            // Limits only after looking for the result: a finished job is never called "too long".
+            when (StudioTiming.overdue(started, prefs.getLong(WORK_STARTED, 0L), now(), words, best)) {
+                StudioTiming.Overdue.WORK_TOO_LONG -> return fail(
+                    KaggleProblem.KAGGLE_ERROR,
+                    "The Studio worked for more than ${StudioTiming.workLimitMs(words, best) / 60_000} minutes.",
+                )
+                StudioTiming.Overdue.WAITED_TOO_LONG -> return fail(KaggleProblem.KAGGLE_ERROR, "Kaggle did not finish within 12 hours.")
+                null -> Unit
             }
         }
     }
@@ -202,12 +251,13 @@ class KaggleRunner(
         }
         val name = report.optString("file")
         val audio = files.firstOrNull { it.name == name } ?: return false
-        _state.value = KaggleRun.Working(KaggleStage.DOWNLOADING, started, voice)
+        moveTo(KaggleStage.DOWNLOADING)
         val download = File(context.cacheDir, "kaggle-$name")
         client.download(account, audio, download, StudioFile.MAX_BYTES)
         val speech = importer.importFile(download, name, text)
         clearJob()
         _state.value = KaggleRun.Done(speech, parse(report))
+        notifier?.studioFinished(success = true)
         return true
     }
 
@@ -228,6 +278,7 @@ class KaggleRunner(
     private fun fail(problem: KaggleProblem, detail: String) {
         clearJob()
         _state.value = KaggleRun.Failed(problem, detail)
+        notifier?.studioFinished(success = false)
     }
 
     private fun clearJob() {
@@ -241,9 +292,13 @@ class KaggleRunner(
         const val TEXT = "text"
         const val STARTED = "started"
         const val SENT = "sent"
+        const val STAGE = "stage"
+        const val STAGE_SINCE = "stage_since"
+        const val WORK_STARTED = "work_started"
+        const val QUALITY = "quality"
+        const val BEST = "best"
         const val POLL_MS = 10_000L
         const val STALE_MS = 3 * 60_000L
-        const val TIMEOUT_MS = 45 * 60_000L
         const val MAX_OFFLINE_POLLS = 60
         const val MAX_REPORT_BYTES = 1_000_000L
     }

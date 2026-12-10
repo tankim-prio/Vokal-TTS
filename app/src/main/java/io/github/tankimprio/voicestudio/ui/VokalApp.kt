@@ -84,6 +84,13 @@ fun VokalApp(
         return
     }
 
+    // Pick up Kaggle work from before the app was closed: each runner looks for a finished result at once.
+    val container = appContainer()
+    LaunchedEffect(Unit) {
+        container.kaggleRunner
+        container.banglaSetup
+    }
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route

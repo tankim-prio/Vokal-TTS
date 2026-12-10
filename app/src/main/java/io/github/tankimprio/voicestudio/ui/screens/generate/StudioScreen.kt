@@ -66,6 +66,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import io.github.tankimprio.voicestudio.ai.KaggleRun
+import io.github.tankimprio.voicestudio.ai.KaggleStage
+import io.github.tankimprio.voicestudio.ui.screens.accounts.Pill
 
 /** The Colab notebook. It lives in the public repository, so opening it needs no set-up in the app. */
 const val STUDIO_NOTEBOOK_URL =
@@ -83,6 +86,7 @@ private const val STEPS = 4
 @Composable
 fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
     VokalPage(title = stringResource(R.string.screen_tts_title)) {
+        StudioRunCard(onOpen)
         ChoiceCard(
             title = stringResource(R.string.engine_phone),
             detail = stringResource(R.string.engine_phone_detail),
@@ -97,6 +101,33 @@ fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
             primary = true,
             onClick = { onOpen(Routes.GENERATE_STUDIO) },
         )
+    }
+}
+
+/**
+ * A Studio job that is running, finished or stopped stays one tap away: leaving the screen or
+ * closing the app does not hide it.
+ */
+@Composable
+private fun StudioRunCard(onOpen: (String) -> Unit) {
+    val run by appContainer().kaggleRunner.state.collectAsStateWithLifecycle()
+    val state = run
+    val open = { onOpen(Routes.GENERATE_KAGGLE_RUN) }
+    when (state) {
+        is KaggleRun.Working -> VokalCard(title = stringResource(R.string.engine_studio)) {
+            Pill(stringResource(R.string.gen_studio_running, state.stage.ordinal + 1, KaggleStage.entries.size), good = false, inProgress = true)
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.bs_home_open), open, modifier = Modifier.fillMaxWidth())
+        }
+        is KaggleRun.Done -> VokalCard(title = stringResource(R.string.engine_studio)) {
+            Pill(stringResource(R.string.gen_studio_ready), good = true)
+            PrimaryButton(stringResource(R.string.bs_home_open), open, icon = VokalIcons.Play, modifier = Modifier.fillMaxWidth())
+        }
+        is KaggleRun.Failed -> VokalCard(title = stringResource(R.string.engine_studio)) {
+            InfoNote(stringResource(R.string.gen_studio_stopped), tone = NoteTone.Warning)
+            SecondaryButton(stringResource(R.string.bs_home_open), open, modifier = Modifier.fillMaxWidth())
+        }
+        KaggleRun.Idle -> Unit
     }
 }
 
@@ -173,6 +204,7 @@ fun StudioScreen(onOpen: (String) -> Unit) {
                     )
                 }
                 2 -> VoiceStep(
+                    onOpen = onOpen,
                     script = script.script,
                     language = language,
                     voice = voice,
@@ -226,8 +258,23 @@ fun StudioScreen(onOpen: (String) -> Unit) {
     }
 }
 
+/** Says before sending whether Studio will use the owner's Bangla voice or the older backup voice. */
+@Composable
+private fun BanglaVoiceStatus(onOpen: (String) -> Unit) {
+    val banglaVoice = appContainer().banglaVoice
+    val local by banglaVoice.localRepo.collectAsStateWithLifecycle()
+    val repo = local ?: banglaVoice.repo
+    if (repo != null) {
+        Pill(stringResource(R.string.studio_bangla_ready, repo), good = true)
+    } else {
+        InfoNote(stringResource(R.string.studio_bangla_backup), tone = NoteTone.Warning)
+        LinkButton(stringResource(R.string.bs_home_setup), { onOpen(Routes.BANGLA_SETUP) })
+    }
+}
+
 @Composable
 private fun VoiceStep(
+    onOpen: (String) -> Unit,
     script: String,
     language: VoiceLanguage,
     voice: StudioVoice,
@@ -250,6 +297,7 @@ private fun VoiceStep(
         if (language != VoiceLanguage.OTHER && voice.language != language) {
             InfoNote(stringResource(R.string.studio_voice_language_mismatch), tone = NoteTone.Warning)
         }
+        if (voice == StudioVoice.BANGLA_FEMALE || voice == StudioVoice.BANGLA_MALE) BanglaVoiceStatus(onOpen)
         val skipped = StudioTags.unsupported(script, voice)
         if (skipped.isNotEmpty()) {
             InfoNote(stringResource(R.string.studio_tags_unsupported, skipped.joinToString(" ")), tone = NoteTone.Warning)

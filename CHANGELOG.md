@@ -3,6 +3,21 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.12] — 2026-12-10
+### Fixed
+- **Studio said "took more than 45 minutes"** when you came back to the app, even if Kaggle had finished: the
+  app now looks for your audio first, and only the working time counts (not the wait for a GPU). The limit grows
+  with the length of your text (up to 3 hours).
+
+### Added
+- **Generate shows a running Studio job** ("Studio is making your audio · Step 3 of 4 · Open"), also after you
+  leave the screen or close the app; and "Your Studio audio is ready" when it is done.
+- **Time estimate from your text** ("This text (1000 words): about 30–52 minutes of work") instead of
+  "usually 6–15 minutes".
+- **Bangla voice status** before sending: "Bangla voice: Ready", or a warning that the older backup voice will be
+  used because the setup is not done.
+- A notification when a Studio job ends while the app is in the background.
+
 ## [0.10.11] — 2026-12-10
 ### Fixed
 - **Bangla setup stopped at "Testing the voice"** ("Repo id must be in the form ..."). IndicF5's own code

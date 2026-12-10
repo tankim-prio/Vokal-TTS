@@ -64,7 +64,7 @@ class AppContainer(context: Context) {
     val kaggleClient: KaggleClient by lazy { KaggleClient() }
 
     /** Runs automatic Studio jobs on the user's Kaggle account; lives as long as the app. */
-    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio, { banglaVoice.repo }) }
+    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio, { banglaVoice.repo }, notifier) }
 
     /** The Hugging Face account (signed in or a pasted token), encrypted on this phone. */
     val huggingFaceAccounts: HuggingFaceAccountStore by lazy { HuggingFaceAccountStore(appContext) }
@@ -79,6 +79,8 @@ class AppContainer(context: Context) {
     /** Colab has no key: only "the user signed in with Google" is remembered. */
     val colabAccount: ColabAccountStore by lazy { ColabAccountStore(appContext) }
     val connectProgress: ConnectProgressStore by lazy { ConnectProgressStore(appContext) }
+    /** Notifications for work on Kaggle (Bangla voice setup, Studio jobs). */
+    val notifier: SetupNotifier by lazy { SetupNotifier(appContext) }
 
     /** Which copy of the Bangla studio voice Studio jobs use, and the setup's test clips. */
     val banglaVoice: BanglaVoiceStore by lazy { BanglaVoiceStore(appContext) }
@@ -86,7 +88,7 @@ class AppContainer(context: Context) {
     /** The owner's one-time Bangla voice setup on Kaggle. */
     val banglaColab: BanglaColabSetup by lazy { BanglaColabSetup(huggingFaceAccounts, huggingFaceClient, banglaVoice, connectProgress) }
     val banglaSetup: BanglaSetupRunner by lazy {
-        BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice, SetupNotifier(appContext))
+        BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice, notifier)
     }
 
     /** Adds audio made in the free Colab Studio to the History. */
