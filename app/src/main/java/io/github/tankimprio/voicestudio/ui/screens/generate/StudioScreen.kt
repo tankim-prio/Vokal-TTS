@@ -70,6 +70,7 @@ import io.github.tankimprio.voicestudio.ai.KaggleRun
 import io.github.tankimprio.voicestudio.ai.KaggleStage
 import io.github.tankimprio.voicestudio.ui.screens.accounts.Pill
 import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
+import io.github.tankimprio.voicestudio.ui.screens.accounts.colabLimitActive
 
 /** The Colab notebook. It lives in the public repository, so opening it needs no set-up in the app. */
 const val STUDIO_NOTEBOOK_URL =
@@ -372,6 +373,7 @@ private fun WhereStep(
             onSelect = { onKaggle(false) },
         )
         if (!kaggleAllowed) InfoNote(stringResource(R.string.studio_where_own_voice_colab))
+        if (!useKaggle && colabLimitActive()) InfoNote(stringResource(R.string.colab_limit_warning), tone = NoteTone.Warning)
     }
     VokalCard(title = stringResource(R.string.studio_quality_title)) {
         OptionCard(

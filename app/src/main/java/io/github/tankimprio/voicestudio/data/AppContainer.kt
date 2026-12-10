@@ -13,6 +13,7 @@ import io.github.tankimprio.voicestudio.ai.HuggingFaceClient
 import io.github.tankimprio.voicestudio.ai.HuggingFaceSignIn
 import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
 import io.github.tankimprio.voicestudio.ai.KaggleClient
+import io.github.tankimprio.voicestudio.ai.KaggleQuotaStore
 import io.github.tankimprio.voicestudio.ai.KaggleRunner
 import io.github.tankimprio.voicestudio.ai.SetupNotifier
 import io.github.tankimprio.voicestudio.ai.SpeechEngine
@@ -81,6 +82,7 @@ class AppContainer(context: Context) {
     val connectProgress: ConnectProgressStore by lazy { ConnectProgressStore(appContext) }
     /** Notifications for work on Kaggle (Bangla voice setup, Studio jobs). */
     val notifier: SetupNotifier by lazy { SetupNotifier(appContext) }
+    val kaggleQuota: KaggleQuotaStore by lazy { KaggleQuotaStore(kaggleAccounts, kaggleClient) }
 
     /** Which copy of the Bangla studio voice Studio jobs use, and the setup's test clips. */
     val banglaVoice: BanglaVoiceStore by lazy { BanglaVoiceStore(appContext) }

@@ -59,12 +59,13 @@ class KaggleClient {
      * app simply shows nothing rather than a guess.
      */
     suspend fun quota(account: KaggleAccount): KaggleQuota? = try {
-        val gpu = call(account, "GetAcceleratorQuotaStatistics", "{}").optJSONObject("gpuQuota")
-        gpu?.let {
+        val answer = call(account, "GetAcceleratorQuotaStatistics", "{}")
+        answer.optJSONObject("gpuQuota")?.let {
             KaggleQuota.of(
                 used = it.optString("timeUsed").takeIf { v -> v.isNotBlank() },
                 reserved = it.optString("timeReserved").takeIf { v -> v.isNotBlank() },
                 allowed = it.optString("totalTimeAllowed").takeIf { v -> v.isNotBlank() },
+                refresh = answer.optString("quotaRefreshTime").takeIf { v -> v.isNotBlank() },
             )
         }
     } catch (e: KaggleException) {

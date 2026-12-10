@@ -109,6 +109,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             onOpenSite = { kaggle?.let { openPage(context, AccountPages.kaggle(it.username)) } },
             progress = progress[ConnectProgressStore.KAGGLE],
             onStartOver = { container.connectProgress.clear(ConnectProgressStore.KAGGLE) },
+            extra = { KaggleGpuLine() },
         )
         AccountRow(
             kind = AccountKind.HUGGING_FACE,
@@ -134,6 +135,7 @@ fun AccountsCard(onOpen: (String) -> Unit, home: Boolean) {
             progress = progress[ConnectProgressStore.COLAB],
             onStartOver = { container.connectProgress.clear(ConnectProgressStore.COLAB) },
             readyOnly = true,
+            extra = { ColabGpuLine() },
         )
     }
 
@@ -191,6 +193,8 @@ private fun AccountRow(
     onStartOver: () -> Unit,
     onOpenSite: () -> Unit,
     readyOnly: Boolean = false,
+    /** A line under the detail, such as this week's Kaggle GPU time. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val success = VokalTheme.extraColors.success
     val warning = VokalTheme.extraColors.warning
@@ -224,6 +228,7 @@ private fun AccountRow(
                 Text(name, style = MaterialTheme.typography.titleSmall)
                 Pill(status, good = connected, inProgress = inProgress != null)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (connected) extra?.invoke()
             }
             when {
                 connected -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

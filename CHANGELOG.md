@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.14] — 2026-12-11
+### Added
+- **Kaggle GPU time** on the Kaggle account (Home and Settings): "GPU: 18 h left this week". Tap it for used time
+  out of the week's total (with a bar), time left, and when it is full again. Read from your Kaggle account; if
+  Kaggle does not answer, the app says so instead of guessing.
+- **Colab "GPU limit reached" mark:** Colab shares no usage numbers, so when Colab says "Cannot connect to GPU",
+  tap "Colab says GPU limit reached?". The Colab account then shows "GPU limit reached · 12:43 AM" for a day (or
+  until "Available again"), and the Colab choices in Studio and the Bangla setup suggest Kaggle meanwhile.
+
 ## [0.10.13] — 2026-12-10
 ### Changed
 - **Generate → Studio card shows a running job itself:** "In progress · Step 3 of 4" with **Continue** (back to

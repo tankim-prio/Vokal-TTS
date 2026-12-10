@@ -38,4 +38,29 @@ class KaggleQuotaTest {
         assertNull(KaggleQuota.of(used = "10s", reserved = null, allowed = null))
         assertNull(KaggleQuota.of(used = "bad", reserved = null, allowed = "100s"))
     }
+
+    @Test
+    fun showsUsedTimeAndWhenItComesBack() {
+        val quota = KaggleQuota.of(used = "43200s", reserved = "0s", allowed = "108000s", refresh = "2026-12-12T00:00:00Z")!!
+        assertEquals(12L, quota.hoursUsed)
+        assertEquals(30L, quota.hoursAllowed)
+        assertEquals(0.4f, quota.usedFraction, 0.001f)
+        val now = java.time.Instant.parse("2026-12-10T18:30:00Z")
+        assertEquals(java.time.Instant.parse("2026-12-12T00:00:00Z"), quota.resetsAt(now))
+    }
+
+    @Test
+    fun withoutKagglesTimeTheResetIsTheNextSaturday() {
+        val quota = KaggleQuota.of(used = "0s", reserved = null, allowed = "108000s", refresh = "not a time")!!
+        // Thursday evening UTC: Saturday 00:00 UTC comes next.
+        assertEquals(
+            java.time.Instant.parse("2026-12-12T00:00:00Z"),
+            quota.resetsAt(java.time.Instant.parse("2026-12-10T18:30:00Z")),
+        )
+        // Exactly Saturday 00:00: the next one, a week later.
+        assertEquals(
+            java.time.Instant.parse("2026-12-19T00:00:00Z"),
+            KaggleQuota.nextSaturdayUtc(java.time.Instant.parse("2026-12-12T00:00:00Z")),
+        )
+    }
 }

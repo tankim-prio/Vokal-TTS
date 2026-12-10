@@ -215,6 +215,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             }
             VokalCard(title = stringResource(R.string.account_colab)) {
                 Text(stringResource(R.string.bs_path_colab_text), style = MaterialTheme.typography.bodyMedium)
+                if (colabLimitActive()) InfoNote(stringResource(R.string.colab_limit_warning), tone = NoteTone.Warning)
                 PrimaryButton(
                     stringResource(R.string.bs_path_colab_start),
                     { onOpen(Routes.BANGLA_COLAB) },

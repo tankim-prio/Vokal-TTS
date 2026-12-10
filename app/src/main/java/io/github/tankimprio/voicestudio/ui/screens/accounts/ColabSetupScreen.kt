@@ -110,6 +110,8 @@ fun ColabSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             return@VokalPage
         }
 
+        if (colabLimitActive()) InfoNote(stringResource(R.string.colab_limit_warning), tone = NoteTone.Warning)
+
         // 1 · The token: already in the app; a new one can be made on Hugging Face's token page.
         StepSection(1, stringResource(R.string.cb_step_token), done = copied || started) {
             Text(stringResource(R.string.cb_token_text), style = MaterialTheme.typography.bodyMedium)
@@ -152,6 +154,8 @@ fun ColabSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
                 listOf(R.string.cb_do_1, R.string.cb_s3_2, R.string.cb_do_3, R.string.cb_do_wait).map { stringResource(it) },
             )
             Hint(stringResource(R.string.cb_s2_hint))
+            // Colab said "Cannot connect to GPU backend": remember it, so the app can point to Kaggle.
+            LinkButton(stringResource(R.string.colab_limit_mark), { container.colabAccount.markGpuLimit() })
         }
 
         // 4 · Wait: the app finds the finished copy by itself.
