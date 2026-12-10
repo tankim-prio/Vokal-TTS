@@ -585,8 +585,8 @@
     <string name="kaggle_stage_gpu">ফ্রি GPU-র অপেক্ষা</string>
     <string name="kaggle_working_for">কাজ চলছে: %1$s</string>
     <string name="kaggle_estimate">এই লেখা (%1$d শব্দ): আনুমানিক %2$d–%3$d মিনিটের কাজ। এটা আন্দাজ; GPU-র অপেক্ষার সময় আলাদা।</string>
-    <string name="gen_studio_running">Studio অডিও বানাচ্ছে · ধাপ %1$d/%2$d</string>
-    <string name="gen_studio_ready">Studio অডিও তৈরি</string>
+    <string name="gen_studio_running">চলছে · ধাপ %1$d/%2$d</string>
+    <string name="gen_studio_ready">Ready · অডিও তৈরি</string>
     <string name="gen_studio_stopped">Studio-র কাজ থেমে গেছে। কারণ দেখতে খুলুন।</string>
     <string name="studio_bangla_ready">বাংলা কণ্ঠ: Ready (%1$s)</string>
     <string name="studio_bangla_backup">বাংলা কণ্ঠ এখনও সেটআপ হয়নি, তাই Studio পুরোনো ব্যাকআপ কণ্ঠ ব্যবহার করবে।</string>
@@ -594,6 +594,10 @@
     <string name="kaggle_note_ready">শুনতে চাপুন।</string>
     <string name="kaggle_note_failed_title">Studio-র কাজ থেমে গেছে</string>
     <string name="kaggle_note_failed">কারণ দেখতে চাপুন।</string>
+    <string name="gen_studio_listen">শুনুন</string>
+    <string name="gen_studio_cancel">বাতিল</string>
+    <string name="gen_studio_cancel_title">এই Studio কাজ বাতিল করবেন?</string>
+    <string name="gen_studio_cancel_text">অ্যাপ অপেক্ষা থামাবে আর আপনার Kaggle থেকে কাজটা মুছে দেবে, তাই আর GPU সময় খরচ হবে না। পরে অডিও বানাতে আবার Studio শুরু করুন।</string>
     <string name="kaggle_stage_making">কথা তৈরি ও যাচাই হচ্ছে</string>
     <string name="kaggle_stage_download">অডিও আনা হচ্ছে</string>
     <string name="kaggle_stage_done">সম্পন্ন</string>

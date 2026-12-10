@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.13] — 2026-12-10
+### Changed
+- **Generate → Studio card shows a running job itself:** "In progress · Step 3 of 4" with **Continue** (back to
+  the job's screen, where you left it) and **Cancel** (asks first, then stops waiting and removes the job from
+  your Kaggle so it uses no more GPU time). A finished job shows **Ready** with **Listen**. The separate card from
+  0.10.12 is gone. "On this phone" is unchanged. All text follows the app language (English or Bangla).
+
 ## [0.10.12] — 2026-12-10
 ### Fixed
 - **Studio said "took more than 45 minutes"** when you came back to the app, even if Kaggle had finished: the

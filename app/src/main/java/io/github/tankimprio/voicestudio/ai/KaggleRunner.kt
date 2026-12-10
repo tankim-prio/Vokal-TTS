@@ -140,6 +140,7 @@ class KaggleRunner(
         _state.value = KaggleRun.Working(KaggleStage.SENDING, started, voice, words = StudioTiming.words(text), best = quality == BEST)
         job = scope.launch {
             try {
+                cancelling?.join() // a cancelled job's removal finishes before the next one is sent
                 val template = withContext(Dispatchers.IO) { context.assets.open(RUNNER).bufferedReader().use { it.readText() } }
                 val script = KaggleStudio.script(template, StudioJob.toJson(text, voice, quality = quality, jobId = jobId, banglaRepo = banglaRepo()))
                 client.push(account, script)
@@ -161,6 +162,30 @@ class KaggleRunner(
         job?.cancel()
         clearJob()
         _state.value = KaggleRun.Idle
+    }
+
+    private var cancelling: Job? = null
+
+    /**
+     * Stops the job for good: the app stops waiting and the script is removed from Kaggle, so a run
+     * still in line or working there does not use more GPU time.
+     */
+    fun cancel() {
+        val account = accounts.account.value
+        job?.cancel()
+        clearJob()
+        _state.value = KaggleRun.Idle
+        if (account != null) {
+            cancelling = scope.launch {
+                try {
+                    client.delete(account, KaggleStudio.KERNEL_SLUG)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Nothing to remove, or no internet: Kaggle stops the script by itself at its limit.
+                }
+            }
+        }
     }
 
     /** After the result was seen: ready for the next job. */

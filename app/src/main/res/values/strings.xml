@@ -598,8 +598,8 @@
     <string name="kaggle_stage_gpu">Waiting for a free GPU</string>
     <string name="kaggle_working_for">Working for %1$s</string>
     <string name="kaggle_estimate">This text (%1$d words): about %2$d–%3$d minutes of work. An estimate; the wait for a GPU is extra.</string>
-    <string name="gen_studio_running">Studio is making your audio · Step %1$d of %2$d</string>
-    <string name="gen_studio_ready">Your Studio audio is ready</string>
+    <string name="gen_studio_running">In progress · Step %1$d of %2$d</string>
+    <string name="gen_studio_ready">Ready · your audio is made</string>
     <string name="gen_studio_stopped">The Studio job stopped. Open it to see why.</string>
     <string name="studio_bangla_ready">Bangla voice: Ready (%1$s)</string>
     <string name="studio_bangla_backup">The Bangla voice is not set up yet, so Studio will use the older backup voice.</string>
@@ -607,6 +607,10 @@
     <string name="kaggle_note_ready">Tap to listen.</string>
     <string name="kaggle_note_failed_title">The Studio job stopped</string>
     <string name="kaggle_note_failed">Tap to see why.</string>
+    <string name="gen_studio_listen">Listen</string>
+    <string name="gen_studio_cancel">Cancel</string>
+    <string name="gen_studio_cancel_title">Cancel this Studio job?</string>
+    <string name="gen_studio_cancel_text">The app stops waiting and removes the job from your Kaggle, so it uses no more GPU time. To make the audio later, start Studio again.</string>
     <string name="kaggle_stage_making">Making and checking the speech</string>
     <string name="kaggle_stage_download">Bringing the audio back</string>
     <string name="kaggle_stage_done">Done</string>

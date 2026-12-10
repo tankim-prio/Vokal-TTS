@@ -69,6 +69,7 @@ import java.io.IOException
 import io.github.tankimprio.voicestudio.ai.KaggleRun
 import io.github.tankimprio.voicestudio.ai.KaggleStage
 import io.github.tankimprio.voicestudio.ui.screens.accounts.Pill
+import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 
 /** The Colab notebook. It lives in the public repository, so opening it needs no set-up in the app. */
 const val STUDIO_NOTEBOOK_URL =
@@ -86,7 +87,6 @@ private const val STEPS = 4
 @Composable
 fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
     VokalPage(title = stringResource(R.string.screen_tts_title)) {
-        StudioRunCard(onOpen)
         ChoiceCard(
             title = stringResource(R.string.engine_phone),
             detail = stringResource(R.string.engine_phone_detail),
@@ -94,40 +94,60 @@ fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
             primary = false,
             onClick = { onOpen(Routes.GENERATE_PHONE) },
         )
-        ChoiceCard(
-            title = stringResource(R.string.engine_studio),
-            detail = stringResource(R.string.engine_studio_detail),
-            button = stringResource(R.string.choice_studio_open),
-            primary = true,
-            onClick = { onOpen(Routes.GENERATE_STUDIO) },
-        )
+        StudioChoiceCard(onOpen)
     }
 }
 
 /**
- * A Studio job that is running, finished or stopped stays one tap away: leaving the screen or
- * closing the app does not hide it.
+ * The Studio choice. While a job runs it says so in the card itself ("In progress · Step 3 of 4")
+ * with Continue (back to the job's screen) and Cancel; a finished or stopped job is one tap away
+ * too. Leaving the screen or closing the app does not hide it.
  */
 @Composable
-private fun StudioRunCard(onOpen: (String) -> Unit) {
-    val run by appContainer().kaggleRunner.state.collectAsStateWithLifecycle()
+private fun StudioChoiceCard(onOpen: (String) -> Unit) {
+    val runner = appContainer().kaggleRunner
+    val run by runner.state.collectAsStateWithLifecycle()
+    var confirmCancel by remember { mutableStateOf(false) }
     val state = run
-    val open = { onOpen(Routes.GENERATE_KAGGLE_RUN) }
-    when (state) {
-        is KaggleRun.Working -> VokalCard(title = stringResource(R.string.engine_studio)) {
-            Pill(stringResource(R.string.gen_studio_running, state.stage.ordinal + 1, KaggleStage.entries.size), good = false, inProgress = true)
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            PrimaryButton(stringResource(R.string.bs_home_open), open, modifier = Modifier.fillMaxWidth())
+    val openJob = { onOpen(Routes.GENERATE_KAGGLE_RUN) }
+    VokalCard(title = stringResource(R.string.engine_studio)) {
+        Text(stringResource(R.string.engine_studio_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (state) {
+            is KaggleRun.Working -> {
+                Pill(stringResource(R.string.gen_studio_running, state.stage.ordinal + 1, KaggleStage.entries.size), good = false, inProgress = true)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SecondaryButton(stringResource(R.string.gen_studio_cancel), { confirmCancel = true }, modifier = Modifier.weight(1f))
+                    PrimaryButton(stringResource(R.string.account_continue), openJob, icon = VokalIcons.ArrowRight, modifier = Modifier.weight(1f))
+                }
+            }
+            is KaggleRun.Done -> {
+                Pill(stringResource(R.string.gen_studio_ready), good = true)
+                PrimaryButton(stringResource(R.string.gen_studio_listen), openJob, icon = VokalIcons.Play, modifier = Modifier.fillMaxWidth())
+            }
+            is KaggleRun.Failed -> {
+                InfoNote(stringResource(R.string.gen_studio_stopped), tone = NoteTone.Warning)
+                SecondaryButton(stringResource(R.string.bs_home_open), openJob, modifier = Modifier.fillMaxWidth())
+            }
+            KaggleRun.Idle -> PrimaryButton(
+                stringResource(R.string.choice_studio_open),
+                { onOpen(Routes.GENERATE_STUDIO) },
+                icon = VokalIcons.Sparkle,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        is KaggleRun.Done -> VokalCard(title = stringResource(R.string.engine_studio)) {
-            Pill(stringResource(R.string.gen_studio_ready), good = true)
-            PrimaryButton(stringResource(R.string.bs_home_open), open, icon = VokalIcons.Play, modifier = Modifier.fillMaxWidth())
-        }
-        is KaggleRun.Failed -> VokalCard(title = stringResource(R.string.engine_studio)) {
-            InfoNote(stringResource(R.string.gen_studio_stopped), tone = NoteTone.Warning)
-            SecondaryButton(stringResource(R.string.bs_home_open), open, modifier = Modifier.fillMaxWidth())
-        }
-        KaggleRun.Idle -> Unit
+    }
+    if (confirmCancel) {
+        ConfirmDialog(
+            title = stringResource(R.string.gen_studio_cancel_title),
+            message = stringResource(R.string.gen_studio_cancel_text),
+            confirmText = stringResource(R.string.gen_studio_cancel),
+            onConfirm = {
+                confirmCancel = false
+                runner.cancel()
+            },
+            onDismiss = { confirmCancel = false },
+        )
     }
 }
 
