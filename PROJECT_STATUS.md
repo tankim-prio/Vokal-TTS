@@ -180,6 +180,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   tankim-prio/vokal-bangla; seen in the owner's screen recording). The recording also showed 0.10.11 still
   installed. 0.10.13: the Studio card on Generate shows the running job with Continue and Cancel (Cancel deletes
   the Kaggle script). Run 48607882108 ✅. Not yet tested on the phone.
+- 2026-12-11 — 0.10.14: Kaggle GPU time on the Kaggle account row (used/left/reset from Kaggle's quota
+  statistics); Colab "GPU limit reached" mark for 24 hours with warnings on the Colab choices. Run 48618007730 ✅
+  (125 domain tests). Not yet tested on the phone; Kaggle's quota call has not yet been seen answering for this
+  account (the app shows "unknown" if it does not).
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
