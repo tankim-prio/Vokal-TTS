@@ -171,6 +171,11 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   test with HFValidationError (IndicF5's model.py fetches files by `config.name_or_path`). 0.10.11: the copy reads
   its files from its own folder. Owner agreed to fix only this now (usage limit); a full rehearsal on GitHub's
   free runners was proposed for later.
+- 2026-12-10 — Owner's Studio test (1000-word Bangla script on Kaggle) was declared "more than 45 minutes" after
+  the app reopened (462 minutes since sending). 0.10.12: result looked for first; working-time limit from script
+  length; word-based estimate; Generate shows running jobs; Bangla voice Ready/backup status; notification.
+  Run 48598073792 ✅ (122 domain tests, 48 Studio tests). Not yet tested on the phone. The Bangla setup has not yet
+  been reported Ready, so Studio Bangla still uses the backup voice until it is.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
