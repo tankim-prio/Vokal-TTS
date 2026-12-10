@@ -184,6 +184,8 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   statistics); Colab "GPU limit reached" mark for 24 hours with warnings on the Colab choices. Run 48618007730 ✅
   (125 domain tests). Not yet tested on the phone; Kaggle's quota call has not yet been seen answering for this
   account (the app shows "unknown" if it does not).
+- 2026-12-11 — 0.10.15: the script box is a fixed 240 dp and scrolls inside (owner's screen recording showed a
+  long paste pushing Continue far down). Run 48623947987 ✅. Not yet tested on the phone.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
