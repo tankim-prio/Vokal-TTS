@@ -5,7 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -59,9 +59,10 @@ fun ScriptEditorSection(viewModel: TextToSpeechViewModel, state: TextToSpeechSta
             },
             enabled = state.loaded,
             placeholder = { Text(stringResource(R.string.tts_script_placeholder)) },
+            // A fixed size: long scripts scroll inside the box, so the tag buttons and Continue stay close.
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 180.dp),
+                .height(SCRIPT_BOX_HEIGHT),
             shape = MaterialTheme.shapes.medium,
         )
         DeliveryTagRow(studioTags) { tag ->
@@ -174,3 +175,6 @@ private fun insertTag(field: TextFieldValue, tag: String): TextFieldValue {
     val newText = before + insert + after
     return TextFieldValue(newText, TextRange(before.length + insert.length))
 }
+
+/** About nine lines of text: room to read and edit, small enough to keep the buttons in view. */
+private val SCRIPT_BOX_HEIGHT = 240.dp

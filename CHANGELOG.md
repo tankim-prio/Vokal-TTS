@@ -3,6 +3,11 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.15] — 2026-12-11
+### Changed
+- **The script box keeps its size.** A long pasted script now scrolls inside the box instead of making the box
+  as tall as the text, so the tag buttons and **Continue** stay close (Studio and On this phone).
+
 ## [0.10.14] — 2026-12-11
 ### Added
 - **Kaggle GPU time** on the Kaggle account (Home and Settings): "GPU: 18 h left this week". Tap it for used time
