@@ -7,6 +7,7 @@ import io.github.tankimprio.voicestudio.data.db.VoiceConsentEntity
 import io.github.tankimprio.voicestudio.data.db.VoiceProfileEntity
 import io.github.tankimprio.voicestudio.data.db.VoiceRecordingEntity
 import io.github.tankimprio.voicestudio.data.db.VokalDatabase
+import io.github.tankimprio.voicestudio.domain.audio.RoomSound
 import io.github.tankimprio.voicestudio.domain.consent.ConsentStatement
 import io.github.tankimprio.voicestudio.domain.recording.RecordingPackage
 import io.github.tankimprio.voicestudio.domain.recording.RecordingProgress
@@ -29,7 +30,14 @@ data class VoiceSummary(
     val sessionCount: Int,
     val referenceCount: Int,
     val updatedAt: Long,
-)
+    /** Newest room-sound sample, or null when none was recorded. */
+    val lastRoomSoundAt: Long? = null,
+    /** Newest saved session, or null when none. */
+    val lastSessionAt: Long? = null,
+) {
+    /** Whether the sessions recorded now need a fresh room-sound sample first. */
+    fun roomSoundNeeded(now: Long): Boolean = RoomSound.needed(lastRoomSoundAt, lastSessionAt, now)
+}
 
 /** What has been recorded for a voice, used to choose the next passage. */
 data class RecordedPassages(
@@ -39,6 +47,8 @@ data class RecordedPassages(
 )
 
 enum class SaveResult { SAVED, DUPLICATE, FILE_MISSING }
+
+private const val ROOM_PASSAGE_ID = "room"
 
 class VoiceRepository(
     private val db: VokalDatabase,
@@ -59,6 +69,7 @@ class VoiceRepository(
         val pkg = RecordingPackage.fromStorageId(profile.packageId) ?: return null
         val sessions = totals.firstOrNull { it.profileId == profile.id && it.kind == VoiceRecordingEntity.KIND_SESSION }
         val references = totals.firstOrNull { it.profileId == profile.id && it.kind == VoiceRecordingEntity.KIND_REFERENCE }
+        val room = totals.firstOrNull { it.profileId == profile.id && it.kind == VoiceRecordingEntity.KIND_ROOM }
         return VoiceSummary(
             id = profile.id,
             name = profile.name,
@@ -69,6 +80,8 @@ class VoiceRepository(
             sessionCount = sessions?.count ?: 0,
             referenceCount = references?.count ?: 0,
             updatedAt = profile.updatedAt,
+            lastRoomSoundAt = room?.lastAt,
+            lastSessionAt = sessions?.lastAt,
         )
     }
 
@@ -161,6 +174,42 @@ class VoiceRepository(
                         } else {
                             VoiceRecordingEntity.OUTCOME_ACCEPTED
                         },
+                        contentHash = take.sha256,
+                        createdAt = time,
+                    ),
+                )
+                dao.touch(voiceId, time)
+            }
+        } catch (e: Exception) {
+            storage.discard(File(folder, fileName))
+            throw e
+        }
+        return SaveResult.SAVED
+    }
+
+    /**
+     * Saves the room-sound sample of this sitting. It is stored with the recordings but never counts
+     * toward the package (speech_ms is 0) and is not checked for duplicates (silence can repeat).
+     */
+    suspend fun saveRoomSound(voiceId: Long, take: RecordedTake): SaveResult {
+        if (!take.file.isFile) return SaveResult.FILE_MISSING
+        val folder = storage.roomDir(voiceId)
+        val fileName = storage.keep(take.file, folder)
+        val time = now()
+        try {
+            db.withTransaction {
+                dao.insertRecording(
+                    VoiceRecordingEntity(
+                        profileId = voiceId,
+                        kind = VoiceRecordingEntity.KIND_ROOM,
+                        passageId = ROOM_PASSAGE_ID,
+                        passageRevision = 0,
+                        category = ROOM_PASSAGE_ID,
+                        fileName = fileName,
+                        durationMs = take.measurements.totalMillis,
+                        speechMs = 0,
+                        sampleRate = take.sampleRate,
+                        outcome = VoiceRecordingEntity.OUTCOME_ACCEPTED,
                         contentHash = take.sha256,
                         createdAt = time,
                     ),

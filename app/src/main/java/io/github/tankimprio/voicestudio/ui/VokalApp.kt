@@ -61,6 +61,7 @@ import io.github.tankimprio.voicestudio.ui.screens.record.ConsentScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.MicrophoneTestScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.RecordingLanguageScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ReferenceScreen
+import io.github.tankimprio.voicestudio.ui.screens.record.RoomSoundScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.SessionScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.VoiceProgressScreen
 import io.github.tankimprio.voicestudio.ui.screens.settings.SettingsScreen
@@ -327,7 +328,16 @@ private fun NavGraphBuilder.voiceGraph(nav: AppNavigator) {
     }
     composable(Routes.VOICE_REFERENCE, arguments = voiceArg) { entry ->
         val id = entry.voiceId()
-        ReferenceScreen(voiceId = id, onBack = nav::back, onContinue = { nav.replace(Routes.voiceSession(id)) })
+        ReferenceScreen(voiceId = id, onBack = nav::back, onContinue = { nav.replace(Routes.voiceRoom(id)) })
+    }
+    composable(Routes.VOICE_ROOM, arguments = voiceArg) { entry ->
+        val id = entry.voiceId()
+        RoomSoundScreen(
+            voiceId = id,
+            onBack = nav::back,
+            // A finished voice opened this from its progress page: go back there. Otherwise record sessions.
+            onContinue = { complete -> if (complete) nav.back() else nav.replace(Routes.voiceSession(id)) },
+        )
     }
     composable(Routes.VOICE_SESSION, arguments = voiceArg) { entry ->
         val id = entry.voiceId()

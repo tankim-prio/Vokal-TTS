@@ -3,6 +3,18 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.10.17] — 2026-12-11
+### Added
+- **Room sound before recording:** each time you sit down to record (first time, or after an hour's break),
+  the app asks for 15 quiet seconds and records the sound of your room (fan, air conditioner, hum). If speech or a
+  loud knock is heard, or it stops early, it asks you to try again. It says how quiet the room is.
+- Finished voices recorded before this (such as a complete Alpha) show **Record room sound** on their page.
+- The voice page lists **Room sound: Recorded / Not recorded**. Deleting a voice deletes its room sound too.
+
+### Not yet
+- The sound is only recorded and saved here. Removing it from your voice happens in the voice-creation step,
+  which is the next update.
+
 ## [0.10.16] — 2026-12-11
 ### Added
 - **Delete a voice from My Voices:** a red bin button on each voice card (for example an unfinished "Alpha ·

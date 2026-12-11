@@ -24,6 +24,7 @@ import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
 import io.github.tankimprio.voicestudio.ui.components.DangerButton
 import io.github.tankimprio.voicestudio.ui.components.DividedColumn
 import io.github.tankimprio.voicestudio.ui.components.InfoNote
+import io.github.tankimprio.voicestudio.ui.components.PrimaryButton
 import io.github.tankimprio.voicestudio.ui.components.StatusKind
 import io.github.tankimprio.voicestudio.ui.components.StatusRow
 import io.github.tankimprio.voicestudio.ui.components.VokalCard
@@ -41,10 +42,14 @@ import kotlinx.coroutines.launch
 /** Number of reference clips recorded before the guided sessions. */
 const val REFERENCE_CLIPS = 2
 
-/** Where "Resume recording" continues: microphone test, reference clips, then sessions. */
-fun VoiceSummary.resumeRoute(): String = when {
+/**
+ * Where "Resume recording" continues: microphone test, reference clips, the room-sound sample
+ * of this sitting, then sessions.
+ */
+fun VoiceSummary.resumeRoute(now: Long = System.currentTimeMillis()): String = when {
     !microphoneChecked -> Routes.voiceMicrophone(id)
     referenceCount < REFERENCE_CLIPS -> Routes.voiceReference(id)
+    roomSoundNeeded(now) -> Routes.voiceRoom(id)
     else -> Routes.voiceSession(id)
 }
 
@@ -134,9 +139,27 @@ fun VoiceProgressScreen(voiceId: Long, onOpen: (String) -> Unit, onHome: () -> U
                         stringResource(if (summary.microphoneChecked) R.string.value_done else R.string.value_not_tested),
                         if (summary.microphoneChecked) StatusKind.Ok else StatusKind.Warning,
                     ),
+                    Triple(
+                        R.string.detail_room,
+                        stringResource(if (summary.lastRoomSoundAt != null) R.string.value_recorded else R.string.value_not_recorded),
+                        if (summary.lastRoomSoundAt != null) StatusKind.Ok else StatusKind.Warning,
+                    ),
                     Triple(R.string.detail_consent, stringResource(R.string.value_saved_separately), StatusKind.Ok),
                 )
                 DividedColumn(rows) { (label, value, kind) -> StatusRow(stringResource(label), value, kind) }
+            }
+
+            // Voices recorded before room sound existed (or finished without one) can add it now.
+            if (summary.progress.isComplete && summary.lastRoomSoundAt == null) {
+                VokalCard(title = stringResource(R.string.room_missing_title)) {
+                    Text(stringResource(R.string.room_missing_body), style = MaterialTheme.typography.bodyMedium)
+                    PrimaryButton(
+                        text = stringResource(R.string.room_missing_action),
+                        onClick = { onOpen(Routes.voiceRoom(summary.id)) },
+                        icon = VokalIcons.Mic,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             InfoNote(stringResource(R.string.voice_creation_not_available))

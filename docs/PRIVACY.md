@@ -31,6 +31,7 @@ Voice recordings are sensitive personal data. This document must always match wh
   Recording stops if the app is hidden; nothing records in the background.
 - Personal voice data is stored only in private app storage:
   - `files/recordings/<voice>/sessions/` and `/reference/` — accepted sessions and reference clips (WAV).
+  - `files/recordings/<voice>/room/` — 15-second room-sound samples, one per sitting (0.10.17). They stay on the phone.
   - `files/consent/<voice>/` — the spoken consent statement, kept apart from training recordings.
   - Database tables `voice_profiles`, `voice_consents` (statement text, revision, date, language) and
     `voice_recordings` (passage, duration, measured speech length, checksum).
@@ -49,7 +50,7 @@ Voice recordings are sensitive personal data. This document must always match wh
   access to audio files (READ_MEDIA_AUDIO, or READ_EXTERNAL_STORAGE on Android 12 and older) and then only
   looks for files named `vokal-studio-*` added after Start. Refusing is fine: the user can pick the file.
 - Sharing uses a FileProvider limited to `files/outputs/`; recordings, consent audio and voices can never be shared through it.
-- Deleting a voice removes its recordings, reference clips, consent record and consent audio.
+- Deleting a voice removes its recordings, reference clips, room-sound samples, consent record and consent audio.
   Files the user exported or uploaded elsewhere must be deleted separately (the app says so).
 - Stored on the phone only: theme, larger-text and language preferences, the Text-to-Speech draft,
   projects and pronunciation entries (Room database).
