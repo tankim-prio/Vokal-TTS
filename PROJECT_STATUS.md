@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-11_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -22,7 +22,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Studio Bangla engine v3: IndicF5 with emotional samples, same-voice sounds, svara backup | Partially implemented | Code and 34 Studio tests done (stand-in engines). Needs the owner's one-time setup (`studio/Vokal_Bangla_Voice_Setup.ipynb`), then a GPU test, then the APK with the copy's name |
 | Accounts hub (Home + Settings): Kaggle, Hugging Face, Colab; step-by-step connect screens; Edit (other account, key, disconnect) | Partially implemented | Built in run 47898673731 ✅; phone test pending. One-tap Hugging Face sign-in needs the owner's OAuth client id (docs/ACCOUNTS.md); until then a pasted token |
 | Set up Bangla voice from the app (owner, once, on Kaggle) | Partially implemented | Built; the Kaggle job and IndicF5 are not yet run on a GPU |
-| Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
+| Bangla voice from the owner's own recordings | Partially implemented | Agreed plan (2026-12-11): 1) room-sound sample per sitting — built in 0.10.17; 2) "Create my voice": cleaning on Kaggle (room-sound subtraction + DeepFilterNet) and a quick reference clone to listen to; 3) fine-tuned (trained) clone saved to the owner's Hugging Face, used in Studio. On-phone use of the trained voice will be tried later, no promise (IndicF5 is about 1.4 GB) |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
 | History | Completed | Real generations with play, save, share, delete |
@@ -190,6 +190,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   consent), Epsilon no longer offered (owner decision; CLAUDE.md updated). First run 48631161989 failed lint
   (restricted NavController.currentBackStack), fixed; run 48632036965 ✅ (126 domain tests). Not yet tested on
   the phone.
+- 2026-12-11 — 0.10.17: room sound before each recording sitting (15 quiet seconds; refused on speech,
+  distortion or an early stop; never counted; stored as kind ROOM, no database change); "Record room sound" on
+  finished voices without one. Run 48749972190 ✅ (136 domain tests, lint). Not yet tested on the phone. The
+  sample is only recorded; removing the sound comes with the voice-creation update.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
