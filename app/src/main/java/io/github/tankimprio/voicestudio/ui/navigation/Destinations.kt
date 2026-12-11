@@ -40,9 +40,13 @@ object Routes {
     // Personal voice recording flow (designs 03–10).
     const val VOICE_LANGUAGE = "voice_new/language"
     const val VOICE_PACKAGE = "voice_new/package/{language}"
+    /** Language for a voice whose package was already chosen (Start on My Voices). */
+    const val VOICE_LANGUAGE_FOR = "voice_new/language-for/{package}"
     const val VOICE_CONSENT = "voice_new/consent/{language}/{package}"
     const val VOICE_MICROPHONE = "voice/{voiceId}/microphone"
     const val VOICE_REFERENCE = "voice/{voiceId}/reference"
+    const val VOICE_ROOM = "voice/{voiceId}/room"
+    const val VOICE_CREATE = "voice/{voiceId}/create"
     const val VOICE_SESSION = "voice/{voiceId}/session"
     const val VOICE_PROGRESS = "voice/{voiceId}"
 
@@ -56,9 +60,12 @@ object Routes {
     fun projectEditor(projectId: Long) = "project_editor/$projectId"
     fun modelDetails(engineId: String) = "model_details/$engineId"
     fun voicePackage(language: String) = "voice_new/package/$language"
+    fun voiceLanguageFor(pkg: String) = "voice_new/language-for/$pkg"
     fun voiceConsent(language: String, pkg: String) = "voice_new/consent/$language/$pkg"
     fun voiceMicrophone(voiceId: Long) = "voice/$voiceId/microphone"
     fun voiceReference(voiceId: Long) = "voice/$voiceId/reference"
+    fun voiceRoom(voiceId: Long) = "voice/$voiceId/room"
+    fun voiceCreate(voiceId: Long) = "voice/$voiceId/create"
     fun voiceSession(voiceId: Long) = "voice/$voiceId/session"
     fun voiceProgress(voiceId: Long) = "voice/$voiceId"
 

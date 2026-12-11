@@ -58,9 +58,11 @@ import io.github.tankimprio.voicestudio.ui.screens.projects.ProjectEditorScreen
 import io.github.tankimprio.voicestudio.ui.screens.projects.ProjectsScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ChoosePackageScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ConsentScreen
+import io.github.tankimprio.voicestudio.ui.screens.record.CreateVoiceScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.MicrophoneTestScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.RecordingLanguageScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ReferenceScreen
+import io.github.tankimprio.voicestudio.ui.screens.record.RoomSoundScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.SessionScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.VoiceProgressScreen
 import io.github.tankimprio.voicestudio.ui.screens.settings.SettingsScreen
@@ -82,6 +84,14 @@ fun VokalApp(
     if (!settings.onboardingComplete) {
         WelcomeScreen(settings = settings, onGetStarted = onFinishOnboarding)
         return
+    }
+
+    // Pick up Kaggle work from before the app was closed: each runner looks for a finished result at once.
+    val container = appContainer()
+    LaunchedEffect(Unit) {
+        container.kaggleRunner
+        container.banglaSetup
+        container.voiceCreation
     }
 
     val navController = rememberNavController()
@@ -181,8 +191,15 @@ class AppNavigator(private val navController: NavHostController) {
 
     /** Leaves the voice setup steps (language, package, consent) once the voice exists. */
     fun finishVoiceSetup(route: String) {
+        // The setup started either at "language" or at "language for a chosen package".
+        // getBackStackEntry is public and throws when the route is not on the back stack.
+        val first = if (runCatching { navController.getBackStackEntry(Routes.VOICE_LANGUAGE_FOR) }.isSuccess) {
+            Routes.VOICE_LANGUAGE_FOR
+        } else {
+            Routes.VOICE_LANGUAGE
+        }
         navController.navigate(route) {
-            popUpTo(Routes.VOICE_LANGUAGE) { inclusive = true }
+            popUpTo(first) { inclusive = true }
             launchSingleTop = true
         }
     }
@@ -262,6 +279,18 @@ private fun NavGraphBuilder.voiceGraph(nav: AppNavigator) {
         RecordingLanguageScreen(onBack = nav::back, onContinue = { nav.open(Routes.voicePackage(it.code)) })
     }
     composable(
+        Routes.VOICE_LANGUAGE_FOR,
+        arguments = listOf(navArgument(Routes.ARG_PACKAGE) { type = NavType.StringType }),
+    ) { entry ->
+        val pkg = entry.recordingPackage()
+        if (pkg == null) {
+            LaunchedEffect(Unit) { nav.back() }
+        } else {
+            // The package came from its Start button: language, then straight to consent.
+            RecordingLanguageScreen(onBack = nav::back, onContinue = { nav.open(Routes.voiceConsent(it.code, pkg.name)) })
+        }
+    }
+    composable(
         Routes.VOICE_PACKAGE,
         arguments = listOf(navArgument(Routes.ARG_LANGUAGE) { type = NavType.StringType }),
     ) { entry ->
@@ -301,11 +330,27 @@ private fun NavGraphBuilder.voiceGraph(nav: AppNavigator) {
     }
     composable(Routes.VOICE_REFERENCE, arguments = voiceArg) { entry ->
         val id = entry.voiceId()
-        ReferenceScreen(voiceId = id, onBack = nav::back, onContinue = { nav.replace(Routes.voiceSession(id)) })
+        ReferenceScreen(voiceId = id, onBack = nav::back, onContinue = { nav.replace(Routes.voiceRoom(id)) })
+    }
+    composable(Routes.VOICE_ROOM, arguments = voiceArg) { entry ->
+        val id = entry.voiceId()
+        RoomSoundScreen(
+            voiceId = id,
+            onBack = nav::back,
+            // A finished voice opened this from its progress page: go back there. Otherwise record sessions.
+            onContinue = { complete -> if (complete) nav.back() else nav.replace(Routes.voiceSession(id)) },
+        )
+    }
+    composable(Routes.VOICE_CREATE, arguments = voiceArg) { entry ->
+        CreateVoiceScreen(voiceId = entry.voiceId(), onOpen = nav::open, onBack = nav::back)
     }
     composable(Routes.VOICE_SESSION, arguments = voiceArg) { entry ->
         val id = entry.voiceId()
-        SessionScreen(voiceId = id, onExit = { nav.replace(Routes.voiceProgress(id)) })
+        SessionScreen(
+            voiceId = id,
+            onExit = { nav.replace(Routes.voiceProgress(id)) },
+            onCreate = { nav.replace(Routes.voiceCreate(id)) },
+        )
     }
     composable(Routes.VOICE_PROGRESS, arguments = voiceArg) { entry ->
         VoiceProgressScreen(

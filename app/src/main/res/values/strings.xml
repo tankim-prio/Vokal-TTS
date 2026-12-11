@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Names that are never translated. The app name lives only here. -->
-    <string name="pic_colab_url" translatable="false">colab.research.google.com</string>
-    <string name="pic_notebook_title" translatable="false">Vokal TTS: Bangla voice setup</string>
-    <string name="pic_file" translatable="false">File</string>
-    <string name="pic_edit" translatable="false">Edit</string>
-    <string name="pic_view" translatable="false">View</string>
-    <string name="pic_runtime" translatable="false">Runtime</string>
-    <string name="pic_run_all" translatable="false">Run all</string>
-    <string name="pic_ctrl_f9" translatable="false">Ctrl+F9</string>
+    <string name="pic_play_title" translatable="false">Tap play to set up the Bangla voice</string>
+    <string name="pic_warning" translatable="false">Warning: This notebook was not authored by Google</string>
+    <string name="pic_run_anyway" translatable="false">Run anyway</string>
+    <string name="pic_cancel" translatable="false">Cancel</string>
     <string name="pic_token_prompt" translatable="false">Paste your Hugging Face token (Write) and press Enter:</string>
     <string name="pic_paste" translatable="false">Paste</string>
-    <string name="pic_token_masked" translatable="false">hf_••••••••••••</string>
     <string name="app_name" translatable="false">Vokal TTS</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
@@ -349,7 +344,7 @@
     <string name="session_number">Session %1$d</string>
     <string name="session_how_to">Read the passage silently first. Then tap the red button; recording starts after a 3-second countdown. Tap again when you finish — there is no time limit.</string>
     <string name="session_complete_title">All recordings collected</string>
-    <string name="session_complete_body">You have recorded the full %1$s package. Creating the AI voice needs a voice engine that is not in the app yet. Your recordings are saved safely until then.</string>
+    <string name="session_complete_body">You have recorded the full %1$s package. Next: create your voice from these recordings. You can also do it later from My Voices.</string>
     <string name="session_exhausted_title">No more passages in this version</string>
     <string name="session_exhausted_body">You have read every passage available for this language. More passages will be added in an update. Your progress is saved.</string>
     <string name="break_reminder">Nice work! Consider a short break: drink some water and rest your voice for a few minutes.</string>
@@ -450,11 +445,104 @@
     <string name="detail_microphone">Microphone test</string>
     <string name="detail_consent">Consent</string>
     <string name="voice_creation_not_available">Creating the AI voice from these recordings needs a voice engine that is not in the app yet. Nothing is sent anywhere; your recordings wait safely on this phone.</string>
+    <string name="package_start">Start</string>
+    <string name="package_start_title">Start a new voice?</string>
+    <string name="package_start_body">You have an unfinished recording. It stays as it is; you can resume or delete it later.</string>
     <string name="voice_delete_title">Delete this voice</string>
-    <string name="voice_delete_body">Removes every session, reference clip, the consent record and its audio from this app. Files you exported or uploaded elsewhere must be deleted separately.</string>
+    <string name="voice_delete_body">Removes every session, reference clip, room-sound sample, the consent record and its audio from this app. Files you exported or uploaded elsewhere must be deleted separately.</string>
     <string name="voice_delete_action">Delete voice</string>
     <string name="voice_delete_confirm_title">Delete this voice permanently?</string>
     <string name="voice_delete_confirm_body">All recordings and the consent for this voice will be deleted from this phone. This cannot be undone.</string>
+    <string name="screen_room_title">Room sound</string>
+    <string name="room_description">Stay quiet for 15 seconds so the app can record the sound of your room.</string>
+    <string name="room_why_title">Why this helps</string>
+    <string name="room_why_body">Fans, air conditioners and electrical hum are in every recording. With this sample, the cleaning step can find that sound and remove it from your voice. Do this each time you sit down to record, in the same place.</string>
+    <string name="room_steps">1. Sit where you will record and keep the phone where it will be.\n2. Tap Start, then stay completely quiet.\n3. Do not touch the phone until it stops by itself.</string>
+    <string name="room_start">Start (15 seconds)</string>
+    <string name="room_get_ready">Stay quiet. Starting in %1$d…</string>
+    <string name="room_listening">Recording the room… stay quiet</string>
+    <string name="room_time">%1$s of %2$s</string>
+    <string name="room_cancel">Cancel</string>
+    <string name="room_saved_title">Room sound saved</string>
+    <string name="room_level_very_quiet">Your room is very quiet. Good for recording.</string>
+    <string name="room_level_some">Some steady background sound was recorded. The cleaning step will use this sample to reduce it.</string>
+    <string name="room_level_loud">Your room is fairly loud. If you can, turn off the fan or move somewhere quieter, then record the room sound again.</string>
+    <string name="room_saved_note">Removing the sound happens later, in the step that creates your voice. Nothing has been sent anywhere.</string>
+    <string name="room_problem_speech">Speech or another loud sound was heard. Stay completely quiet and try again.</string>
+    <string name="room_problem_distorted">The microphone was overloaded (for example the phone was tapped or moved). Leave it still and try again.</string>
+    <string name="room_problem_short">It stopped too early. Let it run the full 15 seconds.</string>
+    <string name="room_try_again">Try again</string>
+    <string name="room_record_again">Record again</string>
+    <string name="room_continue_sessions">Continue to recording</string>
+    <string name="room_not_counted">Room sound is not counted toward your recording package.</string>
+    <string name="detail_room">Room sound</string>
+    <string name="value_recorded">Recorded</string>
+    <string name="value_not_recorded">Not recorded</string>
+    <string name="room_missing_title">Record your room sound</string>
+    <string name="room_missing_body">These recordings were made before room sound was added. Sit where you recorded them and record 15 seconds of quiet, so the cleaning step can remove that background sound.</string>
+    <string name="room_missing_action">Record room sound</string>
+    <string name="room_meter_quiet">quiet, good</string>
+    <string name="room_meter_some">some sound</string>
+    <string name="room_meter_loud">loud, are you speaking?</string>
+    <string name="action_later">Later</string>
+    <string name="cv_title">Create my voice</string>
+    <string name="cv_open">Create my voice</string>
+    <string name="cv_card_body">Your recordings are complete. Clean them and hear your voice say new words.</string>
+    <string name="cv_subtitle">Clean your recordings and hear a quick copy of your voice. Free, on your own accounts.</string>
+    <string name="cv_what_title">What happens</string>
+    <string name="cv_what_body">1. Your recordings go to a private folder in your Hugging Face account.\n2. Kaggle\'s free GPU removes your room sound and sudden noises.\n3. It picks your clearest 6–14 seconds and makes a sample in your voice.\n4. You listen: before and after cleaning, and the sample.</string>
+    <string name="cv_privacy">Only you can see the private folder and the Kaggle notebook. The notebook is deleted when it finishes. You can delete the online copy here at any time.</string>
+    <string name="cv_bangla_only">For now this works for Bangla voices. English comes later.</string>
+    <string name="cv_no_room">No room sound was recorded for this voice, so only sudden noises are removed well. Record the room sound first for a cleaner result.</string>
+    <string name="cv_busy">Another voice is being created. Wait until it finishes.</string>
+    <string name="cv_start">I agree, start</string>
+    <string name="cv_running_title">Creating your voice</string>
+    <string name="cv_step_upload">Sending your recordings</string>
+    <string name="cv_step_work">Cleaning and making the sample</string>
+    <string name="cv_step_work_detail">Room sound and sudden noises are removed, then your sample is made. Usually 15–40 minutes (estimate).</string>
+    <string name="cv_uploaded">%1$d of %2$d recordings sent</string>
+    <string name="cv_stay_upload">Keep the app open until the recordings are sent. After that you can leave.</string>
+    <string name="cv_stop">Stop</string>
+    <string name="cv_stop_title">Stop creating your voice?</string>
+    <string name="cv_stop_body">The Kaggle notebook is deleted. Your recordings stay on this phone and in your private folder.</string>
+    <string name="cv_failed">It stopped before finishing. Nothing was lost.</string>
+    <string name="cv_done">Listen, then save your voice to use it in Studio.</string>
+    <string name="cv_listen_title">Listen</string>
+    <string name="cv_before">Before cleaning</string>
+    <string name="cv_after">After cleaning</string>
+    <string name="cv_sample">New words in your voice</string>
+    <string name="cv_no_deepfilter">Sudden-noise cleaning could not run this time; only the room sound was removed.</string>
+    <string name="cv_quick_clone_note">This is a quick clone: it copies the colour of your voice from a short clip. Your pronunciation and style come with the trained voice, in a later update.</string>
+    <string name="cv_save">Save my voice</string>
+    <string name="cv_saved">Saved, used in Studio</string>
+    <string name="cv_my_voice">My voice</string>
+    <string name="cv_open_studio">Try it in Studio</string>
+    <string name="cv_make_again">Create again</string>
+    <string name="cv_delete_online">Delete online copy</string>
+    <string name="cv_delete_title">Delete the online copy?</string>
+    <string name="cv_delete_body">The private folder in your Hugging Face account (recordings and cleaned copies) and these results are deleted. Your recordings on this phone stay.</string>
+    <string name="cv_delete_failed">Could not delete it. Check the internet and try again.</string>
+    <string name="studio_use_my_voice">Speak with my own voice (quick clone)</string>
+    <string name="studio_my_voice_note">Works with Kaggle. The Colab file uses the built-in voice.</string>
+    <string name="cv_short">Create voice</string>
+    <string name="voice_name_title">Name this voice</string>
+    <string name="voice_name_label">Voice name</string>
+    <string name="voice_name_hint">You will see this name in My Voices, Studio and In this phone. You can change it later with ✏️.</string>
+    <string name="voice_default_name">My voice %1$d</string>
+    <string name="voice_mine_subtitle">My voice · %1$s · trained</string>
+    <string name="ov_title">Offline voice</string>
+    <string name="ov_body">Train a small voice on your cleaned recordings. When it is ready it appears in Generate → In this phone and works without internet.</string>
+    <string name="ov_time">Training takes about %1$.1f hours on Kaggle\'s free GPU, plus setup (estimate). You can leave the app.</string>
+    <string name="ov_small_package">With fewer than 20 minutes of recordings the offline voice may sound robotic. Gamma (20 min) or more gives a better chance.</string>
+    <string name="ov_start">Train offline voice</string>
+    <string name="ov_added">Added to In this phone</string>
+    <string name="ov_open_phone">Open In this phone</string>
+    <string name="ov_running_title">Training your offline voice</string>
+    <string name="ov_step_send">Sending the training job</string>
+    <string name="ov_step_train">Training</string>
+    <string name="ov_step_train_detail">Your recordings are cut into sentences and the voice learns from them. This takes hours; the app checks by itself.</string>
+    <string name="ov_step_phone">Putting it on this phone</string>
+    <string name="ov_pieces">Trained on %1$d pieces of your recordings.</string>
     <string name="action_save_to_phone">Save to phone</string>
     <string name="action_share">Share</string>
     <string name="history_delete_title">Delete this audio?</string>
@@ -601,10 +689,24 @@
     <string name="kaggle_steps_progress">Progress</string>
     <string name="kaggle_stage_sending">Sending your text</string>
     <string name="kaggle_stage_gpu">Waiting for a free GPU</string>
+    <string name="kaggle_working_for">Working for %1$s</string>
+    <string name="kaggle_estimate">This text (%1$d words): about %2$d–%3$d minutes of work. An estimate; the wait for a GPU is extra.</string>
+    <string name="gen_studio_running">In progress · Step %1$d of %2$d</string>
+    <string name="gen_studio_ready">Ready · your audio is made</string>
+    <string name="gen_studio_stopped">The Studio job stopped. Open it to see why.</string>
+    <string name="studio_bangla_ready">Bangla voice: Ready (%1$s)</string>
+    <string name="studio_bangla_backup">The Bangla voice is not set up yet, so Studio will use the older backup voice.</string>
+    <string name="kaggle_note_ready_title">Your Studio audio is ready</string>
+    <string name="kaggle_note_ready">Tap to listen.</string>
+    <string name="kaggle_note_failed_title">The Studio job stopped</string>
+    <string name="kaggle_note_failed">Tap to see why.</string>
+    <string name="gen_studio_listen">Listen</string>
+    <string name="gen_studio_cancel">Cancel</string>
+    <string name="gen_studio_cancel_title">Cancel this Studio job?</string>
+    <string name="gen_studio_cancel_text">The app stops waiting and removes the job from your Kaggle, so it uses no more GPU time. To make the audio later, start Studio again.</string>
     <string name="kaggle_stage_making">Making and checking the speech</string>
     <string name="kaggle_stage_download">Bringing the audio back</string>
     <string name="kaggle_stage_done">Done</string>
-    <string name="kaggle_elapsed">Time: %1$s · usually 6–15 minutes</string>
     <string name="kaggle_offline">No internet. Waiting…</string>
     <string name="kaggle_leave_ok">You can leave this screen. The audio will be here when you come back.</string>
     <string name="kaggle_stop">Stop waiting</string>
@@ -774,28 +876,74 @@
     <string name="bs_offer_colab">Go to Colab</string>
     <string name="bs_offer_wait">Keep waiting</string>
     <string name="bs_note_offer">Open the app to keep waiting or switch to Colab.</string>
-    <string name="bs_home_colab_progress">Colab · Step %1$d of %2$d</string>
     <string name="cb_title">Set up with Colab</string>
-    <string name="cb_s1">Copy your token</string>
-    <string name="cb_s1_text">Your Hugging Face token is already in the app. Copy it: Colab asks for it in step 3.</string>
-    <string name="cb_copied">Copied</string>
-    <string name="cb_s2">Open Colab</string>
-    <string name="cb_s2_text">The setup notebook opens in Chrome. If Google asks, sign in.</string>
     <string name="cb_s2_hint">If the page is hard to use on the phone: Chrome menu ⋮ → Desktop site.</string>
-    <string name="cb_s3">Run it in Colab</string>
-    <string name="cb_s3_1">Tap Runtime → Run all.</string>
     <string name="cb_s3_2">If a warning appears, tap Run anyway.</string>
-    <string name="cb_s3_3">When it asks for the token: touch and hold the box → Paste → Enter.</string>
-    <string name="cb_s3_4">Wait about 25 minutes with the Colab page open. When the last line says Done, come back.</string>
-    <string name="cb_s3_done">Finished, check now</string>
-    <string name="cb_open_again">Open Colab again</string>
-    <string name="cb_copy_again">Copy token again</string>
-    <string name="cb_s4">Check</string>
-    <string name="cb_s4_checking">Looking for your Bangla copy on Hugging Face…</string>
-    <string name="cb_s4_notyet">Not ready yet. In Colab, see that the last line says Done, then check again.</string>
     <string name="cb_s4_offline">No internet. Check again when you are online.</string>
-    <string name="cb_check_again">Check again</string>
     <string name="cb_no_token">Connect Hugging Face first.</string>
+    <string name="cb_intro">One tap here, three in Colab. Then the app shows Ready by itself.</string>
+    <string name="cb_run">Run in Colab</string>
+    <string name="cb_run_note">Copies your token and opens Colab.</string>
+    <string name="cb_in_colab">In Colab</string>
+    <string name="cb_do_1">Tap ▶.</string>
+    <string name="cb_do_3">Paste the token in the box and press Enter.</string>
+    <string name="cb_do_wait">Keep the Colab page open for about 25 minutes.</string>
+    <string name="cb_waiting">Waiting for Colab to finish… The app checks every minute.</string>
+    <string name="bs_home_colab_running">Running in Colab</string>
+    <string name="account_open">Open</string>
+    <string name="cb_step_token">Token</string>
+    <string name="cb_token_text">Your Hugging Face token is already saved in the app. Copy it here.</string>
+    <string name="cb_copy">Copy token</string>
+    <string name="cb_copied">Copied</string>
+    <string name="cb_new_token">Need a new token? Open the Hugging Face token page</string>
+    <string name="cb_new_token_hint">There: Create token (Write is already chosen) → copy it, and paste that one in Colab.</string>
+    <string name="cb_step_open">Open Colab</string>
+    <string name="cb_step_wait">Wait</string>
+    <string name="cb_wait_before">Starts after step 2. Then the app checks by itself.</string>
+    <string name="fail_title">Setup stopped</string>
+    <string name="fail_where">Stopped at: %1$s</string>
+    <string name="fail_reason_label">Likely reason</string>
+    <string name="fail_todo_label">What to do</string>
+    <string name="fail_details_show">Show details</string>
+    <string name="fail_details_hide">Hide details</string>
+    <string name="fail_copy">Copy details</string>
+    <string name="fail_step_start">Starting</string>
+    <string name="fail_step_check">Checking your Hugging Face token</string>
+    <string name="fail_step_prepare">Preparing the helper programs</string>
+    <string name="fail_step_copy">Copying the Bangla voice</string>
+    <string name="fail_step_listener">Loading the listening check</string>
+    <string name="fail_step_samples">Making the emotion samples</string>
+    <string name="fail_step_test">Testing the voice</string>
+    <string name="fail_step_upload">Saving to your Hugging Face</string>
+    <string name="fail_reason_agree">A model page was not agreed to yet (IndicF5 or Indic Parler).</string>
+    <string name="fail_reason_token">Hugging Face did not accept the token.</string>
+    <string name="fail_reason_gpu">No GPU was given to the setup.</string>
+    <string name="fail_reason_memory">The GPU ran out of memory.</string>
+    <string name="fail_reason_update">The setup\'s library versions do not fit this machine. The app needs an update.</string>
+    <string name="fail_reason_install">A library could not be installed.</string>
+    <string name="fail_reason_network">The internet connection dropped during the setup.</string>
+    <string name="fail_reason_other">A program error in the setup. The details name it.</string>
+    <string name="fail_todo_agree">Tap Back, then Agree on both model pages, then Try again.</string>
+    <string name="fail_todo_token">Settings → Accounts → Hugging Face → Edit: connect again, then Try again.</string>
+    <string name="fail_todo_gpu">Try again later, or use Colab.</string>
+    <string name="fail_todo_retry">Tap Try again. It usually works the next time.</string>
+    <string name="fail_todo_install">Wait a few minutes, then Try again.</string>
+    <string name="fail_todo_other">Send a screenshot of the details to the app\'s developer. Try again after the fix.</string>
+    <string name="gpu_left_week">GPU: %1$d h left this week</string>
+    <string name="gpu_unknown">GPU time: Kaggle did not say right now</string>
+    <string name="gpu_checking">Checking GPU time…</string>
+    <string name="gpu_title">Kaggle GPU this week</string>
+    <string name="gpu_used">Used: %1$d h of %2$d h</string>
+    <string name="gpu_left">Left: %1$d h</string>
+    <string name="gpu_resets">Full again: %1$s</string>
+    <string name="gpu_low">Almost used up: use Colab or wait for the reset.</string>
+    <string name="gpu_source">From your Kaggle account. Kaggle may change the weekly total.</string>
+    <string name="gpu_refresh">Refresh</string>
+    <string name="colab_limit_mark">Colab says GPU limit reached?</string>
+    <string name="colab_limit_reached">GPU limit reached · %1$s</string>
+    <string name="colab_limit_hint">Usually back within hours to a day. Use Kaggle meanwhile.</string>
+    <string name="colab_limit_clear">Available again</string>
+    <string name="colab_limit_warning">You marked Colab\'s GPU limit as reached. Kaggle is the better choice for now.</string>
     <string name="bs_stop">Stop setup</string>
     <string name="bs_ready">Bangla voice is ready</string>
     <string name="bs_ready_sub">Studio → Bangla now uses it</string>

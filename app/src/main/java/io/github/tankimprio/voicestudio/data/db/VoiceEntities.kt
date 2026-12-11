@@ -42,12 +42,12 @@ data class VoiceConsentEntity(
     @ColumnInfo(name = "confirmed_at") val confirmedAt: Long,
 )
 
-/** One saved recording: a reference clip or an accepted training session. Rejected takes are never stored. */
+/** One saved recording: a reference clip, an accepted training session or a room-sound sample. Rejected takes are never stored. */
 @Entity(tableName = "voice_recordings", indices = [Index(value = ["profile_id"])])
 data class VoiceRecordingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "profile_id") val profileId: Long,
-    /** [KIND_SESSION] or [KIND_REFERENCE]. */
+    /** [KIND_SESSION], [KIND_REFERENCE] or [KIND_ROOM] (the room-sound sample of one sitting; speech_ms is 0). */
     val kind: String,
     @ColumnInfo(name = "passage_id") val passageId: String,
     @ColumnInfo(name = "passage_revision") val passageRevision: Int,
@@ -68,6 +68,7 @@ data class VoiceRecordingEntity(
     companion object {
         const val KIND_SESSION = "SESSION"
         const val KIND_REFERENCE = "REFERENCE"
+        const val KIND_ROOM = "ROOM"
         const val OUTCOME_ACCEPTED = "ACCEPTED"
         const val OUTCOME_ACCEPTED_AFTER_REVIEW = "ACCEPTED_AFTER_REVIEW"
     }
@@ -79,6 +80,8 @@ data class RecordingTotals(
     val kind: String,
     @ColumnInfo(name = "speech_ms") val speechMs: Long,
     val count: Int,
+    /** Newest recording of this kind. */
+    @ColumnInfo(name = "last_at") val lastAt: Long,
 )
 
 @Dao
@@ -93,7 +96,7 @@ interface VoiceDao {
     suspend fun profile(id: Long): VoiceProfileEntity?
 
     @Query(
-        "SELECT profile_id, kind, SUM(speech_ms) AS speech_ms, COUNT(*) AS count " +
+        "SELECT profile_id, kind, SUM(speech_ms) AS speech_ms, COUNT(*) AS count, MAX(created_at) AS last_at " +
             "FROM voice_recordings GROUP BY profile_id, kind",
     )
     fun observeTotals(): Flow<List<RecordingTotals>>

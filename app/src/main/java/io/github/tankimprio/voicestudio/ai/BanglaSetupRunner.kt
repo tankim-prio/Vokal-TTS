@@ -33,7 +33,8 @@ sealed interface BanglaSetupRun {
         val keepWaiting: Boolean = false,
     ) : BanglaSetupRun
     data class Done(val repo: String, val tests: List<File>) : BanglaSetupRun
-    data class Failed(val problem: KaggleProblem, val detail: String) : BanglaSetupRun
+    /** [stage]: the setup step that stopped, as the setup's report names it (null when unknown). */
+    data class Failed(val problem: KaggleProblem, val detail: String, val stage: String? = null) : BanglaSetupRun
 }
 
 /**
@@ -196,7 +197,7 @@ class BanglaSetupRunner(
         val report = withContext(Dispatchers.IO) { JSONObject(temp.readText()) }.also { temp.delete() }
         if (report.optString("job_id") != jobId) return false
         if (!report.optBoolean("ok")) {
-            fail(KaggleProblem.KAGGLE_ERROR, report.optString("error").take(500))
+            fail(KaggleProblem.KAGGLE_ERROR, report.optString("error").takeLast(MAX_ERROR_CHARS), report.optString("stage").ifBlank { null })
             return true
         }
         val repo = report.optString("repo")
@@ -217,10 +218,10 @@ class BanglaSetupRunner(
         return true
     }
 
-    private fun fail(problem: KaggleProblem, detail: String) {
+    private fun fail(problem: KaggleProblem, detail: String, stage: String? = null) {
         val sent = prefs.getBoolean(SENT, false)
         prefs.edit().clear().apply()
-        _state.value = BanglaSetupRun.Failed(problem, detail)
+        _state.value = BanglaSetupRun.Failed(problem, detail, stage)
         if (sent) removeScript()
         notifier?.setupFinished(success = false)
     }
@@ -254,6 +255,7 @@ class BanglaSetupRunner(
         const val NO_RESULT_MS = 20 * 60_000L
         const val MAX_OFFLINE_POLLS = 80
         const val MAX_REPORT_BYTES = 200_000L
+        const val MAX_ERROR_CHARS = 2_000
         const val MAX_TEST_BYTES = 5_000_000L
     }
 }

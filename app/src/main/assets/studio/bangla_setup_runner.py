@@ -15,6 +15,7 @@ copy -> upload. ``build_bangla_setup.py`` copies this file into ``Vokal_Bangla_V
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import json
 import os
@@ -129,6 +130,59 @@ def patch_repo_id(folder: str, old: str, new: str) -> List[str]:
     return sorted(changed)
 
 
+# IndicF5's own model code fetches its files by repo name (hf_hub_download(config.name_or_path, ...)).
+# Loaded from a folder (the setup's copy, Studio's download), that name is a folder path and Hugging
+# Face refuses it. The copy's code is taught to read files from its own folder when it has them.
+LOCAL_MARK = "# vokal: read files from the model's own folder when loaded from a folder"
+LOCAL_HELPER = LOCAL_MARK + """
+def _vokal_fetch(repo_id, *args, **kwargs):
+    import os as _os
+    from huggingface_hub import hf_hub_download as _download
+    name = args[0] if args else kwargs.get("filename")
+    if isinstance(repo_id, str) and _os.path.isdir(repo_id) and name:
+        local = _os.path.join(repo_id, kwargs.get("subfolder") or "", name)
+        if _os.path.exists(local):
+            return local
+    return _download(repo_id, *args, **kwargs)
+
+
+def _vokal_snapshot(repo_id, *args, **kwargs):
+    import os as _os
+    from huggingface_hub import snapshot_download as _snapshot
+    if isinstance(repo_id, str) and _os.path.isdir(repo_id):
+        return repo_id
+    return _snapshot(repo_id, *args, **kwargs)
+"""
+_FETCH = re.compile(r"(?<![\w.])hf_hub_download\(")
+_SNAPSHOT = re.compile(r"(?<![\w.])snapshot_download\(")
+
+
+def make_local_loadable(folder: str) -> List[str]:
+    """Patches the model's Python files so they load from their own folder. Returns the files changed."""
+    changed = []
+    for root, _, files in os.walk(folder):
+        if "/.cache" in root or "/.git" in root:
+            continue
+        for name in files:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(root, name)
+            with open(path, encoding="utf-8") as handle:
+                content = handle.read()
+            if LOCAL_MARK in content or not (_FETCH.search(content) or _SNAPSHOT.search(content)):
+                continue
+            body = _SNAPSHOT.sub("_vokal_snapshot(", _FETCH.sub("_vokal_fetch(", content))
+            lines = body.split("\n")
+            at = 0  # after a docstring-free "from __future__" block, so the file stays valid Python
+            while at < len(lines) and lines[at].startswith("from __future__"):
+                at += 1
+            lines.insert(at, LOCAL_HELPER)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("\n".join(lines))
+            changed.append(os.path.relpath(path, folder))
+    return sorted(changed)
+
+
 def model_card(repo: str) -> str:
     return f"""---
 license: mit
@@ -205,12 +259,68 @@ for item in job["items"]:
     print("  made", item["path"].rsplit("/", 1)[-1], flush=True)
 '''
 
-VOICE_PACKAGES = ("git+https://github.com/ai4bharat/IndicF5.git", "transformers==4.50.0")
-SAMPLER_PACKAGES = ("git+https://github.com/huggingface/parler-tts.git",)
+# Each helper program gets a clean environment frozen in time. IndicF5 and Indic Parler-TTS were
+# published in early 2025 and work with the libraries of that time; mixing in today's newest versions
+# broke one library after another (Python 3.13, then sentencepiece vs protobuf, then pyarrow vs numpy).
+# uv's --exclude-newer resolves every package as it was on this date, so the whole set stays consistent
+# whatever Kaggle or Colab update later. Git sources are pinned to commits for the same reason.
+EXCLUDE_NEWER = "2025-06-01T00:00:00Z"
+
+# The workers' own Python (uv downloads it): IndicF5's own instructions use Python 3.10, and Kaggle's
+# Python 3.13 has no builds of these libraries.
+WORKER_PYTHON = "3.10"
+
+TORCH = ("torch==2.5.1", "torchaudio==2.5.1")
+# IndicF5 needs numpy<=1.26.4 and, by its authors' own later note, transformers<4.50.
+VOICE_PACKAGES = (*TORCH, "numpy==1.26.4", "transformers==4.49.0", "soundfile",
+                  "f5_tts @ git+https://github.com/ai4bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7")
+# Parler-TTS pins transformers 4.46.1; its descript-audiotools part keeps protobuf below 5, which
+# sentencepiece 0.2.0 works with.
+SAMPLER_PACKAGES = (*TORCH, "numpy<2", "transformers==4.46.1", "sentencepiece==0.2.0", "protobuf>=4,<5",
+                    "soundfile",
+                    "parler_tts @ git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68")
+
+# Right after installing, each environment proves its libraries load together (seconds), so a clash
+# shows at the start instead of after the long steps.
+SAMPLER_CHECK = (
+    "import torch, soundfile, transformers, parler_tts\n"
+    "from sentencepiece import sentencepiece_model_pb2\n"
+    "from transformers.convert_slow_tokenizer import import_protobuf\n"
+    "import_protobuf()\n"
+    "print('  sampler libraries OK, transformers', transformers.__version__, flush=True)\n"
+)
+VOICE_CHECK = (
+    "import numpy, torch, torchaudio, soundfile, transformers\n"
+    "import f5_tts.infer.utils_infer\n"
+    "print('  voice libraries OK, numpy', numpy.__version__, flush=True)\n"
+)
+CHECKS = {"sampler": SAMPLER_CHECK, "voice": VOICE_CHECK}
+
+# The last lines a failed step printed: they name the real reason, and the app shows them.
+TAIL_LINES = 25
 
 
 def say(message: str) -> None:
     print(message, flush=True)
+
+
+def run_logged(command: Sequence[str], env: Optional[Dict[str, str]] = None) -> Tuple[int, List[str]]:
+    """Runs a command, shows its output as it comes, and keeps its last lines for the error report."""
+    tail: "collections.deque[str]" = collections.deque(maxlen=TAIL_LINES)
+    process = subprocess.Popen(list(command), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               env=env, bufsize=1, errors="replace")
+    assert process.stdout is not None
+    for line in process.stdout:
+        print(line, end="", flush=True)
+        line = line.rstrip()
+        if line:
+            tail.append(line[-300:])
+    return process.wait(), list(tail)
+
+
+def failure(what: str, tail: Sequence[str]) -> str:
+    """The message the app shows: what stopped, then the lines that say why."""
+    return what + ("\n" + "\n".join(tail) if tail else "")
 
 
 def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
@@ -220,11 +330,27 @@ def ensure_env(work: str, name: str, packages: Sequence[str]) -> str:
         return python
     say(f"Installing {name} (once, a few minutes)...")
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
-    subprocess.run(["uv", "venv", "-q", "--system-site-packages", "--python", sys.executable, env], check=True)
-    if subprocess.run(["uv", "pip", "install", "-q", "--python", python, *packages]).returncode != 0:
-        raise SystemExit(f"Could not install {name}. Run the notebook again in a few minutes.")
+    # No --system-site-packages: the worker sees only its own, matching versions.
+    code, tail = run_logged(["uv", "venv", "-q", "--python", WORKER_PYTHON, env])
+    if code != 0:
+        raise SystemExit(failure(f"Could not prepare Python {WORKER_PYTHON} for {name}.", tail))
+    code, tail = run_logged(["uv", "pip", "install", "-q", "--exclude-newer", EXCLUDE_NEWER, "--python", python,
+                             *packages])
+    if code != 0:
+        raise SystemExit(failure(f"Could not install {name}.", tail))
+    check = CHECKS.get(name)
+    if check:
+        code, tail = run_logged([python, "-c", check])
+        if code != 0:
+            raise SystemExit(failure(f"The {name} libraries do not work together.", tail))
     open(f"{env}/.ready", "w").close()
     return python
+
+
+def prepare_workers(setup: Setup) -> None:
+    """Installs and checks both helper environments first, before the long steps."""
+    ensure_env(setup.work, "sampler", SAMPLER_PACKAGES)
+    ensure_env(setup.work, "voice", VOICE_PACKAGES)
 
 
 def run_worker(work: str, name: str, source: str, packages: Sequence[str], job: Dict[str, object],
@@ -236,8 +362,9 @@ def run_worker(work: str, name: str, source: str, packages: Sequence[str], job: 
     with open(job_path, "w") as handle:
         json.dump(job, handle, ensure_ascii=False)
     env = dict(os.environ, HF_TOKEN=token)
-    if subprocess.run([python, script, job_path], env=env).returncode != 0:
-        raise SystemExit(f"{name} stopped with an error (see above).")
+    code, tail = run_logged([python, script, job_path], env=env)
+    if code != 0:
+        raise SystemExit(failure(f"{name} stopped with an error.", tail))
 
 
 # ============================================================================================
@@ -291,6 +418,8 @@ def download(setup: Setup) -> None:
     snapshot_download(SOURCE_MODEL, local_dir=setup.model_dir, token=setup.token)
     changed = patch_repo_id(setup.model_dir, SOURCE_MODEL, setup.repo)
     say("Pointed at the copy: " + (", ".join(changed) if changed else "nothing needed"))
+    local = make_local_loadable(setup.model_dir)
+    say("Loads from its own folder: " + (", ".join(local) if local else "nothing needed"))
     readme = f"{setup.model_dir}/README.md"
     if os.path.exists(readme):
         os.replace(readme, f"{setup.model_dir}/ORIGINAL_README.md")
@@ -408,25 +537,35 @@ def kaggle_setup_main() -> None:
     status: Dict[str, object] = {"ok": False}
     job: Dict[str, object] = {}
     token = ""
+    stage = "start"  # where it stopped, for the app: start, check, prepare, copy, listener, samples, test, upload
     try:
         job = json.loads(JOB_BYTES.decode("utf-8"))
         if job.get("kind") != "bangla-setup":
             raise ValueError("This is not a Bangla voice setup job.")
         token = str(job.get("hf_token") or "")
         setup = Setup(token=token, work="/tmp/vokal-setup")
+        stage = "check"
         check_token(setup)
+        stage = "prepare"
+        prepare_workers(setup)
+        stage = "copy"
         download(setup)
+        stage = "listener"
         heard, release = whisper_listener()
+        stage = "samples"
         make_samples(setup, heard)
         release()
+        stage = "test"
         tests = []
         for path in try_voice(setup):
             name = TEST_PREFIX + os.path.basename(path)
             shutil.copy(path, os.path.join(KAGGLE_OUT, name))
             tests.append(name)
+        stage = "upload"
         status = {"ok": True, "repo": upload(setup), "tests": tests}
     except BaseException as problem:  # noqa: BLE001 - the app shows the message
-        status = {"ok": False, "error": scrub(str(problem) or problem.__class__.__name__, token)[:500]}
+        status = {"ok": False, "stage": stage,
+                  "error": scrub(str(problem) or problem.__class__.__name__, token)[-2000:]}
         say("Stopped: " + str(status["error"]))
     finally:
         status["job_id"] = job.get("job_id") if isinstance(job, dict) else None

@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import io.github.tankimprio.voicestudio.R
+import io.github.tankimprio.voicestudio.domain.tts.StudioTiming
 import io.github.tankimprio.voicestudio.ai.KaggleAccount
 import io.github.tankimprio.voicestudio.ai.KaggleAccountStore
 import io.github.tankimprio.voicestudio.ai.KaggleClient
@@ -209,15 +210,25 @@ private fun Progress(state: KaggleRun.Working, onStop: () -> Unit) {
                 )
             }
         }
-        Text(
-            stringResource(R.string.kaggle_elapsed, minutesSeconds((now - state.startedAt).coerceAtLeast(0))),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Real steps only. Waiting in line has no known length; the work has an estimate from the text.
+        when (state.stage) {
+            KaggleStage.WAITING_FOR_GPU -> Hint(stringResource(R.string.bs_stage_gpu_detail))
+            KaggleStage.MAKING -> Hint(stringResource(R.string.kaggle_working_for, minutesSeconds((now - state.stageSince).coerceAtLeast(0))))
+            else -> Unit
+        }
+        if (state.words > 0) {
+            val estimate = StudioTiming.estimateMinutes(state.words, state.best)
+            Hint(stringResource(R.string.kaggle_estimate, state.words, estimate.first, estimate.last))
+        }
         if (state.offline) InfoNote(stringResource(R.string.kaggle_offline), tone = NoteTone.Warning)
         InfoNote(stringResource(R.string.kaggle_leave_ok))
     }
     SecondaryButton(stringResource(R.string.kaggle_stop), onStop, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

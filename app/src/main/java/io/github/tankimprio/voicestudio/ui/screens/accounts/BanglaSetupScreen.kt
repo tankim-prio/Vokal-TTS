@@ -62,7 +62,6 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
-import io.github.tankimprio.voicestudio.ui.screens.generate.messageRes
 import io.github.tankimprio.voicestudio.ui.theme.VokalTheme
 import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import java.io.File
@@ -160,12 +159,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             }, modifier = Modifier.fillMaxWidth())
         }
         is BanglaSetupRun.Failed -> VokalPage(title = stringResource(R.string.bs_title), description = stringResource(R.string.bs_failed)) {
-            VokalCard(title = stringResource(R.string.bs_failed)) {
-                InfoNote(stringResource(state.problem.messageRes()), tone = NoteTone.Warning)
-                if (state.detail.isNotBlank()) {
-                    Text(state.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            SetupProblemCard(state)
             PrimaryButton(stringResource(R.string.kaggle_try_again), startSetup, modifier = Modifier.fillMaxWidth())
             SecondaryButton(stringResource(R.string.bs_path_colab_start), {
                 container.banglaSetup.dismiss()
@@ -221,6 +215,7 @@ fun BanglaSetupScreen(onOpen: (String) -> Unit, onDone: () -> Unit) {
             }
             VokalCard(title = stringResource(R.string.account_colab)) {
                 Text(stringResource(R.string.bs_path_colab_text), style = MaterialTheme.typography.bodyMedium)
+                if (colabLimitActive()) InfoNote(stringResource(R.string.colab_limit_warning), tone = NoteTone.Warning)
                 PrimaryButton(
                     stringResource(R.string.bs_path_colab_start),
                     { onOpen(Routes.BANGLA_COLAB) },
@@ -376,13 +371,15 @@ fun BanglaVoiceHomeCard(onOpen: (String) -> Unit) {
                 SecondaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
             }
             state is BanglaSetupRun.Failed -> {
-                InfoNote(stringResource(R.string.bs_failed), tone = NoteTone.Warning)
-                PrimaryButton(stringResource(R.string.kaggle_try_again), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
+                SetupProblemCard(state, compact = true)
+                PrimaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_SETUP) }, modifier = Modifier.fillMaxWidth())
             }
             !ready && colabStep != null -> {
-                Pill(stringResource(R.string.bs_home_colab_progress, colabStep.shownStep, colabStep.total), good = false, inProgress = true)
-                StepBar(colabStep.total, colabStep.step)
-                PrimaryButton(stringResource(R.string.account_continue), { onOpen(Routes.BANGLA_COLAB) }, modifier = Modifier.fillMaxWidth())
+                // Running in Colab: Home keeps looking for the finished copy, so Ready appears by itself.
+                ColabWatcher(started = true, onCheck = container.banglaColab::checkNow)
+                Pill(stringResource(R.string.bs_home_colab_running), good = false, inProgress = true)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                SecondaryButton(stringResource(R.string.bs_home_open), { onOpen(Routes.BANGLA_COLAB) }, modifier = Modifier.fillMaxWidth())
                 LinkButton(stringResource(R.string.account_start_over), container.banglaColab::startOver)
             }
             ready -> {
@@ -461,7 +458,7 @@ private fun AgreeHowTo() {
 
 /** A requirement: green check when met, else the button that fixes it. */
 @Composable
-private fun Need(label: String, met: Boolean, fix: @Composable () -> Unit) {
+internal fun Need(label: String, met: Boolean, fix: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -74,4 +74,11 @@ class RecordingPackageTest {
         assertEquals(45, RecordingPackage.fromStorageId("GAMMA")?.targetMinutes)
         assertEquals(45, RecordingPackage.fromStorageId("DELTA")?.targetMinutes)
     }
+
+    @Test
+    fun newVoicesChooseFromFourPackages() {
+        // Owner decision 2026-12-11: Epsilon is no longer offered; old Epsilon voices still load.
+        assertEquals(listOf(5, 10, 20, 30), RecordingPackage.offered.map { it.targetMinutes })
+        assertEquals(RecordingPackage.EPSILON, RecordingPackage.fromStorageId("min45"))
+    }
 }

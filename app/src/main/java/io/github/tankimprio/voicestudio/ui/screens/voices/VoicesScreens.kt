@@ -40,6 +40,7 @@ import io.github.tankimprio.voicestudio.ui.components.VokalCard
 import io.github.tankimprio.voicestudio.ui.components.VokalPage
 import io.github.tankimprio.voicestudio.ui.icons.VokalIcons
 import io.github.tankimprio.voicestudio.ui.navigation.Routes
+import io.github.tankimprio.voicestudio.ui.screens.manage.RenameVoiceDialog
 import io.github.tankimprio.voicestudio.ui.screens.record.minutesSeconds
 import io.github.tankimprio.voicestudio.ui.screens.record.resumeRoute
 import io.github.tankimprio.voicestudio.ui.screens.record.voiceTitle
@@ -47,6 +48,10 @@ import io.github.tankimprio.voicestudio.ui.vokalViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
+import kotlinx.coroutines.launch
 
 internal fun RecordingPackage.nameRes(): Int = when (this) {
     RecordingPackage.ALPHA -> R.string.package_alpha
@@ -64,10 +69,19 @@ internal fun RecordingPackage.descriptionRes(): Int = when (this) {
     RecordingPackage.EPSILON -> R.string.package_epsilon_desc
 }
 
-class MyVoicesViewModel(voices: VoiceRepository) : ViewModel() {
+class MyVoicesViewModel(private val repository: VoiceRepository) : ViewModel() {
     /** null while loading. */
     val voices: StateFlow<List<VoiceSummary>?> =
-        voices.observeVoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        repository.observeVoices().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Removes the voice with every recording, its consent record and its audio. */
+    fun delete(id: Long) {
+        viewModelScope.launch { repository.deleteVoice(id) }
+    }
+
+    fun rename(id: Long, name: String) {
+        viewModelScope.launch { repository.renameVoice(id, name) }
+    }
 }
 
 /** Voice library: personal voices being recorded, plus the recording packages. */
@@ -76,6 +90,10 @@ fun MyVoicesScreen(onOpen: (String) -> Unit) {
     val viewModel = vokalViewModel { MyVoicesViewModel(it.voices) }
     val voices by viewModel.voices.collectAsStateWithLifecycle()
     val sessionSeconds = RecordingPackage.TYPICAL_SESSION_SECONDS
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
+    var starting by rememberSaveable { mutableStateOf<String?>(null) }
+    val unfinished = voices.orEmpty().any { !it.progress.isComplete }
     VokalPage(
         title = stringResource(R.string.nav_my_voices),
         description = stringResource(R.string.voices_description),
@@ -101,7 +119,17 @@ fun MyVoicesScreen(onOpen: (String) -> Unit) {
             }
         }
         list.orEmpty().forEach { voice ->
-            VoiceInProgressCard(voice, onOpen)
+            VoiceInProgressCard(voice, onOpen, onDelete = { deleting = voice.id }, onRename = { renaming = voice.id })
+        }
+        voices.orEmpty().firstOrNull { it.id == renaming }?.let { voice ->
+            RenameVoiceDialog(
+                current = voice.name.ifBlank { voiceTitle(voice.recordingPackage, voice.language) },
+                onRename = {
+                    viewModel.rename(voice.id, it)
+                    renaming = null
+                },
+                onDismiss = { renaming = null },
+            )
         }
 
         VokalCard(title = stringResource(R.string.voices_packages_title)) {
@@ -110,19 +138,19 @@ fun MyVoicesScreen(onOpen: (String) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            DividedColumn(RecordingPackage.ordered) { pkg ->
+            DividedColumn(RecordingPackage.offered) { pkg ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         pkg.symbol,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.width(40.dp),
+                        modifier = Modifier.width(36.dp),
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -137,15 +165,49 @@ fun MyVoicesScreen(onOpen: (String) -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    // Start a new voice with this package; asks first when another recording is unfinished.
+                    SecondaryButton(
+                        text = stringResource(R.string.package_start),
+                        onClick = {
+                            if (unfinished) starting = pkg.name else onOpen(Routes.voiceLanguageFor(pkg.name))
+                        },
+                    )
                 }
             }
             InfoNote(stringResource(R.string.voices_packages_note))
         }
     }
+
+    deleting?.let { id ->
+        ConfirmDialog(
+            title = stringResource(R.string.voice_delete_confirm_title),
+            message = stringResource(R.string.voice_delete_confirm_body),
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.delete(id)
+                deleting = null
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+    starting?.let { name ->
+        val pkg = RecordingPackage.entries.firstOrNull { it.name == name }
+        ConfirmDialog(
+            title = stringResource(R.string.package_start_title),
+            message = stringResource(R.string.package_start_body),
+            confirmText = stringResource(R.string.package_start),
+            onConfirm = {
+                starting = null
+                pkg?.let { onOpen(Routes.voiceLanguageFor(it.name)) }
+            },
+            onDismiss = { starting = null },
+            destructive = false,
+        )
+    }
 }
 
 @Composable
-private fun VoiceInProgressCard(voice: VoiceSummary, onOpen: (String) -> Unit) {
+private fun VoiceInProgressCard(voice: VoiceSummary, onOpen: (String) -> Unit, onDelete: () -> Unit, onRename: () -> Unit) {
     VokalCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -168,6 +230,12 @@ private fun VoiceInProgressCard(voice: VoiceSummary, onOpen: (String) -> Unit) {
                     if (voice.progress.isComplete) R.string.status_recorded else R.string.status_recording,
                 ),
             )
+            IconButton(onClick = onRename) {
+                Icon(VokalIcons.Edit, contentDescription = stringResource(R.string.action_rename))
+            }
+            IconButton(onClick = onDelete) {
+                Icon(VokalIcons.Trash, contentDescription = stringResource(R.string.voice_delete_action), tint = MaterialTheme.colorScheme.error)
+            }
         }
         LinearProgressIndicator(
             progress = { voice.progress.percent / 100f },
@@ -179,13 +247,21 @@ private fun VoiceInProgressCard(voice: VoiceSummary, onOpen: (String) -> Unit) {
                 onClick = { onOpen(Routes.voiceProgress(voice.id)) },
                 modifier = Modifier.weight(1f),
             )
-            PrimaryButton(
-                text = stringResource(R.string.action_resume),
-                icon = VokalIcons.Mic,
-                onClick = { onOpen(voice.resumeRoute()) },
-                enabled = !voice.progress.isComplete,
-                modifier = Modifier.weight(1f),
-            )
+            if (voice.progress.isComplete) {
+                PrimaryButton(
+                    text = stringResource(R.string.cv_short),
+                    icon = VokalIcons.Sparkle,
+                    onClick = { onOpen(Routes.voiceCreate(voice.id)) },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                PrimaryButton(
+                    text = stringResource(R.string.action_resume),
+                    icon = VokalIcons.Mic,
+                    onClick = { onOpen(voice.resumeRoute()) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

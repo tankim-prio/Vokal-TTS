@@ -1,6 +1,6 @@
 # Project status — Vokal TTS
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-11_
 
 Status words: **Completed · Tested · Partially implemented · Planned · Blocked · Deferred**
 
@@ -22,7 +22,7 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 | Studio Bangla engine v3: IndicF5 with emotional samples, same-voice sounds, svara backup | Partially implemented | Code and 34 Studio tests done (stand-in engines). Needs the owner's one-time setup (`studio/Vokal_Bangla_Voice_Setup.ipynb`), then a GPU test, then the APK with the copy's name |
 | Accounts hub (Home + Settings): Kaggle, Hugging Face, Colab; step-by-step connect screens; Edit (other account, key, disconnect) | Partially implemented | Built in run 47898673731 ✅; phone test pending. One-tap Hugging Face sign-in needs the owner's OAuth client id (docs/ACCOUNTS.md); until then a pasted token |
 | Set up Bangla voice from the app (owner, once, on Kaggle) | Partially implemented | Built; the Kaggle job and IndicF5 are not yet run on a GPU |
-| Bangla voice from the owner's own recordings | Planned | Needs a Bangla cloning/fine-tuning notebook (e.g. IndicF5); not started |
+| Bangla voice from the owner's own recordings | Partially implemented | Agreed plan (2026-12-11): 1) room-sound sample per sitting — built in 0.10.17; 2) "Create my voice": cleaning on Kaggle (room-sound subtraction + DeepFilterNet) and a quick reference clone to listen to — built in 0.11.0, not yet run on Kaggle; 3) fine-tuned (trained) clone saved to the owner's Hugging Face, used in Studio. On-phone use of the trained voice will be tried later, no promise (IndicF5 is about 1.4 GB) |
 | Pronunciation dictionary (Room) | Completed | Readings are applied once an engine supports them |
 | Projects + project editor with autosave, delete, open in generator (Room) | Completed | |
 | History | Completed | Real generations with play, save, share, delete |
@@ -142,6 +142,68 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   compile (a missing brace) and was fixed. Not yet tested on the phone. The Colab button opens the notebook on
   `main`, so it works only after pull request #7 is merged (owner approval needed). The Colab notebook itself has
   not yet been run on a GPU.
+- 2026-12-08 — Pull request #7 merged into `main` with the owner's "yes merge" (merge commit 7ad540f).
+- 2026-12-08 — 0.10.5 (pull request #8): the Colab way on one screen (one button copies the token and opens Colab;
+  ▶, Run anyway, Paste in Colab; automatic check every minute, also from Home); the notebook is one cell.
+  Run 48120609071 ✅ (114 domain tests, 39 Studio tests, APKs, lint). Not yet tested on the phone; the notebook has
+  not yet run on a GPU. Until #8 is merged, the app's Colab link opens the older four-cell notebook on `main`.
+- 2026-12-09 — 0.10.6 (same pull request #8): Open button on each connected account; Colab page in four
+  numbered steps with a link to Hugging Face's token page. Run 48129205760 ✅. Not yet tested on the phone.
+- 2026-12-09 — First real Kaggle run of the Bangla setup: GPU obtained, then stopped at the sample step ("sampler
+  stopped with an error"); the log was lost because the script is deleted. 0.10.7: clean pinned environments for
+  the workers and Studio's Bangla engine; failure reports carry the step and the last 25 output lines; red problem
+  card in the app. Run 48137695192 ✅ (118 domain tests, 43 Studio tests). The fix itself is not yet proven on a
+  GPU. Kaggle uses the script inside the APK; Colab uses the notebook on `main` (needs pull request #8 merged).
+- 2026-12-09 — Second real Kaggle run: the new problem card showed the real reason, "No solution found ...
+  torchaudio==2.5.1 ... You require CPython 3.13" (Kaggle moved to Python 3.13). 0.10.8: workers and Studio's Bangla
+  engine use their own Python 3.11 via uv; version clashes are reported as "needs an app update".
+  Run 48347536252 ✅. Not yet proven on a GPU.
+- 2026-12-09 — Third real Kaggle run: Python 3.11 environment installed; stopped in the sampler with
+  "cannot import name 'runtime_version' from 'google.protobuf'" (sentencepiece 0.2.3 vs protobuf <5 from
+  descript-audiotools). 0.10.9: sentencepiece==0.2.1 + protobuf>=4,<5; import check after each install; both
+  environments prepared before the long steps. Run 48356611016 ✅ (118 domain tests, 46 Studio tests).
+  Not yet proven on a GPU.
+- 2026-12-09 — Fourth real Kaggle run: the early check stopped at "prepare" within minutes (sampler environment
+  OK; voice environment: "pyarrow requires NumPy 2.0 or newer, found 1.26.4"). 0.10.10: environments frozen with
+  `uv --exclude-newer 2025-06-01`, git sources pinned to commits, Python 3.10, transformers 4.49.0 for IndicF5.
+  Run 48364655838 ✅. Not yet proven on a GPU.
+- 2026-12-10 — Fifth real Kaggle run: copy, preparation and all emotion samples succeeded; stopped at the voice
+  test with HFValidationError (IndicF5's model.py fetches files by `config.name_or_path`). 0.10.11: the copy reads
+  its files from its own folder. Owner agreed to fix only this now (usage limit); a full rehearsal on GitHub's
+  free runners was proposed for later.
+- 2026-12-10 — Owner's Studio test (1000-word Bangla script on Kaggle) was declared "more than 45 minutes" after
+  the app reopened (462 minutes since sending). 0.10.12: result looked for first; working-time limit from script
+  length; word-based estimate; Generate shows running jobs; Bangla voice Ready/backup status; notification.
+  Run 48598073792 ✅ (122 domain tests, 48 Studio tests). Not yet tested on the phone. The Bangla setup has not yet
+  been reported Ready, so Studio Bangla still uses the backup voice until it is.
+- 2026-12-10 — **Bangla voice setup succeeded** on the owner's phone (Home: "Bangla voice · Ready", copy
+  tankim-prio/vokal-bangla; seen in the owner's screen recording). The recording also showed 0.10.11 still
+  installed. 0.10.13: the Studio card on Generate shows the running job with Continue and Cancel (Cancel deletes
+  the Kaggle script). Run 48607882108 ✅. Not yet tested on the phone.
+- 2026-12-11 — 0.10.14: Kaggle GPU time on the Kaggle account row (used/left/reset from Kaggle's quota
+  statistics); Colab "GPU limit reached" mark for 24 hours with warnings on the Colab choices. Run 48618007730 ✅
+  (125 domain tests). Not yet tested on the phone; Kaggle's quota call has not yet been seen answering for this
+  account (the app shows "unknown" if it does not).
+- 2026-12-11 — 0.10.15: the script box is a fixed 240 dp and scrolls inside (owner's screen recording showed a
+  long paste pushing Continue far down). Run 48623947987 ✅. Not yet tested on the phone.
+- 2026-12-11 — 0.10.16: My Voices delete button (confirmation, full deletion), Start per package (language →
+  consent), Epsilon no longer offered (owner decision; CLAUDE.md updated). First run 48631161989 failed lint
+  (restricted NavController.currentBackStack), fixed; run 48632036965 ✅ (126 domain tests). Not yet tested on
+  the phone.
+- 2026-12-11 — 0.10.17: room sound before each recording sitting (15 quiet seconds; refused on speech,
+  distortion or an early stop; never counted; stored as kind ROOM, no database change); "Record room sound" on
+  finished voices without one. Run 48749972190 ✅ (136 domain tests, lint). Not yet tested on the phone. The
+  sample is only recorded; removing the sound comes with the voice-creation update.
+- 2026-12-11 — 0.11.0: "Create my voice" for Bangla (private Hugging Face dataset upload, Kaggle cleaning with
+  room sound + DeepFilterNet, 6–14 s reference, IndicF5 sample, listen/save, delete online copy), Studio "speak
+  with my own voice", live level on the room-sound screen. Run 48756866590 ✅ (142 domain tests, 57 Studio tests,
+  lint). NOT yet run on Kaggle or on the phone: the upload (Git LFS) and the notebook are untested for real.
+- 2026-12-11 — 0.12.0: voice names (consent screen, ✏️ rename), offline voice training (Piper fine-tune on
+  Kaggle → sherpa-onnx package → In this phone as "<name> · vN"). Run 48801210001 ✅ (145 domain tests,
+  60 Studio tests, lint). Training NOT yet run on Kaggle; trained IndicF5 Studio voice deferred (Planned).
+- 2026-12-11 — Owner's phone: "Create my voice" (upload, cleaning, quick clone) worked on Kaggle. Offline
+  training stopped at the pieces step ("Only 11 sentences could be matched"). 0.12.1 fixes the cutting rule.
+  Run 48818300195 ✅ (62 Studio tests). Offline training still to be re-run by the owner.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.

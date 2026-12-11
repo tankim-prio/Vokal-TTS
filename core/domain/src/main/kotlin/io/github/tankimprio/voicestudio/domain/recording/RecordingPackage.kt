@@ -1,7 +1,7 @@
 package io.github.tankimprio.voicestudio.domain.recording
 
 /**
- * The five free personal-voice recording packages, smallest first.
+ * The free personal-voice recording packages, smallest first (four offered, see [offered]).
  *
  * The owner changed the set on 2026-12-05: 5, 10, 20, 30 and 45 minutes (the 60-minute package
  * was removed). Names are Greek letters in size order — never V1/V2/... in the UI.
@@ -43,6 +43,13 @@ enum class RecordingPackage(
 
         /** Packages ordered from smallest to largest. */
         val ordered: List<RecordingPackage> = entries.sortedBy { it.targetMinutes }
+
+        /**
+         * The packages a new voice can start with. The owner removed Epsilon (45 min) from the choice on
+         * 2026-12-11; it stays in the enum so voices already recorded with it (and old 60-minute rows
+         * mapped to it) keep working.
+         */
+        val offered: List<RecordingPackage> = ordered.filter { it != EPSILON }
 
         /**
          * Extra accepted recording minutes needed to upgrade an existing voice

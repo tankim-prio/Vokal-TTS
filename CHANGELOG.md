@@ -3,6 +3,167 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.12.1] — 2026-12-11
+### Fixed
+- **Offline voice training stopped with "Only 11 sentences could be matched".** Recordings are now cut where each
+  sentence's share of the text ends (near a pause); where no pause is found, neighbouring sentences stay together
+  instead of the whole recording being dropped, and pieces over 15 s are cut again. Only a piece that does not
+  fit its words is left out. When too few pieces remain, the message says to record a bigger package.
+- After training, the voice page says how many pieces of your recordings were used.
+
+## [0.12.0] — 2026-12-11
+### Added
+- **Voice names:** name a voice when you start it (suggested "My voice 1"); change it any time with ✏️ in My Voices.
+  Finished voices show **Create voice** on their card.
+- **Offline voice:** on the "Create my voice" page, **Train offline voice** trains a small voice on your cleaned
+  recordings with Kaggle's free GPU (about 1.5–5 hours by package, estimate). When it finishes it is added to
+  **Generate → In this phone** under your voice's name ("My voice 1 · v1"), listed first, and works without
+  internet. Training again makes a new version; old ones are kept.
+
+### Not yet
+- The trained Studio voice (IndicF5) comes after the offline training has run on Kaggle.
+- Neither training has run on Kaggle yet; the first runs may find problems (shown on a red card).
+
+## [0.11.0] — 2026-12-11
+### Added
+- **Create my voice (Bangla):** when a package is complete, "Create my voice" (on the voice page and right after
+  the last session). After you agree, your recordings go to a private folder in your own Hugging Face account,
+  Kaggle's free GPU removes your room sound and sudden noises, picks your clearest 6–14 seconds and makes a sample
+  in your voice. You hear **before cleaning**, **after cleaning** and **new words in your voice**, then save it.
+  Progress shows the real step (and how many recordings were sent); the Kaggle notebook is deleted when it ends.
+  "Delete online copy" removes the private folder.
+- **Studio speaks with your voice:** after saving, Studio's Bangla voices have "Speak with my own voice (quick
+  clone)" (Kaggle).
+- **Room sound level:** the room-sound screen shows a live level with words (quiet, good / some sound / loud).
+
+### Note
+- This is a quick clone from a short clip. The trained voice (your pronunciation and style) is the next step.
+  The Kaggle part has not run yet; the first real runs may find problems, shown on a red card.
+
+## [0.10.17] — 2026-12-11
+### Added
+- **Room sound before recording:** each time you sit down to record (first time, or after an hour's break),
+  the app asks for 15 quiet seconds and records the sound of your room (fan, air conditioner, hum). If speech or a
+  loud knock is heard, or it stops early, it asks you to try again. It says how quiet the room is.
+- Finished voices recorded before this (such as a complete Alpha) show **Record room sound** on their page.
+- The voice page lists **Room sound: Recorded / Not recorded**. Deleting a voice deletes its room sound too.
+
+### Not yet
+- The sound is only recorded and saved here. Removing it from your voice happens in the voice-creation step,
+  which is the next update.
+
+## [0.10.16] — 2026-12-11
+### Added
+- **Delete a voice from My Voices:** a red bin button on each voice card (for example an unfinished "Alpha ·
+  বাংলা"). It asks first, then removes every recording, the consent record and its audio from this phone.
+- **Start on each package:** α Alpha, β Beta, γ Gamma and δ Delta each have a Start button that begins a new voice
+  with that package (language first, then consent). If another recording is unfinished, the app asks first and
+  keeps it.
+
+### Changed
+- **Epsilon (45 min) is no longer offered** for new voices; four packages remain (5, 10, 20, 30 minutes). Voices
+  already recorded with Epsilon keep working.
+- The package list is shorter, with Start on the same line.
+
+## [0.10.15] — 2026-12-11
+### Changed
+- **The script box keeps its size.** A long pasted script now scrolls inside the box instead of making the box
+  as tall as the text, so the tag buttons and **Continue** stay close (Studio and On this phone).
+
+## [0.10.14] — 2026-12-11
+### Added
+- **Kaggle GPU time** on the Kaggle account (Home and Settings): "GPU: 18 h left this week". Tap it for used time
+  out of the week's total (with a bar), time left, and when it is full again. Read from your Kaggle account; if
+  Kaggle does not answer, the app says so instead of guessing.
+- **Colab "GPU limit reached" mark:** Colab shares no usage numbers, so when Colab says "Cannot connect to GPU",
+  tap "Colab says GPU limit reached?". The Colab account then shows "GPU limit reached · 12:43 AM" for a day (or
+  until "Available again"), and the Colab choices in Studio and the Bangla setup suggest Kaggle meanwhile.
+
+## [0.10.13] — 2026-12-10
+### Changed
+- **Generate → Studio card shows a running job itself:** "In progress · Step 3 of 4" with **Continue** (back to
+  the job's screen, where you left it) and **Cancel** (asks first, then stops waiting and removes the job from
+  your Kaggle so it uses no more GPU time). A finished job shows **Ready** with **Listen**. The separate card from
+  0.10.12 is gone. "On this phone" is unchanged. All text follows the app language (English or Bangla).
+
+## [0.10.12] — 2026-12-10
+### Fixed
+- **Studio said "took more than 45 minutes"** when you came back to the app, even if Kaggle had finished: the
+  app now looks for your audio first, and only the working time counts (not the wait for a GPU). The limit grows
+  with the length of your text (up to 3 hours).
+
+### Added
+- **Generate shows a running Studio job** ("Studio is making your audio · Step 3 of 4 · Open"), also after you
+  leave the screen or close the app; and "Your Studio audio is ready" when it is done.
+- **Time estimate from your text** ("This text (1000 words): about 30–52 minutes of work") instead of
+  "usually 6–15 minutes".
+- **Bangla voice status** before sending: "Bangla voice: Ready", or a warning that the older backup voice will be
+  used because the setup is not done.
+- A notification when a Studio job ends while the app is in the background.
+
+## [0.10.11] — 2026-12-10
+### Fixed
+- **Bangla setup stopped at "Testing the voice"** ("Repo id must be in the form ..."). IndicF5's own code
+  always looked for its files online by name; loaded from a folder it failed. Your copy now reads its files
+  from its own folder (and still works from Hugging Face). Studio's Bangla voice needed the same fix.
+
+## [0.10.10] — 2026-12-09
+### Fixed
+- **Bangla setup stopped while preparing the Bangla voice** ("pyarrow requires NumPy 2.0"). This was the third
+  library in a row that had moved on. Instead of fixing one library at a time, the helper programs now install
+  **every library as it was on 1 June 2025**, when these voice models were published and worked, and the
+  model code is pinned to fixed versions. Kaggle's or Colab's future updates cannot break it this way again.
+  Studio's Bangla voice uses the same frozen set. Still free: no paid service.
+
+## [0.10.9] — 2026-12-09
+### Fixed
+- **Bangla setup stopped while making the emotion samples** ("cannot import name 'runtime_version'"):
+  two libraries (sentencepiece and protobuf) wanted different versions. sentencepiece is now held at 0.2.1,
+  which works with the protobuf version the sample model needs.
+
+### Changed
+- The setup now **prepares and checks both helper programs first** (a few minutes). If their libraries do not
+  load together, it stops at once with a clear reason, before spending GPU time on the long steps.
+
+## [0.10.8] — 2026-12-09
+### Fixed
+- **Bangla setup: "Could not install sampler"** on Kaggle. Kaggle now runs Python 3.13, which the pinned
+  libraries do not support; the setup's helper programs (and Studio's Bangla voice) now use their own
+  Python 3.11, downloaded automatically.
+- The red problem card now says **the app needs an update** for this kind of version clash, instead of
+  "wait and try again".
+
+## [0.10.7] — 2026-12-09
+### Fixed
+- **Bangla setup stopped at "making the emotion samples"** on Kaggle. The helper programs now run in clean
+  environments with matching versions (they used to mix with Kaggle's newer libraries). Studio's Bangla
+  voice uses the same clean setup.
+
+### Added
+- **Red problem card** when the setup stops: where it stopped, the likely reason, what to do, and the real
+  error's last lines under "Show details" (with Copy). Home shows a short red card too.
+
+## [0.10.6] — 2026-12-09
+### Added
+- **Open** next to **Edit** on each connected account (Home and Settings): opens your Kaggle profile, your
+  Hugging Face profile, or Colab, in the browser where you are signed in.
+
+### Changed
+- **Colab page in four numbered steps** (a green check when a step is done): 1 Token (copy it, or open the
+  Hugging Face token page for a new one) · 2 Open Colab · 3 the three taps in Colab · 4 Wait (the app shows
+  Ready by itself).
+
+## [0.10.5] — 2026-12-08
+### Changed
+- **Colab way on one screen:** one button, **Run in Colab**, copies the token and opens Colab. In Colab: tap
+  **▶**, **Run anyway**, **Paste** + Enter. No "Finished" button: the app checks every minute (also from Home)
+  and shows **Ready** by itself. "Copy token again" and "Open Colab again" are small links.
+- The setup notebook is now **one cell with one ▶** (no Runtime → Run all menu); its GPU is preset.
+
+### Fixed
+- The Colab link opened GitHub's search page ("Notebook not found") because the notebook was not on `main`
+  yet; pull request #7 is merged, so the link opens the notebook directly.
+
 ## [0.10.4] — 2026-12-08
 ### Added
 - **Two ways to set up the Bangla voice:** Kaggle (automatic) or **Colab** (usually gets a GPU at once).

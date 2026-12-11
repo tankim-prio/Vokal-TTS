@@ -156,7 +156,7 @@ class SessionViewModel(
 
 /** Design 08: guided reading with accepted-duration progress and a persistent recording toolbar. */
 @Composable
-fun SessionScreen(voiceId: Long, onExit: () -> Unit) {
+fun SessionScreen(voiceId: Long, onExit: () -> Unit, onCreate: () -> Unit) {
     val viewModel = vokalViewModel(key = "session-$voiceId") {
         SessionViewModel(voiceId, it.voices, it.passages, it.newRecorder(), it.voiceStorage)
     }
@@ -215,7 +215,13 @@ fun SessionScreen(voiceId: Long, onExit: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 PrimaryButton(
-                    text = stringResource(R.string.action_done),
+                    text = stringResource(R.string.cv_open),
+                    onClick = onCreate,
+                    icon = io.github.tankimprio.voicestudio.ui.icons.VokalIcons.Sparkle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.action_later),
                     onClick = onExit,
                     modifier = Modifier.fillMaxWidth(),
                 )

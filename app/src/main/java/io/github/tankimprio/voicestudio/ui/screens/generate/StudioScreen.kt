@@ -66,6 +66,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import io.github.tankimprio.voicestudio.ai.KaggleRun
+import io.github.tankimprio.voicestudio.ai.KaggleStage
+import io.github.tankimprio.voicestudio.ui.screens.accounts.Pill
+import io.github.tankimprio.voicestudio.ui.components.ConfirmDialog
+import io.github.tankimprio.voicestudio.ui.screens.accounts.colabLimitActive
 
 /** The Colab notebook. It lives in the public repository, so opening it needs no set-up in the app. */
 const val STUDIO_NOTEBOOK_URL =
@@ -90,12 +95,59 @@ fun GenerateChoiceScreen(onOpen: (String) -> Unit) {
             primary = false,
             onClick = { onOpen(Routes.GENERATE_PHONE) },
         )
-        ChoiceCard(
-            title = stringResource(R.string.engine_studio),
-            detail = stringResource(R.string.engine_studio_detail),
-            button = stringResource(R.string.choice_studio_open),
-            primary = true,
-            onClick = { onOpen(Routes.GENERATE_STUDIO) },
+        StudioChoiceCard(onOpen)
+    }
+}
+
+/**
+ * The Studio choice. While a job runs it says so in the card itself ("In progress · Step 3 of 4")
+ * with Continue (back to the job's screen) and Cancel; a finished or stopped job is one tap away
+ * too. Leaving the screen or closing the app does not hide it.
+ */
+@Composable
+private fun StudioChoiceCard(onOpen: (String) -> Unit) {
+    val runner = appContainer().kaggleRunner
+    val run by runner.state.collectAsStateWithLifecycle()
+    var confirmCancel by remember { mutableStateOf(false) }
+    val state = run
+    val openJob = { onOpen(Routes.GENERATE_KAGGLE_RUN) }
+    VokalCard(title = stringResource(R.string.engine_studio)) {
+        Text(stringResource(R.string.engine_studio_detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (state) {
+            is KaggleRun.Working -> {
+                Pill(stringResource(R.string.gen_studio_running, state.stage.ordinal + 1, KaggleStage.entries.size), good = false, inProgress = true)
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    SecondaryButton(stringResource(R.string.gen_studio_cancel), { confirmCancel = true }, modifier = Modifier.weight(1f))
+                    PrimaryButton(stringResource(R.string.account_continue), openJob, icon = VokalIcons.ArrowRight, modifier = Modifier.weight(1f))
+                }
+            }
+            is KaggleRun.Done -> {
+                Pill(stringResource(R.string.gen_studio_ready), good = true)
+                PrimaryButton(stringResource(R.string.gen_studio_listen), openJob, icon = VokalIcons.Play, modifier = Modifier.fillMaxWidth())
+            }
+            is KaggleRun.Failed -> {
+                InfoNote(stringResource(R.string.gen_studio_stopped), tone = NoteTone.Warning)
+                SecondaryButton(stringResource(R.string.bs_home_open), openJob, modifier = Modifier.fillMaxWidth())
+            }
+            KaggleRun.Idle -> PrimaryButton(
+                stringResource(R.string.choice_studio_open),
+                { onOpen(Routes.GENERATE_STUDIO) },
+                icon = VokalIcons.Sparkle,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    if (confirmCancel) {
+        ConfirmDialog(
+            title = stringResource(R.string.gen_studio_cancel_title),
+            message = stringResource(R.string.gen_studio_cancel_text),
+            confirmText = stringResource(R.string.gen_studio_cancel),
+            onConfirm = {
+                confirmCancel = false
+                runner.cancel()
+            },
+            onDismiss = { confirmCancel = false },
         )
     }
 }
@@ -173,6 +225,7 @@ fun StudioScreen(onOpen: (String) -> Unit) {
                     )
                 }
                 2 -> VoiceStep(
+                    onOpen = onOpen,
                     script = script.script,
                     language = language,
                     voice = voice,
@@ -226,8 +279,44 @@ fun StudioScreen(onOpen: (String) -> Unit) {
     }
 }
 
+/** Says before sending whether Studio will use the owner's Bangla voice or the older backup voice. */
+@Composable
+private fun BanglaVoiceStatus(onOpen: (String) -> Unit) {
+    val banglaVoice = appContainer().banglaVoice
+    val local by banglaVoice.localRepo.collectAsStateWithLifecycle()
+    val repo = local ?: banglaVoice.repo
+    OwnBanglaToggle()
+    if (repo != null) {
+        Pill(stringResource(R.string.studio_bangla_ready, repo), good = true)
+    } else {
+        InfoNote(stringResource(R.string.studio_bangla_backup), tone = NoteTone.Warning)
+        LinkButton(stringResource(R.string.bs_home_setup), { onOpen(Routes.BANGLA_SETUP) })
+    }
+}
+
+/** When the user saved their own voice ("Create my voice"), Bangla can speak with it (Kaggle only). */
+@Composable
+private fun OwnBanglaToggle() {
+    val own = appContainer().ownVoices
+    val dataset by own.studioDataset.collectAsStateWithLifecycle()
+    val use by own.useInStudio.collectAsStateWithLifecycle()
+    if (dataset == null) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = use, role = Role.Checkbox, onValueChange = own::setUseInStudio),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = use, onCheckedChange = null)
+        Text(stringResource(R.string.studio_use_my_voice), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (use) InfoNote(stringResource(R.string.studio_my_voice_note))
+}
+
 @Composable
 private fun VoiceStep(
+    onOpen: (String) -> Unit,
     script: String,
     language: VoiceLanguage,
     voice: StudioVoice,
@@ -250,6 +339,7 @@ private fun VoiceStep(
         if (language != VoiceLanguage.OTHER && voice.language != language) {
             InfoNote(stringResource(R.string.studio_voice_language_mismatch), tone = NoteTone.Warning)
         }
+        if (voice == StudioVoice.BANGLA_FEMALE || voice == StudioVoice.BANGLA_MALE) BanglaVoiceStatus(onOpen)
         val skipped = StudioTags.unsupported(script, voice)
         if (skipped.isNotEmpty()) {
             InfoNote(stringResource(R.string.studio_tags_unsupported, skipped.joinToString(" ")), tone = NoteTone.Warning)
@@ -304,6 +394,7 @@ private fun WhereStep(
             onSelect = { onKaggle(false) },
         )
         if (!kaggleAllowed) InfoNote(stringResource(R.string.studio_where_own_voice_colab))
+        if (!useKaggle && colabLimitActive()) InfoNote(stringResource(R.string.colab_limit_warning), tone = NoteTone.Warning)
     }
     VokalCard(title = stringResource(R.string.studio_quality_title)) {
         OptionCard(

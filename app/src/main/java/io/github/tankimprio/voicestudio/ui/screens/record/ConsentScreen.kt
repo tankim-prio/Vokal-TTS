@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +62,20 @@ class ConsentViewModel(
     private val _confirmed = MutableStateFlow(false)
     val confirmed: StateFlow<Boolean> = _confirmed.asStateFlow()
 
+    /** The voice's name; null until the suggested name is ready. */
+    private val _name = MutableStateFlow<String?>(null)
+    val name: StateFlow<String?> = _name.asStateFlow()
+
+    fun setName(value: String) {
+        _name.value = value.take(io.github.tankimprio.voicestudio.data.VOICE_NAME_MAX)
+    }
+
+    /** Suggests "My voice N" in the interface language. */
+    fun suggestName(pattern: (Int) -> String) {
+        if (_name.value != null) return
+        viewModelScope.launch { if (_name.value == null) _name.value = pattern(voices.voiceCount() + 1) }
+    }
+
     private val _createdVoiceId = MutableStateFlow<Long?>(null)
     val createdVoiceId: StateFlow<Long?> = _createdVoiceId.asStateFlow()
 
@@ -79,7 +94,7 @@ class ConsentViewModel(
         saving = true
         viewModelScope.launch {
             try {
-                val id = voices.createVoice(language, pkg, statement, done.take)
+                val id = voices.createVoice(language, pkg, statement, done.take, _name.value.orEmpty())
                 take.markSaved()
                 _createdVoiceId.value = id
             } catch (e: CancellationException) {
@@ -118,6 +133,9 @@ fun ConsentScreen(
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     val playing by viewModel.take.player.playing.collectAsStateWithLifecycle()
     val permission = rememberMicrophonePermission(viewModel.take::hasPermission)
+    val name by viewModel.name.collectAsStateWithLifecycle()
+    val namePattern = stringResource(R.string.voice_default_name)
+    LaunchedEffect(Unit) { viewModel.suggestName { n -> namePattern.format(n) } }
 
     LaunchedEffect(createdId) { createdId?.let(onCreated) }
     OnHidden(viewModel.take::interrupt)
@@ -142,6 +160,20 @@ fun ConsentScreen(
             null
         },
     ) {
+        VokalCard(title = stringResource(R.string.voice_name_title)) {
+            OutlinedTextField(
+                value = name.orEmpty(),
+                onValueChange = viewModel::setName,
+                label = { Text(stringResource(R.string.voice_name_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.voice_name_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         VokalCard(title = stringResource(R.string.consent_before_title)) {
             Text(stringResource(R.string.consent_rule), style = MaterialTheme.typography.bodyMedium)
             Text(

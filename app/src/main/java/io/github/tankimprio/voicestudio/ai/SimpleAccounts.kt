@@ -8,6 +8,12 @@ import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import io.github.tankimprio.voicestudio.domain.tts.KaggleQuota
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Colab gives apps no key, so the app can only remember that the user signed in to Colab with
@@ -23,8 +29,56 @@ class ColabAccountStore(context: Context) {
         _ready.value = ready
     }
 
+    /** When the owner last saw Colab's "Cannot connect to GPU" (see ColabLimit), or null. */
+    private val _gpuLimitAt = MutableStateFlow(prefs.getLong(LIMIT_AT, 0L).takeIf { it > 0 })
+    val gpuLimitAt: StateFlow<Long?> = _gpuLimitAt.asStateFlow()
+
+    fun markGpuLimit(at: Long = System.currentTimeMillis()) {
+        prefs.edit().putLong(LIMIT_AT, at).apply()
+        _gpuLimitAt.value = at
+    }
+
+    fun clearGpuLimit() {
+        prefs.edit().remove(LIMIT_AT).apply()
+        _gpuLimitAt.value = null
+    }
+
     private companion object {
         const val READY = "ready"
+        const val LIMIT_AT = "gpu_limit_at"
+    }
+}
+
+/**
+ * This week's Kaggle GPU time, read from Kaggle and kept for a few minutes so the account rows do not
+ * ask again on every screen. Unknown when Kaggle does not answer: then nothing is guessed.
+ */
+class KaggleQuotaStore(private val accounts: KaggleAccountStore, private val client: KaggleClient) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val _quota = MutableStateFlow<KaggleQuota?>(null)
+    val quota: StateFlow<KaggleQuota?> = _quota.asStateFlow()
+    private val _checked = MutableStateFlow(false)
+    /** True once Kaggle was asked at least once (so "unknown" can be told apart from "loading"). */
+    val checked: StateFlow<Boolean> = _checked.asStateFlow()
+    private var lastAsked = 0L
+    private var asking: Job? = null
+
+    fun refresh(force: Boolean = false) {
+        val account = accounts.account.value ?: run {
+            _quota.value = null
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (asking?.isActive == true || (!force && now - lastAsked < KEEP_MS)) return
+        lastAsked = now
+        asking = scope.launch {
+            _quota.value = client.quota(account)
+            _checked.value = true
+        }
+    }
+
+    private companion object {
+        const val KEEP_MS = 5 * 60_000L
     }
 }
 

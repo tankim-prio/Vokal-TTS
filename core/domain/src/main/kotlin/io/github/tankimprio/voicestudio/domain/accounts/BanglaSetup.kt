@@ -42,8 +42,14 @@ object BanglaSetup {
     const val COLAB_NOTEBOOK_URL =
         "https://colab.research.google.com/github/tankim-prio/Vokal-TTS/blob/main/studio/Vokal_Bangla_Voice_Setup.ipynb"
 
-    /** The four Colab steps: copy the token, open Colab, run it, check. */
-    const val COLAB_STEPS = 4
+    /**
+     * The Colab way is one tap in the app (copy the token and open Colab), then the owner runs the
+     * notebook. Saved as step 1 of 2 ("started") so Home can show it and keep checking.
+     */
+    const val COLAB_STEPS = 2
+
+    /** How often the app looks for the finished copy while the Colab way has started. */
+    const val COLAB_CHECK_EVERY_MS = 60_000L
 
     /**
      * A file the setup uploads last, in the same commit as everything else: when it can be read, the

@@ -22,9 +22,10 @@ sealed interface ColabCheck {
 }
 
 /**
- * The Bangla voice setup through Colab, in four steps the owner does by hand (Google lets no app run
- * Colab): copy the token, open the notebook, run it, then the app checks the owner's Hugging Face for
- * the finished copy. Only the step number is remembered here; the token stays in its encrypted store.
+ * The Bangla voice setup through Colab. Google lets no app run Colab, so the owner taps once in the app
+ * (the token is copied and the notebook opens), then ▶, Run anyway and Paste in Colab. The app finds
+ * the finished copy in the owner's Hugging Face by itself. Only "started" is remembered here; the token
+ * stays in its encrypted store.
  */
 class BanglaColabSetup(
     private val huggingFace: HuggingFaceAccountStore,
@@ -37,10 +38,10 @@ class BanglaColabSetup(
     val check: StateFlow<ColabCheck> = _check.asStateFlow()
     private var checking: Job? = null
 
-    /** The step to open at: the saved one, or the first. */
-    fun resumeStep(): Int = ConnectProgress.resumeStep(progress.get(KEY), BanglaSetup.COLAB_STEPS)
+    /** True once the owner tapped "Run in Colab" (until the copy is found or they start over). */
+    fun started(): Boolean = progress.get(KEY) != null
 
-    fun saveStep(step: Int) = progress.save(KEY, ConnectProgress(step.coerceIn(0, BanglaSetup.COLAB_STEPS - 1), BanglaSetup.COLAB_STEPS))
+    fun markStarted() = progress.save(KEY, ConnectProgress(1, BanglaSetup.COLAB_STEPS))
 
     fun startOver() {
         checking?.cancel()

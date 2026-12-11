@@ -16,8 +16,8 @@ import io.github.tankimprio.voicestudio.MainActivity
 import io.github.tankimprio.voicestudio.R
 
 /**
- * Short notifications about the Bangla voice setup (ready, stopped, or ten minutes in Kaggle's line),
- * so the owner does not have to keep the app open. Only when notifications are allowed and the app is not on screen;
+ * Short notifications about work on Kaggle (the Bangla voice setup, a Studio job): ready, stopped,
+ * or a long wait, so the app need not stay open. Only when notifications are allowed and the app is not on screen;
  * it says nothing about the voice, the account or the token.
  */
 class SetupNotifier(private val context: Context) {
@@ -25,10 +25,15 @@ class SetupNotifier(private val context: Context) {
     fun setupFinished(success: Boolean) =
         show(if (success) R.string.bs_ready else R.string.bs_failed, if (success) R.string.bs_note_ready else R.string.bs_note_failed)
 
+    /** A Studio job on Kaggle ended: its audio is ready, or it stopped. */
+    fun studioFinished(success: Boolean) =
+        show(if (success) R.string.kaggle_note_ready_title else R.string.kaggle_note_failed_title,
+            if (success) R.string.kaggle_note_ready else R.string.kaggle_note_failed, id = STUDIO_ID)
+
     /** Kaggle has had the setup in line for ten minutes: the owner can keep waiting or use Colab. */
     fun colabOffer() = show(R.string.bs_offer_title, R.string.bs_note_offer)
 
-    private fun show(title: Int, text: Int) {
+    private fun show(title: Int, text: Int, id: Int = NOTIFICATION_ID) {
         if (!allowed() || appOnScreen()) return
         ensureChannel()
         val open = PendingIntent.getActivity(
@@ -46,7 +51,7 @@ class SetupNotifier(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         } catch (e: SecurityException) {
             // Permission was taken back in the meantime: nothing to show.
         }
@@ -75,5 +80,6 @@ class SetupNotifier(private val context: Context) {
     private companion object {
         const val CHANNEL = "voice_setup"
         const val NOTIFICATION_ID = 4101
+        const val STUDIO_ID = 4102
     }
 }
