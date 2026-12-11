@@ -529,6 +529,7 @@
     <string name="ov_step_train">শেখানো হচ্ছে</string>
     <string name="ov_step_train_detail">রেকর্ডিং বাক্যে ভাগ করে কণ্ঠ শেখানো হচ্ছে। এতে কয়েক ঘণ্টা লাগে; অ্যাপ নিজেই খোঁজ রাখবে।</string>
     <string name="ov_step_phone">ফোনে আনা হচ্ছে</string>
+    <string name="ov_pieces">আপনার রেকর্ডিংয়ের %1$d টি টুকরো দিয়ে শেখানো হয়েছে।</string>
     <string name="action_save_to_phone">ফোনে সংরক্ষণ</string>
     <string name="action_share">শেয়ার</string>
     <string name="history_delete_title">এই অডিও মুছবেন?</string>

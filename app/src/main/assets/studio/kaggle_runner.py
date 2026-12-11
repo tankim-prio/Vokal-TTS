@@ -1613,22 +1613,69 @@ print(os.path.join(os.path.dirname(piper_phonemize.__file__), "espeak-ng-data"))
 """
 
 
-def sentence_segments(audio: np.ndarray, rate: int, text: str) -> List[Tuple[np.ndarray, str]]:
-    """One recording cut into its sentences (0.8-15 s each); empty when they cannot be matched."""
-    sentences = own_sentences(text)
-    if len(sentences) == 1:
-        spans: Optional[List[Tuple[int, int]]] = [(0, audio.size)]
-    else:
-        spans = sentence_spans(audio, rate, sentences)
-    if not spans:
+def aligned_segments(audio: np.ndarray, rate: int, sentences: Sequence[str], tolerance: float = 0.08,
+                     depth: int = 0) -> List[Tuple[np.ndarray, str]]:
+    """
+    Cuts a recording into pieces of whole sentences with their words. Each sentence end is looked for
+    near the point where its share of the text ends (a pause within [tolerance] of the speech length);
+    where no pause is found, neighbouring sentences stay together in one piece instead of the whole
+    recording being dropped. Pieces over 15 s are cut again once with a wider search.
+    """
+    import librosa
+
+    if not sentences or audio.size == 0:
         return []
+    voiced = librosa.effects.split(audio, top_db=35, frame_length=1024, hop_length=256)
+    if len(voiced) == 0:
+        return []
+    begin, finish = int(voiced[0][0]), int(voiced[-1][1])
+    total = max(finish - begin, 1)
+    pauses = [(int(voiced[i][1]), int(voiced[i + 1][0])) for i in range(len(voiced) - 1)
+              if voiced[i + 1][0] - voiced[i][1] >= 0.15 * rate]
+    lengths = [max(len(s), 1) for s in sentences]
+    window = max(tolerance * total, 0.6 * rate)
+    cuts: List[Tuple[int, Tuple[int, int]]] = []  # (index of the last sentence before the cut, pause)
+    used = -1
+    for j in range(len(sentences) - 1):
+        target = begin + total * sum(lengths[: j + 1]) / sum(lengths)
+        best = None
+        for k in range(used + 1, len(pauses)):
+            middle = (pauses[k][0] + pauses[k][1]) / 2
+            distance = abs(middle - target)
+            if distance <= window and (best is None or distance < best[0]):
+                best = (distance, k)
+        if best is not None:
+            used = best[1]
+            cuts.append((j, pauses[used]))
     pad = int(0.05 * rate)
+    pieces: List[Tuple[np.ndarray, str, int]] = []
+    first, start_at = 0, begin
+    for j, (gap_start, gap_end) in cuts + [(len(sentences) - 1, (finish, finish))]:
+        words = " ".join(sentences[first: j + 1])
+        piece = audio[max(start_at - pad, 0): gap_start + pad]
+        pieces.append((piece, words, j - first + 1))
+        first, start_at = j + 1, gap_end
+    rates = [p.size / rate / max(len(w), 1) for p, w, _ in pieces]
+    middle = float(np.median(rates))
     found = []
-    for (start, end), words in zip(spans, sentences):
-        piece = audio[max(start - pad, 0): end + pad]
-        if SEGMENT_MIN_S <= piece.size / rate <= SEGMENT_MAX_S:
+    for (piece, words, count), value in zip(pieces, rates):
+        if not (0.4 * middle <= value <= 2.5 * middle):
+            continue  # this piece does not fit its words; the others are kept
+        seconds = piece.size / rate
+        if seconds > SEGMENT_MAX_S and count > 1 and depth == 0:
+            found += aligned_segments(piece, rate, own_sentences(words), tolerance=0.15, depth=1)
+        elif SEGMENT_MIN_S <= seconds <= SEGMENT_MAX_S:
             found.append((piece, words))
     return found
+
+
+def sentence_segments(audio: np.ndarray, rate: int, text: str) -> List[Tuple[np.ndarray, str]]:
+    """One recording cut into pieces of whole sentences (0.8-15 s each) with their exact words."""
+    sentences = own_sentences(text)
+    if len(sentences) <= 1:
+        seconds = audio.size / rate
+        return [(audio, text.strip())] if sentences and SEGMENT_MIN_S <= seconds <= SEGMENT_MAX_S else []
+    return aligned_segments(audio, rate, sentences)
 
 
 def _piper_ready() -> str:
@@ -1703,7 +1750,8 @@ def train_offline(job: Dict[str, object], out: str) -> Dict[str, object]:
             rows.append(f"{name}|{words.replace('|', ' ')}")
     report["segments"] = len(rows)
     if len(rows) < MIN_SEGMENTS:
-        raise RuntimeError(f"Only {len(rows)} sentences could be matched to their words; at least {MIN_SEGMENTS} are needed.")
+        raise RuntimeError(f"Only {len(rows)} usable pieces were found in your recordings; at least {MIN_SEGMENTS} "
+                           "are needed. Record a bigger package (for example Beta) and train again.")
     with open(f"{dataset}/metadata.csv", "w", encoding="utf-8") as handle:
         handle.write("\n".join(rows) + "\n")
 

@@ -79,6 +79,10 @@ class OwnVoiceStore(context: Context) {
     fun setDataset(voiceId: Long, repo: String) = prefs.edit().putString("dataset_$voiceId", repo).apply()
     fun isSaved(voiceId: Long): Boolean = prefs.getBoolean("saved_$voiceId", false)
 
+    /** How many recording pieces the last offline voice was trained on (0 when unknown). */
+    fun trainedPieces(voiceId: Long): Int = prefs.getInt("pieces_$voiceId", 0)
+    fun setTrainedPieces(voiceId: Long, pieces: Int) = prefs.edit().putInt("pieces_$voiceId", pieces).apply()
+
     fun save(voiceId: Long) {
         val repo = dataset(voiceId) ?: return
         prefs.edit().putBoolean("saved_$voiceId", true).putString(STUDIO, repo).apply()
@@ -312,7 +316,10 @@ class VoiceCreationRunner(
             return true
         }
         moveTo(4)
-        if (task == VoiceTask.OFFLINE) return collectOffline(account, voiceId, files)
+        if (task == VoiceTask.OFFLINE) {
+            ownVoices.setTrainedPieces(voiceId, report.optInt("segments"))
+            return collectOffline(account, voiceId, files)
+        }
         val dir = storage.cloneDir(voiceId)
         withContext(Dispatchers.IO) { dir.deleteRecursively(); dir.mkdirs() }
         for (name in VoiceCreation.RESULT_FILES) {

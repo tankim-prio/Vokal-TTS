@@ -542,6 +542,7 @@
     <string name="ov_step_train">Training</string>
     <string name="ov_step_train_detail">Your recordings are cut into sentences and the voice learns from them. This takes hours; the app checks by itself.</string>
     <string name="ov_step_phone">Putting it on this phone</string>
+    <string name="ov_pieces">Trained on %1$d pieces of your recordings.</string>
     <string name="action_save_to_phone">Save to phone</string>
     <string name="action_share">Share</string>
     <string name="history_delete_title">Delete this audio?</string>

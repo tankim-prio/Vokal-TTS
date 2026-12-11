@@ -204,6 +204,8 @@ private fun OfflineVoiceCard(voice: VoiceSummary?, justAdded: Boolean, busy: Boo
     VokalCard(title = stringResource(R.string.ov_title)) {
         if (justAdded) {
             StatusRow(stringResource(R.string.ov_title), stringResource(R.string.ov_added), StatusKind.Ok)
+            val pieces = voice?.let { appContainer().ownVoices.trainedPieces(it.id) } ?: 0
+            if (pieces > 0) Text(stringResource(R.string.ov_pieces, pieces), style = MaterialTheme.typography.bodySmall)
             PrimaryButton(stringResource(R.string.ov_open_phone), onOpenPhone, icon = VokalIcons.Waveform, modifier = Modifier.fillMaxWidth())
             return@VokalCard
         }

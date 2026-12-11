@@ -88,3 +88,16 @@ def test_offline_runner_is_built():
     here = os.path.dirname(__file__)
     script = open(os.path.join(here, "..", "app", "src", "main", "assets", "studio", "train_offline_runner.py"), encoding="utf-8").read()
     assert "train_offline(job, KAGGLE_OUT)" in script and "TRAIN_JOB_KIND" in script
+
+
+def test_missing_pause_joins_sentences_instead_of_dropping(monkeypatch):
+    # Only the first sentence end has a pause; the other two sentences stay together in one piece.
+    fake_librosa(monkeypatch, [[0, 3000], [3300, 9000]])
+    parts = vs.sentence_segments(np.zeros(9000), RATE, "ককক। খখখ। গগগ।")
+    assert [words for _, words in parts] == ["ককক।", "খখখ। গগগ।"]
+
+
+def test_too_long_piece_without_pauses_is_dropped(monkeypatch):
+    # 20 s of speech with no pause: it cannot be cut into sentences, so only this piece is left out.
+    fake_librosa(monkeypatch, [[0, 20000]])
+    assert vs.sentence_segments(np.zeros(20000), RATE, "ককক। খখখ।") == []

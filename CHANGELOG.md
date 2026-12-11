@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.12.1] — 2026-12-11
+### Fixed
+- **Offline voice training stopped with "Only 11 sentences could be matched".** Recordings are now cut where each
+  sentence's share of the text ends (near a pause); where no pause is found, neighbouring sentences stay together
+  instead of the whole recording being dropped, and pieces over 15 s are cut again. Only a piece that does not
+  fit its words is left out. When too few pieces remain, the message says to record a bigger package.
+- After training, the voice page says how many pieces of your recordings were used.
+
 ## [0.12.0] — 2026-12-11
 ### Added
 - **Voice names:** name a voice when you start it (suggested "My voice 1"); change it any time with ✏️ in My Voices.
