@@ -194,6 +194,10 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   distortion or an early stop; never counted; stored as kind ROOM, no database change); "Record room sound" on
   finished voices without one. Run 48749972190 ✅ (136 domain tests, lint). Not yet tested on the phone. The
   sample is only recorded; removing the sound comes with the voice-creation update.
+- 2026-12-11 — 0.11.0: "Create my voice" for Bangla (private Hugging Face dataset upload, Kaggle cleaning with
+  room sound + DeepFilterNet, 6–14 s reference, IndicF5 sample, listen/save, delete online copy), Studio "speak
+  with my own voice", live level on the room-sound screen. Run 48756866590 ✅ (142 domain tests, 57 Studio tests,
+  lint). NOT yet run on Kaggle or on the phone: the upload (Git LFS) and the notebook are untested for real.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
