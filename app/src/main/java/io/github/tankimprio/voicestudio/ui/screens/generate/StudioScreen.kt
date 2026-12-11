@@ -285,12 +285,33 @@ private fun BanglaVoiceStatus(onOpen: (String) -> Unit) {
     val banglaVoice = appContainer().banglaVoice
     val local by banglaVoice.localRepo.collectAsStateWithLifecycle()
     val repo = local ?: banglaVoice.repo
+    OwnBanglaToggle()
     if (repo != null) {
         Pill(stringResource(R.string.studio_bangla_ready, repo), good = true)
     } else {
         InfoNote(stringResource(R.string.studio_bangla_backup), tone = NoteTone.Warning)
         LinkButton(stringResource(R.string.bs_home_setup), { onOpen(Routes.BANGLA_SETUP) })
     }
+}
+
+/** When the user saved their own voice ("Create my voice"), Bangla can speak with it (Kaggle only). */
+@Composable
+private fun OwnBanglaToggle() {
+    val own = appContainer().ownVoices
+    val dataset by own.studioDataset.collectAsStateWithLifecycle()
+    val use by own.useInStudio.collectAsStateWithLifecycle()
+    if (dataset == null) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = use, role = Role.Checkbox, onValueChange = own::setUseInStudio),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = use, onCheckedChange = null)
+        Text(stringResource(R.string.studio_use_my_voice), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (use) InfoNote(stringResource(R.string.studio_my_voice_note))
 }
 
 @Composable

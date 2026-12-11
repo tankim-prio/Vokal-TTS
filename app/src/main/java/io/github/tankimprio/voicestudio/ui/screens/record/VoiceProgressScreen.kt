@@ -162,7 +162,20 @@ fun VoiceProgressScreen(voiceId: Long, onOpen: (String) -> Unit, onHome: () -> U
                 }
             }
 
-            InfoNote(stringResource(R.string.voice_creation_not_available))
+            if (summary.progress.isComplete) {
+                // Step 4 of the setup: clean the recordings and make the voice (Bangla for now).
+                VokalCard(title = stringResource(R.string.cv_title)) {
+                    Text(stringResource(R.string.cv_card_body), style = MaterialTheme.typography.bodyMedium)
+                    PrimaryButton(
+                        text = stringResource(R.string.cv_open),
+                        onClick = { onOpen(Routes.voiceCreate(summary.id)) },
+                        icon = VokalIcons.Sparkle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                InfoNote(stringResource(R.string.voice_creation_not_available))
+            }
 
             VokalCard(title = stringResource(R.string.voice_delete_title)) {
                 Text(

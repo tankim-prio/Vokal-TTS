@@ -30,6 +30,8 @@ Every row must be completed and verified **before** integration (spec section 33
 | Model | Purpose | Source | Code licence | Weights licence | Commercial OK? | Access | Status |
 |---|---|---|---|---|---|---|---|
 | IndicF5 (`ai4bharat/IndicF5`), public copy `<owner>/vokal-bangla` | Studio Bangla voice: copies the tone of an emotional sample | huggingface.co/ai4bharat/IndicF5 | MIT (listed) | MIT listed; F5-TTS lineage and training data may carry other terms | **Uncertain** — personal use OK; re-check before any commercial release | Gated at the source (free sign-in); the copy is open | Integrated in Studio 0.10.0; GPU test pending the owner's setup |
+| DeepFilterNet 0.5.6 (DeepFilterNet3 weights) | "Create my voice": removes sudden noises from the user's recordings on Kaggle (CPU/GPU) | github.com/Rikorose/DeepFilterNet | MIT OR Apache-2.0 | Same (weights in the project's releases) | Yes | Downloaded on Kaggle, never in the APK | Integrated 0.11.0; Kaggle run pending (skipped with a note if it cannot run) |
+| noisereduce 3.0.3 (spectral gating, no model) | "Create my voice": removes the room sound measured in each sitting's 15 s sample | github.com/timsainb/noisereduce | MIT | — (no weights) | Yes | pip on Kaggle | Integrated 0.11.0; Kaggle run pending |
 | Indic Parler-TTS (`ai4bharat/indic-parler-tts`) | Makes the emotional samples once, in the owner's setup (not used by app users) | huggingface.co/ai4bharat/indic-parler-tts | Apache-2.0 | Apache-2.0 | Yes | Gated: free Hugging Face sign-in (owner only) | In the setup notebook; GPU test pending |
 | Chatterbox-Turbo (same commit as above) | Bangla sounds (laugh, sigh, crying …) in the same voice | see above | MIT | MIT | Yes | Open | Integrated in Studio 0.10.0 |
 

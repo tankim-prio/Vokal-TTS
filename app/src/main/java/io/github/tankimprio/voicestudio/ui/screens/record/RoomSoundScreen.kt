@@ -155,6 +155,7 @@ fun RoomSoundScreen(voiceId: Long, onBack: () -> Unit, onContinue: (voiceComplet
             }
             is TakeState.Recording -> VokalCard {
                 Text(stringResource(R.string.room_listening), style = MaterialTheme.typography.titleMedium)
+                LevelMeter(current.levelDbfs, room = true)
                 // Real elapsed time of the recording, not an estimate.
                 LinearProgressIndicator(
                     progress = { (current.elapsedMillis.toFloat() / RoomSound.CAPTURE_MILLIS).coerceIn(0f, 1f) },

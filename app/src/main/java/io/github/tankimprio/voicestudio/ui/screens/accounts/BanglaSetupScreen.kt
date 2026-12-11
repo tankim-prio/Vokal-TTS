@@ -458,7 +458,7 @@ private fun AgreeHowTo() {
 
 /** A requirement: green check when met, else the button that fixes it. */
 @Composable
-private fun Need(label: String, met: Boolean, fix: @Composable () -> Unit) {
+internal fun Need(label: String, met: Boolean, fix: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

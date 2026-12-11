@@ -33,6 +33,7 @@ import json
 import os
 import re
 import subprocess
+import shutil
 import sys
 import time
 import unicodedata
@@ -1068,6 +1069,8 @@ class BanglaEngine:
         self.model_dir: Optional[str] = None
         self.texts: Dict[str, str] = {}
         self.seed = int(time.time()) % 100_000
+        # The user's own voice (quick clone): (reference WAV, its exact words), used for every mood.
+        self.own: Optional[Tuple[str, str]] = None
 
     def load(self) -> None:
         if self.model_dir is not None:
@@ -1103,6 +1106,8 @@ class BanglaEngine:
 
     def sample(self, mood: str) -> Tuple[str, str]:
         """The emotional sample to copy (falls back to calm) and its exact words."""
+        if self.own is not None:
+            return self.own
         mood = mood if mood in self.texts else "calm"
         return f"{self.model_dir}/vokal/{self.gender}-{mood}.wav", self.texts[mood]
 
@@ -1228,7 +1233,8 @@ def make_sounds(plan: Plan, indices: Sequence[int], reference: Optional[str], ra
 
 
 def run(text: str, voice_label: str, reference: Optional[str] = None, quality: str = "best",
-        out_dir: str = "/content/vokal-output", bangla_repo: Optional[str] = None) -> Tuple[str, Dict[str, object]]:
+        out_dir: str = "/content/vokal-output", bangla_repo: Optional[str] = None,
+        own_bangla: Optional[Tuple[str, str]] = None) -> Tuple[str, Dict[str, object]]:
     """Makes one WAV file from the script. Returns its path and a report."""
     voice = VOICES[voice_label]
     script = parse_script(text)
@@ -1242,6 +1248,7 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
     if voice.engine == "bangla":
         repo = bangla_repo if bangla_repo and REPO_RE.fullmatch(bangla_repo) else BANGLA_REPO
         engine = _cached(f"bangla-{voice.speaker}-{repo}", lambda: BanglaEngine(str(voice.speaker), repo))
+        engine.own = own_bangla
         try:
             engine.load()
         except Exception as error:
@@ -1321,6 +1328,250 @@ def run(text: str, voice_label: str, reference: Optional[str] = None, quality: s
 
 
 # ============================================================================================
+# 9. The user's own Bangla voice: cleaning the recordings and a quick clone (Kaggle only)
+# ============================================================================================
+
+CREATE_JOB_KIND = "create_voice"
+DF_ENV = f"{WORK_DIR}/deepfilter-env"
+# DeepFilterNet 0.5.6 needs torchaudio < 2.1 (it imports torchaudio.backend.common); its own frozen environment.
+DF_EXCLUDE_NEWER = "2024-06-01T00:00:00Z"
+DF_PACKAGES = ("torch==2.0.1", "torchaudio==2.0.2", "numpy==1.26.4", "deepfilternet==0.5.6", "soundfile")
+DF_WORKER = """
+import json, sys
+import soundfile as sf
+import torch
+from df.enhance import enhance, init_df, load_audio
+job = json.load(open(sys.argv[1]))
+model, state, _ = init_df()
+for item in job["items"]:
+    audio, _ = load_audio(item["in"], sr=state.sr())
+    with torch.no_grad():
+        clean = enhance(model, state, audio, atten_lim_db=job["limit_db"])
+    sf.write(item["out"], clean.squeeze(0).cpu().numpy(), state.sr())
+print("cleaned", len(job["items"]))
+"""
+NOISEREDUCE = "noisereduce==3.0.3"
+REFERENCE_MIN_S, REFERENCE_MAX_S, REFERENCE_BEST_S = 6.0, 14.0, 10.0
+OWN_SENTENCE_END = re.compile(r"(?<=[।!?.])\s+")
+
+
+def _stage(report: Dict[str, object], name: str) -> None:
+    report["stage"] = name
+    say(f"--- {name} ---")
+
+
+def _load(path: str, rate: int) -> np.ndarray:
+    import librosa
+
+    audio, _ = librosa.load(path, sr=rate, mono=True)
+    return audio.astype(np.float32)
+
+
+def _room_reduce(audio: np.ndarray, room: Optional[np.ndarray], rate: int) -> np.ndarray:
+    """Removes the room's steady sound (fan, hum) measured in this sitting's quiet sample."""
+    import noisereduce
+
+    if room is None or room.size < rate:
+        return noisereduce.reduce_noise(y=audio, sr=rate, stationary=True, prop_decrease=0.8)
+    return noisereduce.reduce_noise(y=audio, sr=rate, y_noise=room, stationary=True, prop_decrease=0.9)
+
+
+def _deep_filter(items: List[Dict[str, str]]) -> bool:
+    """DeepFilterNet (sudden sounds) in its own environment. False when it could not run."""
+    try:
+        if not os.path.exists(f"{DF_ENV}/.vokal-ready"):
+            say("Preparing DeepFilterNet (once, about 3 minutes)...")
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+            subprocess.run(["uv", "venv", "-q", "--python", "3.10", DF_ENV], check=True)
+            subprocess.run(["uv", "pip", "install", "-q", "--exclude-newer", DF_EXCLUDE_NEWER,
+                            "--python", f"{DF_ENV}/bin/python", *DF_PACKAGES], check=True)
+            open(f"{DF_ENV}/.vokal-ready", "w").close()
+        with open(f"{WORK_DIR}/df_worker.py", "w") as handle:
+            handle.write(DF_WORKER)
+        job = f"{WORK_DIR}/df_job.json"
+        with open(job, "w") as handle:
+            json.dump({"items": items, "limit_db": 24}, handle)
+        subprocess.run([f"{DF_ENV}/bin/python", f"{WORK_DIR}/df_worker.py", job], check=True)
+        return all(os.path.exists(item["out"]) for item in items)
+    except Exception as error:  # the room-sound cleaning still stands; the report says DeepFilterNet was skipped
+        say(f"DeepFilterNet could not run ({error}); keeping the room-sound cleaning only.")
+        return False
+
+
+def own_sentences(text: str) -> List[str]:
+    return [part.strip() for part in OWN_SENTENCE_END.split(text.strip()) if part.strip()]
+
+
+def sentence_spans(audio: np.ndarray, rate: int, sentences: Sequence[str]) -> Optional[List[Tuple[int, int]]]:
+    """
+    Where each sentence is in the recording: the (n-1) longest pauses split it into n parts.
+    None when the parts do not fit the sentence lengths (then this recording is not used as reference).
+    """
+    import librosa
+
+    if not sentences:
+        return None
+    voiced = librosa.effects.split(audio, top_db=35, frame_length=1024, hop_length=256)
+    if len(voiced) < len(sentences):
+        return None
+    gaps = sorted(range(len(voiced) - 1), key=lambda i: voiced[i + 1][0] - voiced[i][1], reverse=True)
+    cuts = sorted(gaps[: len(sentences) - 1])
+    spans, start = [], int(voiced[0][0])
+    for i in cuts:
+        spans.append((start, int(voiced[i][1])))
+        start = int(voiced[i + 1][0])
+    spans.append((start, int(voiced[-1][1])))
+    per_char = [(b - a) / rate / max(len(s), 1) for (a, b), s in zip(spans, sentences)]
+    middle = float(np.median(per_char))
+    if any(not (0.5 * middle <= value <= 2.0 * middle) for value in per_char):
+        return None
+    return spans
+
+
+def reference_candidates(audio: np.ndarray, rate: int, text: str) -> List[Tuple[np.ndarray, str]]:
+    """Runs of whole sentences lasting 6-14 seconds, with their exact words."""
+    sentences = own_sentences(text)
+    seconds = audio.size / rate
+    if len(sentences) <= 1:
+        return [(audio, text.strip())] if REFERENCE_MIN_S <= seconds <= REFERENCE_MAX_S else []
+    spans = sentence_spans(audio, rate, sentences)
+    if spans is None:
+        return []
+    found = []
+    for first in range(len(spans)):
+        for last in range(first, len(spans)):
+            length = (spans[last][1] - spans[first][0]) / rate
+            if length > REFERENCE_MAX_S:
+                break
+            if length >= REFERENCE_MIN_S:
+                pad = int(0.08 * rate)
+                piece = audio[max(spans[first][0] - pad, 0): spans[last][1] + pad]
+                found.append((piece, " ".join(sentences[first: last + 1])))
+    return found
+
+
+def clarity(audio: np.ndarray) -> float:
+    """Speech-to-quiet distance in dB (higher is clearer)."""
+    frames = np.array([np.sqrt(np.mean(audio[i: i + 480] ** 2) + 1e-12) for i in range(0, audio.size - 480, 480)])
+    if frames.size < 10:
+        return 0.0
+    return float(20 * np.log10(np.percentile(frames, 95) / max(np.percentile(frames, 10), 1e-6)))
+
+
+def pick_reference(clips: Sequence[Tuple[np.ndarray, str]], rate: int) -> Tuple[np.ndarray, str]:
+    """The clearest 6-14 s run of whole sentences, preferring about 10 s."""
+    best, best_score = None, -1e9
+    for audio, text in clips:
+        for piece, words in reference_candidates(audio, rate, text):
+            score = clarity(piece) - 2.0 * abs(piece.size / rate - REFERENCE_BEST_S)
+            if score > best_score:
+                best, best_score = (piece, words), score
+    if best is None:
+        raise RuntimeError("No clear 6-14 second part of your recordings could be matched to its words.")
+    return best
+
+
+def create_voice(job: Dict[str, object], out: str) -> Dict[str, object]:
+    """Cleans the user's recordings, picks a reference and makes a sample in their voice."""
+    from huggingface_hub import HfApi, snapshot_download
+
+    report: Dict[str, object] = {"ok": False}
+    _stage(report, "check")
+    require_gpu()
+    token, repo = str(job["hf_token"]), str(job["dataset"])
+    if not REPO_RE.fullmatch(repo):
+        raise ValueError("The recordings folder name is not valid.")
+    _stage(report, "download")
+    data = snapshot_download(repo, repo_type="dataset", token=token, local_dir=f"{WORK_DIR}/my-voice")
+    with open(f"{data}/manifest.json", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    sessions = manifest.get("sessions") or []
+    if not sessions:
+        raise ValueError("No recordings were found for this voice.")
+
+    _stage(report, "clean")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", NOISEREDUCE], check=True)
+    rate = 48_000
+    rooms: Dict[str, np.ndarray] = {}
+    stage1 = f"{WORK_DIR}/clean-room"
+    final_dir = f"{WORK_DIR}/clean"
+    os.makedirs(stage1, exist_ok=True)
+    os.makedirs(final_dir, exist_ok=True)
+    items = []
+    for index, session in enumerate(sessions):
+        room_file = session.get("room")
+        if room_file and room_file not in rooms:
+            rooms[room_file] = _load(f"{data}/{room_file}", rate)
+        audio = _load(f"{data}/{session['file']}", rate)
+        cleaned = _room_reduce(audio, rooms.get(room_file) if room_file else None, rate)
+        path = f"{stage1}/{index:04d}.wav"
+        write_wav(path, cleaned, rate)
+        items.append({"in": path, "out": f"{final_dir}/{index:04d}.wav"})
+    report["room_samples"] = len(rooms)
+    report["deep_filter"] = _deep_filter(items)
+    if not report["deep_filter"]:
+        for item in items:
+            shutil.copyfile(item["in"], item["out"])
+
+    _stage(report, "reference")
+    clips = []
+    for index, session in enumerate(sessions):
+        if session.get("text_matches", True):
+            clips.append((_load(items[index]["out"], SAMPLE_RATE), str(session.get("text", ""))))
+    ref_audio, ref_text = pick_reference(clips, SAMPLE_RATE)
+    ref_audio = ref_audio / max(float(np.max(np.abs(ref_audio))), 1e-6) * 0.9
+    voice_dir = f"{WORK_DIR}/voice"
+    os.makedirs(voice_dir, exist_ok=True)
+    write_wav(f"{voice_dir}/reference.wav", ref_audio)
+    with open(f"{voice_dir}/reference.json", "w", encoding="utf-8") as handle:
+        json.dump({"text": ref_text, "seconds": round(ref_audio.size / SAMPLE_RATE, 1)}, handle, ensure_ascii=False)
+    write_wav(f"{out}/reference.wav", ref_audio)
+    report["reference_seconds"] = round(ref_audio.size / SAMPLE_RATE, 1)
+
+    # The same ten seconds before and after cleaning, unchanged in loudness, so the difference is honest.
+    before = _load(f"{data}/{sessions[0]['file']}", SAMPLE_RATE)[: SAMPLE_RATE * 10]
+    after = _load(items[0]["out"], SAMPLE_RATE)[: SAMPLE_RATE * 10]
+    write_wav(f"{out}/before.wav", before)
+    write_wav(f"{out}/after.wav", after)
+
+    _stage(report, "sample")
+    engine = BanglaEngine("female", str(job.get("bangla_repo") or BANGLA_REPO))
+    engine.load()
+    engine.own = (f"{voice_dir}/reference.wav", ref_text)
+    sample = engine.speak([Utterance(prompt=str(job["sample_text"]), target=str(job["sample_text"]), mood="calm")])[0]
+    write_wav(f"{out}/sample.wav", trim_silence(np.asarray(sample, dtype=np.float32), rate=engine.rate), engine.rate)
+
+    _stage(report, "upload")
+    cleaned_dir = f"{WORK_DIR}/cleaned-24k"
+    os.makedirs(cleaned_dir, exist_ok=True)
+    lines = []
+    for index, session in enumerate(sessions):
+        name = f"{index:04d}.wav"
+        write_wav(f"{cleaned_dir}/{name}", _load(items[index]["out"], SAMPLE_RATE))
+        lines.append(json.dumps({"audio": f"cleaned/{name}", "text": session.get("text", "")}, ensure_ascii=False))
+    with open(f"{cleaned_dir}/metadata.jsonl", "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+    api = HfApi(token=token)
+    api.upload_folder(repo_id=repo, repo_type="dataset", folder_path=cleaned_dir, path_in_repo="cleaned",
+                      commit_message="Cleaned recordings (Vokal TTS)")
+    api.upload_folder(repo_id=repo, repo_type="dataset", folder_path=voice_dir, path_in_repo="voice",
+                      commit_message="Quick-clone reference (Vokal TTS)")
+    report.update({"ok": True, "sessions": len(sessions), "reference_text": ref_text})
+    _stage(report, "done")
+    return report
+
+
+def own_bangla_reference(repo: str, token: str) -> Tuple[str, str]:
+    """The saved quick-clone reference of the user's own voice: (WAV path, exact words)."""
+    from huggingface_hub import hf_hub_download
+
+    audio = hf_hub_download(repo, "voice/reference.wav", repo_type="dataset", token=token)
+    with open(hf_hub_download(repo, "voice/reference.json", repo_type="dataset", token=token), encoding="utf-8") as f:
+        return audio, str(json.load(f)["text"])
+
+
+
+# ============================================================================================
 # Automatic Kaggle job: the Vokal TTS app fills in the Studio file and runs this script.
 # ============================================================================================
 import base64
@@ -1336,8 +1587,13 @@ def kaggle_main() -> None:
         text, voice, _ = parse_job(JOB_BYTES)
         if voice.key == "en_us_mine":
             raise ValueError("Your own voice sample works only in Colab.")
+        own = None
+        own_job = json.loads(JOB_BYTES.decode("utf-8-sig")).get("own_bangla")
+        if isinstance(own_job, dict) and voice.engine == "bangla" and REPO_RE.fullmatch(str(own_job.get("repo", ""))):
+            say("Using your own voice (quick clone).")
+            own = own_bangla_reference(str(own_job["repo"]), str(own_job.get("token", "")))
         path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out",
-                           bangla_repo=job_bangla_repo(JOB_BYTES))
+                           bangla_repo=job_bangla_repo(JOB_BYTES), own_bangla=own)
         name = os.path.basename(path)
         shutil.move(path, os.path.join(KAGGLE_OUT, name))
         status = {"ok": True, "file": name, **report}

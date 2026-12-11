@@ -193,12 +193,21 @@ private const val METER_FLOOR_DBFS = -60.0
 private const val METER_QUIET_DBFS = -50.0
 private const val METER_LOUD_DBFS = -6.0
 
-/** Live input meter. The level is also given in words, never by colour alone. */
+private const val ROOM_QUIET_DBFS = -50.0
+private const val ROOM_LOUD_DBFS = -35.0
+
+/**
+ * Live input meter. The level is also given in words, never by colour alone.
+ * [room] = true while recording the room sound, where quiet is good and loud means someone spoke.
+ */
 @Composable
-fun LevelMeter(levelDbfs: Double, modifier: Modifier = Modifier) {
+fun LevelMeter(levelDbfs: Double, modifier: Modifier = Modifier, room: Boolean = false) {
     val extra = VokalTheme.extraColors
     val fraction = ((levelDbfs - METER_FLOOR_DBFS) / -METER_FLOOR_DBFS).coerceIn(0.0, 1.0).toFloat()
     val (label, color) = when {
+        room && levelDbfs > ROOM_LOUD_DBFS -> R.string.room_meter_loud to extra.recording
+        room && levelDbfs > ROOM_QUIET_DBFS -> R.string.room_meter_some to extra.warning
+        room -> R.string.room_meter_quiet to extra.success
         levelDbfs > METER_LOUD_DBFS -> R.string.meter_too_loud to extra.recording
         levelDbfs < METER_QUIET_DBFS -> R.string.meter_quiet to extra.warning
         else -> R.string.meter_good to extra.success

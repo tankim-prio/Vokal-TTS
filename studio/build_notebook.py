@@ -193,8 +193,13 @@ def kaggle_main() -> None:
         text, voice, _ = parse_job(JOB_BYTES)
         if voice.key == "en_us_mine":
             raise ValueError("Your own voice sample works only in Colab.")
+        own = None
+        own_job = json.loads(JOB_BYTES.decode("utf-8-sig")).get("own_bangla")
+        if isinstance(own_job, dict) and voice.engine == "bangla" and REPO_RE.fullmatch(str(own_job.get("repo", ""))):
+            say("Using your own voice (quick clone).")
+            own = own_bangla_reference(str(own_job["repo"]), str(own_job.get("token", "")))
         path, report = run(text, voice.label, None, job_quality(JOB_BYTES), out_dir=WORK_DIR + "/out",
-                           bangla_repo=job_bangla_repo(JOB_BYTES))
+                           bangla_repo=job_bangla_repo(JOB_BYTES), own_bangla=own)
         name = os.path.basename(path)
         shutil.move(path, os.path.join(KAGGLE_OUT, name))
         status = {"ok": True, "file": name, **report}
@@ -213,10 +218,45 @@ def kaggle_main() -> None:
 kaggle_main()
 """
 
+CREATE_RUNNER = """
+
+# ============================================================================================
+# Automatic Kaggle job: the Vokal TTS app fills in the job and runs this script to clean the
+# user's recordings and make a quick clone of their voice (section 9).
+# ============================================================================================
+import base64
+
+JOB_BYTES = base64.b64decode("__VOKAL_JOB__")
+KAGGLE_OUT = "/kaggle/working"
+
+
+def create_main() -> None:
+    status: Dict[str, object] = {"ok": False}
+    job: Dict[str, object] = {}
+    try:
+        job = json.loads(JOB_BYTES.decode("utf-8"))
+        if job.get("kind") != CREATE_JOB_KIND:
+            raise ValueError("This is not a voice-creation job.")
+        status = create_voice(job, KAGGLE_OUT)
+    except BaseException as problem:  # noqa: BLE001 - the app shows the message
+        status["ok"] = False
+        status["error"] = (str(problem) or problem.__class__.__name__)[-2000:]
+        say("Stopped: " + str(status["error"]))
+    finally:
+        status["job_id"] = job.get("job_id")
+        with open(os.path.join(KAGGLE_OUT, "vokal-report.json"), "w", encoding="utf-8") as handle:
+            json.dump(status, handle, ensure_ascii=False)
+
+
+create_main()
+"""
+
 # The app carries a copy, so the user can upload it to Colab when GitHub cannot be reached.
 APP_COPY = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "Vokal_Studio.ipynb")
 # The script the app sends to Kaggle; it replaces __VOKAL_JOB__ with the Base64 Studio file.
 APP_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "kaggle_runner.py")
+# The script that cleans the user's recordings and makes the quick clone.
+APP_CREATE_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "create_voice_runner.py")
 
 
 def runner() -> str:
@@ -237,3 +277,8 @@ if __name__ == "__main__":
     with open(APP_RUNNER, "w", encoding="utf-8") as handle:
         handle.write(runner())
     print("Wrote", os.path.normpath(APP_RUNNER))
+    with open(os.path.join(HERE, "vokal_studio.py"), encoding="utf-8") as handle:
+        engine = handle.read()
+    with open(APP_CREATE_RUNNER, "w", encoding="utf-8") as handle:
+        handle.write(engine + CREATE_RUNNER)
+    print("Wrote", os.path.normpath(APP_CREATE_RUNNER))

@@ -10,6 +10,7 @@ import java.util.UUID
  * - recordings/<voiceId>/sessions/   accepted training sessions
  * - recordings/<voiceId>/reference/  reference clips (never counted toward a package)
  * - recordings/<voiceId>/room/       room-sound samples, one per sitting (never counted)
+ * - recordings/<voiceId>/clone/      results of "Create my voice" (listening copies)
  * - consent/<voiceId>/               spoken consent, separate from training data
  * - cache/takes/                     the take being reviewed; deleted when discarded
  */
@@ -19,6 +20,8 @@ class VoiceStorage(private val filesDir: File, private val cacheDir: File) {
     fun sessionDir(voiceId: Long) = File(voiceDir(voiceId), "sessions")
     fun referenceDir(voiceId: Long) = File(voiceDir(voiceId), "reference")
     fun roomDir(voiceId: Long) = File(voiceDir(voiceId), "room")
+    /** Results of "Create my voice": before/after cleaning, the quick-clone sample and its reference. */
+    fun cloneDir(voiceId: Long) = File(voiceDir(voiceId), "clone")
     fun consentDir(voiceId: Long) = File(filesDir, "${AppFolders.CONSENT}/$voiceId")
 
     private val takesDir get() = File(cacheDir, "takes")

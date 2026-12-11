@@ -67,6 +67,16 @@ object StudioJob {
             append("}")
         }
 
+    /**
+     * Adds the user's own Bangla voice (quick clone in their private dataset) to a job for Kaggle only:
+     * it carries the Hugging Face token, so it never goes into the Studio file saved for Colab.
+     */
+    fun withOwnBangla(json: String, voice: StudioVoice, dataset: String?, token: String?): String {
+        if (voice.language != VoiceLanguage.BANGLA || !HuggingFace.isRepoId(dataset) || token.isNullOrBlank()) return json
+        require(json.endsWith("}"))
+        return json.dropLast(1) + ",\"own_bangla\":{\"repo\":" + quote(dataset!!) + ",\"token\":" + quote(token.trim()) + "}}"
+    }
+
     /** A JSON string literal; non-ASCII text (Bangla) is kept as UTF-8. */
     fun quote(value: String): String = buildString(value.length + 2) {
         append('"')

@@ -46,6 +46,7 @@ object Routes {
     const val VOICE_MICROPHONE = "voice/{voiceId}/microphone"
     const val VOICE_REFERENCE = "voice/{voiceId}/reference"
     const val VOICE_ROOM = "voice/{voiceId}/room"
+    const val VOICE_CREATE = "voice/{voiceId}/create"
     const val VOICE_SESSION = "voice/{voiceId}/session"
     const val VOICE_PROGRESS = "voice/{voiceId}"
 
@@ -64,6 +65,7 @@ object Routes {
     fun voiceMicrophone(voiceId: Long) = "voice/$voiceId/microphone"
     fun voiceReference(voiceId: Long) = "voice/$voiceId/reference"
     fun voiceRoom(voiceId: Long) = "voice/$voiceId/room"
+    fun voiceCreate(voiceId: Long) = "voice/$voiceId/create"
     fun voiceSession(voiceId: Long) = "voice/$voiceId/session"
     fun voiceProgress(voiceId: Long) = "voice/$voiceId"
 

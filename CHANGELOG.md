@@ -3,6 +3,22 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.11.0] — 2026-12-11
+### Added
+- **Create my voice (Bangla):** when a package is complete, "Create my voice" (on the voice page and right after
+  the last session). After you agree, your recordings go to a private folder in your own Hugging Face account,
+  Kaggle's free GPU removes your room sound and sudden noises, picks your clearest 6–14 seconds and makes a sample
+  in your voice. You hear **before cleaning**, **after cleaning** and **new words in your voice**, then save it.
+  Progress shows the real step (and how many recordings were sent); the Kaggle notebook is deleted when it ends.
+  "Delete online copy" removes the private folder.
+- **Studio speaks with your voice:** after saving, Studio's Bangla voices have "Speak with my own voice (quick
+  clone)" (Kaggle).
+- **Room sound level:** the room-sound screen shows a live level with words (quiet, good / some sound / loud).
+
+### Note
+- This is a quick clone from a short clip. The trained voice (your pronunciation and style) is the next step.
+  The Kaggle part has not run yet; the first real runs may find problems, shown on a red card.
+
 ## [0.10.17] — 2026-12-11
 ### Added
 - **Room sound before recording:** each time you sit down to record (first time, or after an hour's break),

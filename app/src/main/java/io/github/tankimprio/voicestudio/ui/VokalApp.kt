@@ -58,6 +58,7 @@ import io.github.tankimprio.voicestudio.ui.screens.projects.ProjectEditorScreen
 import io.github.tankimprio.voicestudio.ui.screens.projects.ProjectsScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ChoosePackageScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ConsentScreen
+import io.github.tankimprio.voicestudio.ui.screens.record.CreateVoiceScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.MicrophoneTestScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.RecordingLanguageScreen
 import io.github.tankimprio.voicestudio.ui.screens.record.ReferenceScreen
@@ -90,6 +91,7 @@ fun VokalApp(
     LaunchedEffect(Unit) {
         container.kaggleRunner
         container.banglaSetup
+        container.voiceCreation
     }
 
     val navController = rememberNavController()
@@ -339,9 +341,16 @@ private fun NavGraphBuilder.voiceGraph(nav: AppNavigator) {
             onContinue = { complete -> if (complete) nav.back() else nav.replace(Routes.voiceSession(id)) },
         )
     }
+    composable(Routes.VOICE_CREATE, arguments = voiceArg) { entry ->
+        CreateVoiceScreen(voiceId = entry.voiceId(), onOpen = nav::open, onBack = nav::back)
+    }
     composable(Routes.VOICE_SESSION, arguments = voiceArg) { entry ->
         val id = entry.voiceId()
-        SessionScreen(voiceId = id, onExit = { nav.replace(Routes.voiceProgress(id)) })
+        SessionScreen(
+            voiceId = id,
+            onExit = { nav.replace(Routes.voiceProgress(id)) },
+            onCreate = { nav.replace(Routes.voiceCreate(id)) },
+        )
     }
     composable(Routes.VOICE_PROGRESS, arguments = voiceArg) { entry ->
         VoiceProgressScreen(

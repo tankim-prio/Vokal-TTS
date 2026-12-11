@@ -50,6 +50,11 @@ Voice recordings are sensitive personal data. This document must always match wh
   access to audio files (READ_MEDIA_AUDIO, or READ_EXTERNAL_STORAGE on Android 12 and older) and then only
   looks for files named `vokal-studio-*` added after Start. Refusing is fine: the user can pick the file.
 - Sharing uses a FileProvider limited to `files/outputs/`; recordings, consent audio and voices can never be shared through it.
+- "Create my voice" (0.11.0) uploads one voice's sessions and room samples ONLY after the user taps "I agree,
+  start", to a private dataset in the user's own Hugging Face account (`<user>/vokal-my-voice-<id>`). A private
+  Kaggle notebook in the user's account (it carries the Hugging Face token) cleans them and is deleted when it
+  ends. Cleaned copies and the reference clip stay in that private dataset; "Delete online copy" deletes it.
+  Results to listen to are kept in `files/recordings/<voice>/clone/`.
 - Deleting a voice removes its recordings, reference clips, room-sound samples, consent record and consent audio.
   Files the user exported or uploaded elsewhere must be deleted separately (the app says so).
 - Stored on the phone only: theme, larger-text and language preferences, the Text-to-Speech draft,

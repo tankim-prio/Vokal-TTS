@@ -66,6 +66,8 @@ class KaggleRunner(
     /** The Bangla voice copy for Studio jobs (owner's setup or built in), or null for the backup voice. */
     private val banglaRepo: () -> String? = { null },
     private val notifier: SetupNotifier? = null,
+    /** The user's own Bangla voice for Studio (private dataset, Hugging Face token), or null. */
+    private val ownBangla: () -> Pair<String, String>? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -142,7 +144,12 @@ class KaggleRunner(
             try {
                 cancelling?.join() // a cancelled job's removal finishes before the next one is sent
                 val template = withContext(Dispatchers.IO) { context.assets.open(RUNNER).bufferedReader().use { it.readText() } }
-                val script = KaggleStudio.script(template, StudioJob.toJson(text, voice, quality = quality, jobId = jobId, banglaRepo = banglaRepo()))
+                val own = ownBangla()
+                val json = StudioJob.withOwnBangla(
+                    StudioJob.toJson(text, voice, quality = quality, jobId = jobId, banglaRepo = banglaRepo()),
+                    voice, own?.first, own?.second,
+                )
+                val script = KaggleStudio.script(template, json)
                 client.push(account, script)
                 prefs.edit().putBoolean(SENT, true).apply()
                 moveTo(KaggleStage.WAITING_FOR_GPU)

@@ -48,6 +48,12 @@ data class RecordedPassages(
 
 enum class SaveResult { SAVED, DUPLICATE, FILE_MISSING }
 
+/** A saved recording file with what is needed to send it for voice creation. */
+data class StoredRecording(val file: File, val passageId: String, val passageRevision: Int, val recordedAt: Long)
+
+/** Everything one voice has recorded, for "Create my voice". */
+data class VoiceRecordings(val language: RecordingLanguage, val sessions: List<StoredRecording>, val rooms: List<StoredRecording>)
+
 private const val ROOM_PASSAGE_ID = "room"
 
 class VoiceRepository(
@@ -221,6 +227,21 @@ class VoiceRepository(
             throw e
         }
         return SaveResult.SAVED
+    }
+
+    /** The voice's saved sessions and room-sound samples, oldest first; files that went missing are left out. */
+    suspend fun recordingsFor(id: Long): VoiceRecordings? {
+        val profile = dao.profile(id) ?: return null
+        val language = RecordingLanguage.fromCode(profile.language) ?: return null
+        val rows = dao.recordings(id)
+        fun list(kind: String, dir: File) = rows.filter { it.kind == kind }
+            .map { StoredRecording(File(dir, it.fileName), it.passageId, it.passageRevision, it.createdAt) }
+            .filter { it.file.isFile }
+        return VoiceRecordings(
+            language,
+            list(VoiceRecordingEntity.KIND_SESSION, storage.sessionDir(id)),
+            list(VoiceRecordingEntity.KIND_ROOM, storage.roomDir(id)),
+        )
     }
 
     /** Removes the voice, every recording, the consent record and its audio (spec section 57). */

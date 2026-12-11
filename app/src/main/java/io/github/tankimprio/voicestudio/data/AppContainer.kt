@@ -6,6 +6,9 @@ import io.github.tankimprio.voicestudio.VokalConfig
 import io.github.tankimprio.voicestudio.ai.BanglaColabSetup
 import io.github.tankimprio.voicestudio.ai.BanglaSetupRunner
 import io.github.tankimprio.voicestudio.ai.BanglaVoiceStore
+import io.github.tankimprio.voicestudio.ai.HuggingFaceUploader
+import io.github.tankimprio.voicestudio.ai.OwnVoiceStore
+import io.github.tankimprio.voicestudio.ai.VoiceCreationRunner
 import io.github.tankimprio.voicestudio.ai.ColabAccountStore
 import io.github.tankimprio.voicestudio.ai.ConnectProgressStore
 import io.github.tankimprio.voicestudio.ai.HuggingFaceAccountStore
@@ -65,7 +68,13 @@ class AppContainer(context: Context) {
     val kaggleClient: KaggleClient by lazy { KaggleClient() }
 
     /** Runs automatic Studio jobs on the user's Kaggle account; lives as long as the app. */
-    val kaggleRunner: KaggleRunner by lazy { KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio, { banglaVoice.repo }, notifier) }
+    val kaggleRunner: KaggleRunner by lazy {
+        KaggleRunner(appContext, kaggleAccounts, kaggleClient, studio, { banglaVoice.repo }, notifier, {
+            val dataset = ownVoices.studioChoice()
+            val token = huggingFaceAccounts.account.value?.token
+            if (dataset != null && token != null) dataset to token else null
+        })
+    }
 
     /** The Hugging Face account (signed in or a pasted token), encrypted on this phone. */
     val huggingFaceAccounts: HuggingFaceAccountStore by lazy { HuggingFaceAccountStore(appContext) }
@@ -91,6 +100,15 @@ class AppContainer(context: Context) {
     val banglaColab: BanglaColabSetup by lazy { BanglaColabSetup(huggingFaceAccounts, huggingFaceClient, banglaVoice, connectProgress) }
     val banglaSetup: BanglaSetupRunner by lazy {
         BanglaSetupRunner(appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, banglaVoice, notifier)
+    }
+
+    /** "Create my voice": the user's own voices and the job that cleans the recordings and makes a quick clone. */
+    val ownVoices: OwnVoiceStore by lazy { OwnVoiceStore(appContext) }
+    val voiceCreation: VoiceCreationRunner by lazy {
+        VoiceCreationRunner(
+            appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, HuggingFaceUploader(), voices, passages,
+            voiceStorage, ownVoices, { banglaVoice.repo },
+        )
     }
 
     /** Adds audio made in the free Colab Studio to the History. */
