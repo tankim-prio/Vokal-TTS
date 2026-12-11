@@ -107,7 +107,7 @@ class AppContainer(context: Context) {
     val voiceCreation: VoiceCreationRunner by lazy {
         VoiceCreationRunner(
             appContext, kaggleAccounts, huggingFaceAccounts, kaggleClient, HuggingFaceUploader(), voices, passages,
-            voiceStorage, ownVoices, { banglaVoice.repo },
+            voiceStorage, ownVoices, voicePacks, { banglaVoice.repo },
         )
     }
 

@@ -85,7 +85,7 @@ fun VoiceProgressScreen(voiceId: Long, onOpen: (String) -> Unit, onHome: () -> U
         val summary = voice
         if (summary != null) {
             VokalCard {
-                Text(voiceTitle(summary.recordingPackage, summary.language), style = MaterialTheme.typography.titleLarge)
+                Text(summary.name.ifBlank { voiceTitle(summary.recordingPackage, summary.language) }, style = MaterialTheme.typography.titleLarge)
                 Text(
                     stringResource(
                         R.string.progress_big,

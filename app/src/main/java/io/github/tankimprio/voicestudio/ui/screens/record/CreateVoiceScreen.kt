@@ -28,6 +28,8 @@ import io.github.tankimprio.voicestudio.ai.BanglaSetupRun
 import io.github.tankimprio.voicestudio.ai.OwnVoiceStore
 import io.github.tankimprio.voicestudio.ai.VoiceCreationRun
 import io.github.tankimprio.voicestudio.ai.VoiceCreationRunner
+import io.github.tankimprio.voicestudio.ai.VoiceTask
+import io.github.tankimprio.voicestudio.domain.voice.OfflineVoice
 import io.github.tankimprio.voicestudio.audio.AudioPlayer
 import io.github.tankimprio.voicestudio.data.VoiceRepository
 import io.github.tankimprio.voicestudio.data.VoiceSummary
@@ -116,7 +118,9 @@ fun CreateVoiceScreen(voiceId: Long, onOpen: (String) -> Unit, onBack: () -> Uni
         state is VoiceCreationRun.Failed && state.voiceId == voiceId ->
             VokalPage(title = stringResource(R.string.cv_title), description = stringResource(R.string.cv_failed)) {
                 SetupProblemCard(BanglaSetupRun.Failed(state.problem, state.detail, state.stage))
-                PrimaryButton(stringResource(R.string.kaggle_try_again), { runner.start(voiceId) }, modifier = Modifier.fillMaxWidth())
+                PrimaryButton(stringResource(R.string.kaggle_try_again), {
+                    if (state.task == VoiceTask.OFFLINE) runner.train(voiceId) else runner.start(voiceId)
+                }, modifier = Modifier.fillMaxWidth())
                 SecondaryButton(stringResource(R.string.action_back), {
                     runner.dismiss()
                     onBack()
@@ -149,6 +153,19 @@ fun CreateVoiceScreen(voiceId: Long, onOpen: (String) -> Unit, onBack: () -> Uni
                 model.player.stop()
                 runner.start(voiceId)
             }, enabled = run !is VoiceCreationRun.Working, modifier = Modifier.fillMaxWidth())
+            OfflineVoiceCard(
+                voice = voice,
+                justAdded = state is VoiceCreationRun.Done && state.voiceId == voiceId && state.task == VoiceTask.OFFLINE,
+                busy = run is VoiceCreationRun.Working,
+                onTrain = {
+                    model.player.stop()
+                    runner.train(voiceId)
+                },
+                onOpenPhone = {
+                    runner.dismiss()
+                    onOpen(Routes.GENERATE_PHONE)
+                },
+            )
             DeleteOnline(model, voiceId)
         }
         else -> VokalPage(title = stringResource(R.string.cv_title), description = stringResource(R.string.cv_subtitle)) {
@@ -181,18 +198,42 @@ fun CreateVoiceScreen(voiceId: Long, onOpen: (String) -> Unit, onBack: () -> Uni
     }
 }
 
+/** The offline voice: trained on Kaggle, then it works in "In this phone" without internet. */
+@Composable
+private fun OfflineVoiceCard(voice: VoiceSummary?, justAdded: Boolean, busy: Boolean, onTrain: () -> Unit, onOpenPhone: () -> Unit) {
+    VokalCard(title = stringResource(R.string.ov_title)) {
+        if (justAdded) {
+            StatusRow(stringResource(R.string.ov_title), stringResource(R.string.ov_added), StatusKind.Ok)
+            PrimaryButton(stringResource(R.string.ov_open_phone), onOpenPhone, icon = VokalIcons.Waveform, modifier = Modifier.fillMaxWidth())
+            return@VokalCard
+        }
+        Text(stringResource(R.string.ov_body), style = MaterialTheme.typography.bodyMedium)
+        voice?.let {
+            val minutes = OfflineVoice.trainMinutes(it.recordingPackage)
+            Text(
+                stringResource(R.string.ov_time, minutes / 60f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (it.recordingPackage.targetMinutes < 20) InfoNote(stringResource(R.string.ov_small_package), tone = NoteTone.Warning)
+        }
+        SecondaryButton(stringResource(R.string.ov_start), onTrain, icon = VokalIcons.Sparkle, enabled = !busy, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 @Composable
 private fun Progress(state: VoiceCreationRun.Working, onStop: () -> Unit) {
     var confirmStop by rememberSaveable { mutableStateOf(false) }
+    val offline = state.task == VoiceTask.OFFLINE
     val steps = listOf(
-        stringResource(R.string.cv_step_upload),
+        stringResource(if (offline) R.string.ov_step_send else R.string.cv_step_upload),
         stringResource(R.string.bs_stage_gpu),
-        stringResource(R.string.cv_step_work),
-        stringResource(R.string.bs_stage_finish),
+        stringResource(if (offline) R.string.ov_step_train else R.string.cv_step_work),
+        stringResource(if (offline) R.string.ov_step_phone else R.string.bs_stage_finish),
     )
     val current = (state.step - 1).coerceIn(0, steps.size - 1)
     VokalPage(
-        title = stringResource(R.string.cv_running_title),
+        title = stringResource(if (offline) R.string.ov_running_title else R.string.cv_running_title),
         description = stringResource(R.string.bs_step_of, current + 1, steps.size, steps[current]),
     ) {
         StepBar(steps.size, current)
@@ -206,10 +247,10 @@ private fun Progress(state: VoiceCreationRun.Working, onStop: () -> Unit) {
             Text(stringResource(R.string.bs_stage_gpu_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.step == 3) {
-            Text(stringResource(R.string.cv_step_work_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (offline) R.string.ov_step_train_detail else R.string.cv_step_work_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (state.offline) InfoNote(stringResource(R.string.kaggle_offline), tone = NoteTone.Warning)
-        InfoNote(stringResource(if (state.step == 1) R.string.cv_stay_upload else R.string.bs_leave))
+        InfoNote(stringResource(if (state.step == 1 && !offline) R.string.cv_stay_upload else R.string.bs_leave))
         SecondaryButton(stringResource(R.string.cv_stop), { confirmStop = true }, modifier = Modifier.fillMaxWidth())
     }
     if (confirmStop) {

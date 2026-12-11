@@ -251,5 +251,6 @@ private fun voiceSubtitle(item: VoiceItem): String {
     } else {
         stringResource(R.string.voice_single_speaker)
     }
+    if (item.pack.voiceProfileId != null) return stringResource(R.string.voice_mine_subtitle, language)
     return "$language$where · $speakers"
 }

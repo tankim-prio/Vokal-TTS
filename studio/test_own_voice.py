@@ -72,3 +72,19 @@ def test_runners_are_built():
     studio = open(os.path.join(assets, "kaggle_runner.py"), encoding="utf-8").read()
     assert "create_main()" in create and "__VOKAL_JOB__" in create
     assert "own_bangla=own" in studio
+
+
+def test_sentences_become_training_segments(monkeypatch):
+    fake_librosa(monkeypatch, [[0, 2000], [2400, 4000]])
+    parts = vs.sentence_segments(np.zeros(4000), RATE, "ক ক ক ক ক। খ খ খ খ।")
+    assert [words for _, words in parts] == ["ক ক ক ক ক।", "খ খ খ খ।"]
+
+
+def test_too_long_single_sentence_is_left_out():
+    assert vs.sentence_segments(np.zeros(20 * RATE), RATE, "একটি বাক্য।") == []
+
+
+def test_offline_runner_is_built():
+    here = os.path.dirname(__file__)
+    script = open(os.path.join(here, "..", "app", "src", "main", "assets", "studio", "train_offline_runner.py"), encoding="utf-8").read()
+    assert "train_offline(job, KAGGLE_OUT)" in script and "TRAIN_JOB_KIND" in script

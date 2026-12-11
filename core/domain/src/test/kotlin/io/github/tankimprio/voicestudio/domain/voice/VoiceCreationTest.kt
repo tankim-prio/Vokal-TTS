@@ -66,3 +66,24 @@ class OwnBanglaJobTest {
         assertEquals(base, job.withOwnBangla(base, bangla, "me/vokal-my-voice-1", null))
     }
 }
+
+class OfflineVoiceTest {
+    @Test
+    fun biggerPackagesTrainLongerWithinKagglesLimit() {
+        val minutes = io.github.tankimprio.voicestudio.domain.recording.RecordingPackage.entries.map { OfflineVoice.trainMinutes(it) }
+        assertEquals(minutes.sorted(), minutes)
+        assertTrue(minutes.all { it in 60..300 })
+        assertTrue(OfflineVoice.giveUpAfterMs(300) < 12 * 60 * 60_000L)
+    }
+
+    @Test
+    fun versionsAreNamed() {
+        assertEquals("আমার কণ্ঠ ১ · v2", OfflineVoice.packName(" আমার কণ্ঠ ১ ", 2))
+    }
+
+    @Test
+    fun jobCarriesTheTrainingTime() {
+        val json = OfflineVoice.jobJson("j", "me/vokal-my-voice-1", "t", 90)
+        assertTrue(json.contains("\"kind\":\"train_offline\"") && json.endsWith("\"train_minutes\":90}"))
+    }
+}

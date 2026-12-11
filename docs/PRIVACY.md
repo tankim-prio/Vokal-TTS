@@ -55,6 +55,9 @@ Voice recordings are sensitive personal data. This document must always match wh
   Kaggle notebook in the user's account (it carries the Hugging Face token) cleans them and is deleted when it
   ends. Cleaned copies and the reference clip stay in that private dataset; "Delete online copy" deletes it.
   Results to listen to are kept in `files/recordings/<voice>/clone/`.
+- Offline voice (0.12.0): the private Kaggle notebook downloads the cleaned recordings from the user's private
+  dataset, trains the voice, and the app downloads the finished voice package into `files/voice-packs/`. A copy of
+  the package is kept in the same private dataset (`offline/`). The notebook is deleted when it ends.
 - Deleting a voice removes its recordings, reference clips, room-sound samples, consent record and consent audio.
   Files the user exported or uploaded elsewhere must be deleted separately (the app says so).
 - Stored on the phone only: theme, larger-text and language preferences, the Text-to-Speech draft,

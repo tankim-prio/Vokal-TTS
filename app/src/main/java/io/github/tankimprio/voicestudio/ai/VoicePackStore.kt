@@ -65,8 +65,13 @@ class VoicePackStore(
             } else {
                 languageCache.getOrPut(pack.id) { detectFromTokens(pack) }
             }
-            VoiceItem(pack, description.displayName, language, description.region)
-        }
+            // The user's own trained voices keep the name they gave them and come first.
+            if (pack.voiceProfileId != null) {
+                VoiceItem(pack, pack.name, language, null)
+            } else {
+                VoiceItem(pack, description.displayName, language, description.region)
+            }
+        }.sortedByDescending { it.pack.voiceProfileId != null }
     }.flowOn(Dispatchers.IO)
 
     private fun detectFromTokens(pack: VoicePackEntity): VoiceLanguage = try {
@@ -91,12 +96,20 @@ class VoicePackStore(
 
     suspend fun import(resolver: ContentResolver, uri: Uri, profileId: Long? = null): ImportResult {
         val displayName = withContext(Dispatchers.IO) { displayName(resolver, uri) } ?: DEFAULT_NAME
+        return importFrom(displayName, profileId) { resolver.openInputStream(uri) }
+    }
+
+    /** Imports a package made by the app itself (the user's offline voice), named [name] and linked to its voice. */
+    suspend fun importFile(file: File, name: String, profileId: Long): ImportResult =
+        importFrom(name, profileId) { file.inputStream() }
+
+    private suspend fun importFrom(displayName: String, profileId: Long?, open: () -> InputStream?): ImportResult {
         if (root.apply { mkdirs() }.usableSpace < MIN_FREE_BYTES) return ImportResult.Problem(ImportProblem.NOT_ENOUGH_SPACE)
         val folderName = UUID.randomUUID().toString()
         val target = File(root, folderName)
         try {
             val extracted = withContext(Dispatchers.IO) {
-                val input = resolver.openInputStream(uri) ?: return@withContext null
+                val input = open() ?: return@withContext null
                 input.use { extract(BufferedInputStream(it), target) }
             } ?: return fail(target, ImportProblem.FAILED)
             if (extracted.isEmpty()) return fail(target, ImportProblem.NOT_AN_ARCHIVE)
@@ -119,7 +132,7 @@ class VoicePackStore(
                 return fail(target, ImportProblem.CANNOT_LOAD)
             }
             val pack = VoicePackEntity(
-                name = cleanName(displayName),
+                name = if (profileId != null) displayName.trim().take(NAME_MAX) else cleanName(displayName),
                 folder = folderName,
                 modelPath = layout.model,
                 tokensPath = layout.tokens,

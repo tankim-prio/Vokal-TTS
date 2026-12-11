@@ -1572,6 +1572,203 @@ def own_bangla_reference(repo: str, token: str) -> Tuple[str, str]:
 
 
 # ============================================================================================
+# 10. The user's offline voice: a small Piper (VITS) model trained on the cleaned recordings,
+#     exported for sherpa-onnx so it runs on the phone without internet (Kaggle only)
+# ============================================================================================
+
+TRAIN_JOB_KIND = "train_offline"
+PIPER_ENV = f"{WORK_DIR}/piper-env"
+PIPER_DIR = f"{WORK_DIR}/piper"
+PIPER_TAG = "v1.2.0"
+# piper_train needs torch < 2 and pytorch-lightning 1.7; frozen at a date like the other environments.
+PIPER_EXCLUDE_NEWER = "2024-01-01T00:00:00Z"
+PIPER_PACKAGES = (
+    "torch==1.13.1", "pytorch-lightning==1.7.7", "torchmetrics==0.11.4", "piper-phonemize==1.1.0",
+    "librosa==0.10.1", "numpy==1.24.4", "cython==0.29.36", "onnx==1.14.1", "onnxruntime==1.16.3",
+    "soundfile", "setuptools<70",
+)
+PIPER_RATE = 22_050
+PIPER_BASE_REPO = "rhasspy/piper-checkpoints"
+PIPER_BASE_PREFIX = "en/en_US/lessac/medium/"
+PACK_DIR_NAME = "vits-piper-bn_BD-vokal-medium"
+SEGMENT_MIN_S, SEGMENT_MAX_S = 0.8, 15.0
+MIN_SEGMENTS = 20
+SHERPA_META = """
+import json, sys
+import onnx
+model_path, config_path, tokens_path = sys.argv[1:4]
+config = json.load(open(config_path, encoding="utf-8"))
+model = onnx.load(model_path)
+meta = {"model_type": "vits", "comment": "piper", "language": "Bengali", "voice": config["espeak"]["voice"],
+        "has_espeak": 1, "n_speakers": config["num_speakers"], "sample_rate": config["audio"]["sample_rate"]}
+for key, value in meta.items():
+    item = model.metadata_props.add()
+    item.key, item.value = key, str(value)
+onnx.save(model, model_path)
+with open(tokens_path, "w", encoding="utf-8") as handle:
+    for symbol, ids in config["phoneme_id_map"].items():
+        handle.write(f"{symbol} {ids[0]}\\n")
+import piper_phonemize, os
+print(os.path.join(os.path.dirname(piper_phonemize.__file__), "espeak-ng-data"))
+"""
+
+
+def sentence_segments(audio: np.ndarray, rate: int, text: str) -> List[Tuple[np.ndarray, str]]:
+    """One recording cut into its sentences (0.8-15 s each); empty when they cannot be matched."""
+    sentences = own_sentences(text)
+    if len(sentences) == 1:
+        spans: Optional[List[Tuple[int, int]]] = [(0, audio.size)]
+    else:
+        spans = sentence_spans(audio, rate, sentences)
+    if not spans:
+        return []
+    pad = int(0.05 * rate)
+    found = []
+    for (start, end), words in zip(spans, sentences):
+        piece = audio[max(start - pad, 0): end + pad]
+        if SEGMENT_MIN_S <= piece.size / rate <= SEGMENT_MAX_S:
+            found.append((piece, words))
+    return found
+
+
+def _piper_ready() -> str:
+    """Prepares Piper's training code in its own environment; returns its Python."""
+    python = f"{PIPER_ENV}/bin/python"
+    if os.path.exists(f"{PIPER_ENV}/.vokal-ready"):
+        return python
+    say("Preparing the training tools (once, about 5 minutes)...")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    subprocess.run(["uv", "venv", "-q", "--python", "3.10", PIPER_ENV], check=True)
+    subprocess.run(["uv", "pip", "install", "-q", "--exclude-newer", PIPER_EXCLUDE_NEWER, "--python", python,
+                    *PIPER_PACKAGES], check=True)
+    if not os.path.isdir(PIPER_DIR):
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", PIPER_TAG,
+                        "https://github.com/rhasspy/piper", PIPER_DIR], check=True)
+    align = f"{PIPER_DIR}/src/python/piper_train/vits/monotonic_align"
+    os.makedirs(f"{align}/monotonic_align", exist_ok=True)
+    subprocess.run([f"{PIPER_ENV}/bin/cythonize", "-i", "core.pyx"], cwd=align, check=True)
+    for name in os.listdir(align):
+        if name.startswith("core") and name.endswith(".so"):
+            shutil.move(f"{align}/{name}", f"{align}/monotonic_align/{name}")
+    subprocess.run([python, "-c", "import piper_train, piper_phonemize, pytorch_lightning"], check=True,
+                   env=_piper_env())
+    open(f"{PIPER_ENV}/.vokal-ready", "w").close()
+    return python
+
+
+def _piper_env() -> Dict[str, str]:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = f"{PIPER_DIR}/src/python"
+    return env
+
+
+def _newest_checkpoint(folder: str) -> Optional[str]:
+    found = []
+    for root, _, files in os.walk(folder):
+        found += [os.path.join(root, f) for f in files if f.endswith(".ckpt")]
+    return max(found, key=os.path.getmtime) if found else None
+
+
+def train_offline(job: Dict[str, object], out: str) -> Dict[str, object]:
+    """Trains the offline voice and writes a sherpa-onnx voice package for the phone."""
+    from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+
+    report: Dict[str, object] = {"ok": False}
+    _stage(report, "check")
+    require_gpu()
+    token, repo = str(job["hf_token"]), str(job["dataset"])
+    if not REPO_RE.fullmatch(repo):
+        raise ValueError("The recordings folder name is not valid.")
+    minutes = max(10, min(int(job.get("train_minutes") or 90), 330))
+
+    _stage(report, "download")
+    data = snapshot_download(repo, repo_type="dataset", token=token, local_dir=f"{WORK_DIR}/my-voice",
+                             allow_patterns=["cleaned/*"])
+    meta_path = f"{data}/cleaned/metadata.jsonl"
+    if not os.path.exists(meta_path):
+        raise ValueError("No cleaned recordings yet: run 'Create my voice' first.")
+
+    _stage(report, "segments")
+    dataset = f"{WORK_DIR}/piper-data"
+    shutil.rmtree(dataset, ignore_errors=True)
+    os.makedirs(f"{dataset}/wav")
+    rows = []
+    with open(meta_path, encoding="utf-8") as handle:
+        entries = [json.loads(line) for line in handle if line.strip()]
+    for index, entry in enumerate(entries):
+        audio = _load(f"{data}/{entry['audio']}", PIPER_RATE)
+        for part, (piece, words) in enumerate(sentence_segments(audio, PIPER_RATE, str(entry.get("text", "")))):
+            name = f"s{index:04d}_{part:02d}"
+            write_wav(f"{dataset}/wav/{name}.wav", piece, PIPER_RATE)
+            rows.append(f"{name}|{words.replace('|', ' ')}")
+    report["segments"] = len(rows)
+    if len(rows) < MIN_SEGMENTS:
+        raise RuntimeError(f"Only {len(rows)} sentences could be matched to their words; at least {MIN_SEGMENTS} are needed.")
+    with open(f"{dataset}/metadata.csv", "w", encoding="utf-8") as handle:
+        handle.write("\n".join(rows) + "\n")
+
+    _stage(report, "prepare")
+    python = _piper_ready()
+    env = _piper_env()
+    train_dir = f"{WORK_DIR}/piper-train"
+    shutil.rmtree(train_dir, ignore_errors=True)
+    subprocess.run([python, "-m", "piper_train.preprocess", "--language", "bn", "--input-dir", dataset,
+                    "--output-dir", train_dir, "--dataset-format", "ljspeech", "--single-speaker",
+                    "--sample-rate", str(PIPER_RATE)], check=True, env=env)
+    names = [f for f in HfApi().list_repo_files(PIPER_BASE_REPO)
+             if f.startswith(PIPER_BASE_PREFIX) and f.endswith(".ckpt")]
+    if not names:
+        raise RuntimeError("The starting voice for training was not found.")
+    base = hf_hub_download(PIPER_BASE_REPO, sorted(names)[-1])
+    epoch_match = re.search(r"epoch=(\d+)", os.path.basename(base))
+    base_epoch = int(epoch_match.group(1)) if epoch_match else 0
+
+    _stage(report, "train")
+    say(f"Training your offline voice for about {minutes} minutes...")
+    command = [python, "-m", "piper_train", "--dataset-dir", train_dir, "--accelerator", "gpu", "--devices", "1",
+               "--batch-size", "16", "--validation-split", "0.0", "--num-test-examples", "0",
+               "--max_epochs", str(base_epoch + 100_000), "--resume_from_checkpoint", base,
+               "--checkpoint-epochs", "10", "--precision", "32", "--quality", "medium"]
+    process = subprocess.Popen(command, env=env)
+    try:
+        process.wait(timeout=minutes * 60)
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        process.wait(timeout=300)
+    checkpoint = _newest_checkpoint(f"{train_dir}/lightning_logs")
+    if checkpoint is None:
+        raise RuntimeError("Training stopped before it saved anything.")
+    report["minutes_trained"] = minutes
+    report["checkpoint"] = os.path.basename(checkpoint)
+
+    _stage(report, "export")
+    pack = f"{WORK_DIR}/{PACK_DIR_NAME}"
+    shutil.rmtree(pack, ignore_errors=True)
+    os.makedirs(pack)
+    model = f"{pack}/bn_BD-vokal-medium.onnx"
+    subprocess.run([python, "-m", "piper_train.export_onnx", checkpoint, model], check=True, env=env)
+    shutil.copyfile(f"{train_dir}/config.json", f"{model}.json")
+    with open(f"{WORK_DIR}/sherpa_meta.py", "w") as handle:
+        handle.write(SHERPA_META)
+    espeak = subprocess.run([python, f"{WORK_DIR}/sherpa_meta.py", model, f"{model}.json", f"{pack}/tokens.txt"],
+                            check=True, env=env, capture_output=True, text=True).stdout.strip().splitlines()[-1]
+    shutil.copytree(espeak, f"{pack}/espeak-ng-data")
+    archive = f"{out}/{PACK_DIR_NAME}.tar.bz2"
+    subprocess.run(["tar", "-cjf", archive, "-C", WORK_DIR, PACK_DIR_NAME], check=True)
+    report["archive_mb"] = round(os.path.getsize(archive) / 1e6, 1)
+
+    _stage(report, "upload")
+    try:  # a backup of the model in the private dataset, so it can be put on a phone again
+        HfApi(token=token).upload_file(path_or_fileobj=archive, path_in_repo=f"offline/{job.get('job_id')}.tar.bz2",
+                                       repo_id=repo, repo_type="dataset", commit_message="Offline voice (Vokal TTS)")
+    except Exception as error:  # the phone still gets the voice from the Kaggle output
+        say(f"Backup to Hugging Face skipped ({error}).")
+    report["ok"] = True
+    _stage(report, "done")
+    return report
+
+
+# ============================================================================================
 # Automatic Kaggle job: the Vokal TTS app fills in the Studio file and runs this script.
 # ============================================================================================
 import base64

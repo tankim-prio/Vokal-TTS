@@ -86,3 +86,42 @@ object VoiceCreation {
         else -> 4
     }
 }
+
+/**
+ * The offline voice (owner decision 2026-12-11): a small Piper (VITS) model fine-tuned on Kaggle
+ * from the cleaned recordings, exported for sherpa-onnx and imported into "In this phone".
+ * It is a trained voice, unlike the quick clone.
+ */
+object OfflineVoice {
+    const val KERNEL_SLUG = "vokal-my-offline-voice"
+    const val KERNEL_TITLE = "Vokal My Offline Voice"
+    const val RUNNER_ASSET = "studio/train_offline_runner.py"
+    const val JOB_KIND = "train_offline"
+    const val ARCHIVE = "vits-piper-bn_BD-vokal-medium.tar.bz2"
+    const val MAX_ARCHIVE_BYTES = 150_000_000L
+
+    /** Kaggle stops a notebook after 12 hours; training gets a fixed share of that, by package size. */
+    fun trainMinutes(pkg: io.github.tankimprio.voicestudio.domain.recording.RecordingPackage): Int =
+        when (pkg.targetMinutes) {
+            in 0..5 -> 90
+            in 6..10 -> 120
+            in 11..20 -> 180
+            in 21..30 -> 240
+            else -> 300
+        }
+
+    /** The whole job may take the training time plus setup, export and the wait for a GPU. */
+    fun giveUpAfterMs(trainMinutes: Int): Long = (trainMinutes + 6 * 60) * 60_000L
+
+    /** "My voice 1 · v2": every training makes a new version; earlier ones are kept. */
+    fun packName(voiceName: String, version: Int): String = "${voiceName.trim()} · v$version"
+
+    fun jobJson(jobId: String, dataset: String, hfToken: String, trainMinutes: Int): String = buildString {
+        append("{\"app\":\"vokal-tts\",\"kind\":\"").append(JOB_KIND).append('"')
+        append(",\"job_id\":").append(StudioJob.quote(jobId))
+        append(",\"dataset\":").append(StudioJob.quote(dataset))
+        append(",\"hf_token\":").append(StudioJob.quote(hfToken))
+        append(",\"train_minutes\":").append(trainMinutes)
+        append('}')
+    }
+}

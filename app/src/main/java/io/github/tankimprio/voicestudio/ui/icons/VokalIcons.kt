@@ -73,6 +73,7 @@ object VokalIcons {
             moveTo(9f, 12f); lineTo(11f, 14f); lineTo(15f, 10f)
         }
     }
+    val Edit by lazy { icon("edit") { moveTo(4f, 20f); lineTo(8.5f, 19f); lineTo(19f, 8.5f); lineTo(15.5f, 5f); lineTo(5f, 15.5f); close(); line(13.5f, 7f, 17f, 10.5f) } }
     val Trash by lazy { icon("trash") { line(4f, 7f, 20f, 7f); moveTo(9f, 7f); verticalLineTo(4f); horizontalLineTo(15f); verticalLineTo(7f); moveTo(6f, 7f); lineTo(7f, 20f); horizontalLineTo(17f); lineTo(18f, 7f); line(10f, 11f, 10f, 16f); line(14f, 11f, 14f, 16f) } }
     val Flag by lazy { icon("flag") { line(5f, 21f, 5f, 4f); moveTo(5f, 4f); horizontalLineTo(17f); lineTo(15f, 8f); lineTo(17f, 12f); horizontalLineTo(5f) } }
     val Help by lazy {

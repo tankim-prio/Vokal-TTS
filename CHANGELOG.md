@@ -3,6 +3,19 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.12.0] — 2026-12-11
+### Added
+- **Voice names:** name a voice when you start it (suggested "My voice 1"); change it any time with ✏️ in My Voices.
+  Finished voices show **Create voice** on their card.
+- **Offline voice:** on the "Create my voice" page, **Train offline voice** trains a small voice on your cleaned
+  recordings with Kaggle's free GPU (about 1.5–5 hours by package, estimate). When it finishes it is added to
+  **Generate → In this phone** under your voice's name ("My voice 1 · v1"), listed first, and works without
+  internet. Training again makes a new version; old ones are kept.
+
+### Not yet
+- The trained Studio voice (IndicF5) comes after the offline training has run on Kaggle.
+- Neither training has run on Kaggle yet; the first runs may find problems (shown on a red card).
+
 ## [0.11.0] — 2026-12-11
 ### Added
 - **Create my voice (Bangla):** when a package is complete, "Create my voice" (on the voice page and right after

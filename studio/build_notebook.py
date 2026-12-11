@@ -251,11 +251,17 @@ def create_main() -> None:
 create_main()
 """
 
+TRAIN_RUNNER = CREATE_RUNNER.replace("create_voice(job, KAGGLE_OUT)", "train_offline(job, KAGGLE_OUT)").replace(
+    "CREATE_JOB_KIND", "TRAIN_JOB_KIND").replace("a voice-creation job", "an offline-voice job").replace(
+    "clean the\n# user's recordings and make a quick clone of their voice (section 9).",
+    "train the\n# user's offline voice (section 10).")
+
 # The app carries a copy, so the user can upload it to Colab when GitHub cannot be reached.
 APP_COPY = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "Vokal_Studio.ipynb")
 # The script the app sends to Kaggle; it replaces __VOKAL_JOB__ with the Base64 Studio file.
 APP_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "kaggle_runner.py")
-# The script that cleans the user's recordings and makes the quick clone.
+# The scripts that clean the recordings / make the quick clone, and train the offline voice.
+APP_TRAIN_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "train_offline_runner.py")
 APP_CREATE_RUNNER = os.path.join(HERE, "..", "app", "src", "main", "assets", "studio", "create_voice_runner.py")
 
 
@@ -282,3 +288,6 @@ if __name__ == "__main__":
     with open(APP_CREATE_RUNNER, "w", encoding="utf-8") as handle:
         handle.write(engine + CREATE_RUNNER)
     print("Wrote", os.path.normpath(APP_CREATE_RUNNER))
+    with open(APP_TRAIN_RUNNER, "w", encoding="utf-8") as handle:
+        handle.write(engine + TRAIN_RUNNER)
+    print("Wrote", os.path.normpath(APP_TRAIN_RUNNER))

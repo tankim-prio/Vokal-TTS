@@ -203,7 +203,7 @@ fun VoiceFilesCard() {
 }
 
 @Composable
-private fun RenameVoiceDialog(current: String, onRename: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun RenameVoiceDialog(current: String, onRename: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(current) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,

@@ -16,6 +16,7 @@ import io.github.tankimprio.voicestudio.domain.script.PassageCategory
 import io.github.tankimprio.voicestudio.domain.script.RecordingLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -55,6 +56,9 @@ data class StoredRecording(val file: File, val passageId: String, val passageRev
 data class VoiceRecordings(val language: RecordingLanguage, val sessions: List<StoredRecording>, val rooms: List<StoredRecording>)
 
 private const val ROOM_PASSAGE_ID = "room"
+const val VOICE_NAME_MAX = 40
+
+private fun cleanName(name: String) = name.trim().replace(Regex("\\s+"), " ").take(VOICE_NAME_MAX)
 
 class VoiceRepository(
     private val db: VokalDatabase,
@@ -97,11 +101,12 @@ class VoiceRepository(
         pkg: RecordingPackage,
         statement: ConsentStatement,
         consentTake: RecordedTake,
+        name: String = "",
     ): Long {
         val time = now()
         val id = dao.insertProfile(
             VoiceProfileEntity(
-                name = "",
+                name = cleanName(name),
                 language = language.code,
                 packageId = pkg.storageId,
                 createdAt = time,
@@ -228,6 +233,12 @@ class VoiceRepository(
         }
         return SaveResult.SAVED
     }
+
+    /** Renames a voice; the name is what the user sees everywhere (My Voices, Studio, In this phone). */
+    suspend fun renameVoice(id: Long, name: String) = dao.rename(id, cleanName(name), now())
+
+    /** Number of voices, for the suggested name of a new one. */
+    suspend fun voiceCount(): Int = dao.observeProfiles().first().size
 
     /** The voice's saved sessions and room-sound samples, oldest first; files that went missing are left out. */
     suspend fun recordingsFor(id: Long): VoiceRecordings? {
