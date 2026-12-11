@@ -198,6 +198,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
   room sound + DeepFilterNet, 6–14 s reference, IndicF5 sample, listen/save, delete online copy), Studio "speak
   with my own voice", live level on the room-sound screen. Run 48756866590 ✅ (142 domain tests, 57 Studio tests,
   lint). NOT yet run on Kaggle or on the phone: the upload (Git LFS) and the notebook are untested for real.
+- 2026-12-11 — 0.12.0: voice names (consent screen, ✏️ rename), offline voice training (Piper fine-tune on
+  Kaggle → sherpa-onnx package → In this phone as "<name> · vN"). Run 48801210001 ✅ (145 domain tests,
+  60 Studio tests, lint). Training NOT yet run on Kaggle; trained IndicF5 Studio voice deferred (Planned).
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
