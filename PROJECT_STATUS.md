@@ -201,6 +201,9 @@ Status words: **Completed · Tested · Partially implemented · Planned · Block
 - 2026-12-11 — 0.12.0: voice names (consent screen, ✏️ rename), offline voice training (Piper fine-tune on
   Kaggle → sherpa-onnx package → In this phone as "<name> · vN"). Run 48801210001 ✅ (145 domain tests,
   60 Studio tests, lint). Training NOT yet run on Kaggle; trained IndicF5 Studio voice deferred (Planned).
+- 2026-12-11 — Owner's phone: "Create my voice" (upload, cleaning, quick clone) worked on Kaggle. Offline
+  training stopped at the pieces step ("Only 11 sentences could be matched"). 0.12.1 fixes the cutting rule.
+  Run 48818300195 ✅ (62 Studio tests). Offline training still to be re-run by the owner.
 
 ## Owner's test phone
 Xiaomi Mi A3 (M1906F9SH), Android 11, Snapdragon 665 (8 × Kryo 260, Adreno 610), 4 or 6 GB RAM, 720 × 1560 screen.
